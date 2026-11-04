@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .config import GenerationConfig
 from .corpus import count_corpus
-from .errors import InputValidationError
+from .errors import InputValidationError, KhocrGenError
 from .line_height import validate_line_height_config
 
 
@@ -33,6 +33,12 @@ def run(args: argparse.Namespace) -> int:
     corpus_path = Path(args.corpus)
     fonts_dir = Path(args.fonts)
 
+    try:
+        gen_cfg = GenerationConfig.from_args(args)
+    except (TypeError, ValueError) as exc:
+        print(f"error: {exc}")
+        return 2
+
     # --count-only mode
     if args.count_only:
         if not corpus_path.exists():
@@ -42,12 +48,17 @@ def run(args: argparse.Namespace) -> int:
         print(f"\nScanning corpus: {corpus_path}")
         print(f"   min_length={args.min_length}\n   max_length={args.max_length}")
 
-        stats = count_corpus(
-            corpus_path,
-            min_length=args.min_length,
-            max_length=args.max_length,
-            workers=args.workers,
-        )
+        try:
+            stats = count_corpus(
+                corpus_path,
+                min_length=args.min_length,
+                max_length=args.max_length,
+                workers=args.workers,
+                normalizer=gen_cfg.normalizer,
+            )
+        except KhocrGenError as exc:
+            print(f"error: {exc}")
+            return 2
         cap = args.lines if args.lines > 0 else stats["passing"]
         effective = min(stats["passing"], cap)
         print(f"\n   Total non-blank lines : {stats['total']:>12,}")
@@ -95,7 +106,6 @@ def run(args: argparse.Namespace) -> int:
         return 1
 
     # Build config
-    gen_cfg = GenerationConfig.from_args(args)
     gen_cfg.fonts_dir = str(fonts_dir)
 
     try:
@@ -107,10 +117,9 @@ def run(args: argparse.Namespace) -> int:
     # Resolve train/val/test ratios using GenerationConfig rules
     _train_ratio, val_ratio, test_ratio = gen_cfg.resolve_split_ratios()
 
-    generator = DatasetGenerator(gen_cfg)
-
     try:
-        generator.generate_dataset(
+        generator = DatasetGenerator(gen_cfg)
+        counts = generator.generate_dataset(
             corpus_path=corpus_path,
             output_dir=output_dir,
             val_file=args.val_file if hasattr(args, "val_file") else None,
@@ -134,6 +143,14 @@ def run(args: argparse.Namespace) -> int:
     except FileExistsError as exc:
         print(exc)
         return 1
+    except (OSError, ValueError, KhocrGenError) as exc:
+        print(f"error: {exc}")
+        return 2
+    if gen_cfg.multilingual and sum(counts.values()) == 0:
+        print(
+            "error: multilingual generation produced zero samples (empty/filtered corpus or unsupported text)"
+        )
+        return 2
 
     # Build vocab
     if not args.skip_vocab:

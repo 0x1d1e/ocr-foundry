@@ -1,22 +1,32 @@
 """Corpus loading, filtering, and counting.
 
-Handles UTF-8 plain-text corpora: streams lines, applies length filters after Khmer normalization,
-and supports parallel count-only scans.
+Handles UTF-8 plain-text corpora and JSONL corpus manifests: streams lines,
+applies length filters after normalization, and supports parallel count-only
+scans.
+
+JSONL manifests (one JSON object per line) are auto-detected by file extension
+(``.jsonl``).  Each object must have a ``"text"`` key.  Optional keys:
+``"source_id"``, ``"source_group"`` (alias ``"doc_id"``), ``"language"``.
 """
 
 from __future__ import annotations
 
+import json as _json
+import logging
 import multiprocessing as mp
 import os
 from collections import Counter
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .errors import InputValidationError
 from .normalizer import NormalizerConfig, normalize
+from .text_support import line_separator_error
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+_log = logging.getLogger("khocr_gen.corpus")
 
 _AUTO_PARALLEL_MIN_BYTES = 16 * 1024 * 1024
 
@@ -24,6 +34,110 @@ _SKIP = 0
 _TOO_SHORT = 1
 _TOO_LONG = 2
 _PASS = 3
+
+
+# ---------------------------------------------------------------------------
+# CorpusItem: str subclass carrying optional provenance metadata
+# ---------------------------------------------------------------------------
+
+
+class CorpusItem(str):
+    """A text string with optional provenance metadata from a JSONL manifest.
+
+    Behaves exactly like ``str`` in every context that expects a string value.
+    The extra attributes survive pickling (needed for multiprocessing workers)
+    because ``str`` subclasses keep a ``__dict__``.
+    """
+
+    source_id: str | None
+    source_group: str | None
+    language: str | None
+
+    def __new__(
+        cls,
+        text: str,
+        source_id: str | None = None,
+        source_group: str | None = None,
+        language: str | None = None,
+    ) -> CorpusItem:
+        obj = super().__new__(cls, text)
+        obj.source_id = source_id
+        obj.source_group = source_group
+        obj.language = language
+        return obj
+
+    def __repr__(self) -> str:
+        parts = [repr(str(self))]
+        if self.source_id is not None:
+            parts.append(f"source_id={self.source_id!r}")
+        if self.source_group is not None:
+            parts.append(f"source_group={self.source_group!r}")
+        if self.language is not None:
+            parts.append(f"language={self.language!r}")
+        return f"CorpusItem({', '.join(parts)})"
+
+
+def _is_jsonl(path: str | Path) -> bool:
+    """True when *path* has a ``.jsonl`` extension (case-insensitive)."""
+    return str(path).lower().endswith(".jsonl")
+
+
+def _parse_jsonl_record(
+    raw_line: str,
+    line_number: int,
+    *,
+    strict: bool = True,
+) -> dict[str, Any] | None:
+    """Parse one JSONL line into a dict with at least a ``"text"`` key.
+
+    Returns *None* for blank/empty lines.  Raises on malformed JSON or
+    missing ``"text"`` when *strict* is True; logs a warning and returns
+    *None* when *strict* is False.
+    """
+    stripped = raw_line.strip()
+    if not stripped:
+        return None
+    try:
+        obj = _json.loads(stripped)
+    except _json.JSONDecodeError as exc:
+        msg = f"JSONL line {line_number}: invalid JSON: {exc}"
+        if strict:
+            raise InputValidationError(msg, code="jsonl_parse_error") from exc
+        _log.warning(msg)
+        return None
+    if not isinstance(obj, dict):
+        msg = f"JSONL line {line_number}: expected JSON object, got {type(obj).__name__}"
+        if strict:
+            raise InputValidationError(msg, code="jsonl_parse_error")
+        _log.warning(msg)
+        return None
+    if "text" not in obj:
+        msg = f"JSONL line {line_number}: missing required 'text' key"
+        if strict:
+            raise InputValidationError(msg, code="jsonl_parse_error")
+        _log.warning(msg)
+        return None
+    if not isinstance(obj["text"], str):
+        msg = f"JSONL line {line_number}: 'text' must be a string"
+        if strict:
+            raise InputValidationError(msg, code="jsonl_parse_error")
+        _log.warning(msg)
+        return None
+    # Accept doc_id as alias for source_group
+    if "doc_id" in obj and "source_group" not in obj:
+        obj["source_group"] = obj["doc_id"]
+    return obj
+
+
+def _classify_jsonl_text(
+    text: str,
+    min_length: int,
+    max_length: int,
+    normalizer: NormalizerConfig | None = None,
+) -> tuple[int, str | None]:
+    """Classify a ``"text"`` value from a JSONL record through the same
+    normalization and length-filter pipeline as plain-text lines."""
+    return _classify_raw_line(text, min_length, max_length, normalizer)
 
 
 def _empty_stats() -> dict[str, int]:
@@ -54,6 +168,10 @@ def _classify_raw_line(
     max_length: int,
     normalizer: NormalizerConfig | None = None,
 ) -> tuple[int, str | None]:
+    # Zl/Zp survive strip() when embedded. Never accept them as one corpus line.
+    if line_separator_error(raw_line):
+        return _SKIP, None
+
     raw = raw_line.strip()
     if not raw:
         return _SKIP, None
@@ -91,6 +209,7 @@ def _count_file_chunk(
     end: int,
     min_length: int,
     max_length: int,
+    normalizer: NormalizerConfig | None = None,
 ) -> dict[str, int]:
     _UTF8_BOM = b"\xef\xbb\xbf"
     with open(path_str, "rb") as fh:
@@ -116,6 +235,7 @@ def _count_file_chunk(
                 raw_line.decode("utf-8", errors="replace"),
                 min_length=min_length,
                 max_length=max_length,
+                normalizer=normalizer,
             )
             _update_stats_for_status(stats, status)
     return stats
@@ -167,22 +287,33 @@ def load_corpus(
     max_length: int = 260,
     max_lines: int = 0,
     normalizer: NormalizerConfig | None = None,
-) -> Generator[str, None, None]:
-    """Stream lines from a plain-text corpus file, applying filters.
+) -> Generator[str | CorpusItem, None, None]:
+    """Stream lines from a corpus file, applying filters.
+
+    Auto-detects JSONL format by file extension (``.jsonl``).  For JSONL
+    files, each yielded value is a :class:`CorpusItem` carrying provenance
+    metadata.  For plain-text files, plain ``str`` values are yielded
+    (backward compatible).
 
     Args:
-        path: Path to corpus text file (UTF-8, one string per line).
+        path: Path to corpus text file (UTF-8, one string per line) or a
+            ``.jsonl`` manifest.
         min_length: Skip lines shorter than this many characters (after normalization).
         max_length: Skip lines longer than this many characters (after normalization).
         max_lines: Stop after yielding this many lines (0 = unlimited).
-        normalizer: Khmer normalization config (uses defaults if None).
+        normalizer: Normalization config (uses defaults if None).
 
     Yields:
-        Filtered, normalized text strings.
+        Filtered, normalized text strings (``str`` for .txt, ``CorpusItem``
+        for .jsonl).
     """
     path = Path(path)
     if not path.exists():
         raise InputValidationError(f"Corpus file not found: {path}", code="corpus_not_found")
+
+    if _is_jsonl(path):
+        yield from _load_corpus_jsonl(path, min_length, max_length, max_lines, normalizer)
+        return
 
     yielded = 0
     with path.open("r", encoding="utf-8", errors="replace") as fh:
@@ -197,6 +328,38 @@ def load_corpus(
                 break
 
 
+def _load_corpus_jsonl(
+    path: Path,
+    min_length: int,
+    max_length: int,
+    max_lines: int,
+    normalizer: NormalizerConfig | None,
+) -> Generator[CorpusItem, None, None]:
+    """Load a JSONL corpus manifest, yielding :class:`CorpusItem` values."""
+    yielded = 0
+    with path.open("r", encoding="utf-8-sig", errors="replace") as fh:
+        for line_number, raw_line in enumerate(fh, start=1):
+            record = _parse_jsonl_record(raw_line, line_number, strict=True)
+            if record is None:
+                continue
+            text = record["text"]
+            status, normalized = _classify_jsonl_text(
+                text, min_length, max_length, normalizer
+            )
+            if status != _PASS or normalized is None:
+                continue
+            item = CorpusItem(
+                normalized,
+                source_id=record.get("source_id"),
+                source_group=record.get("source_group"),
+                language=record.get("language"),
+            )
+            yield item
+            yielded += 1
+            if max_lines > 0 and yielded >= max_lines:
+                break
+
+
 def count_corpus(
     path: str | Path,
     min_length: int = 1,
@@ -206,12 +369,18 @@ def count_corpus(
 ) -> dict[str, int]:
     """Scan the full corpus and return filter statistics.
 
+    Auto-detects JSONL format by file extension.  JSONL counting always
+    runs serially (records are not byte-splittable).
+
     Returns a dict with keys:
         total, passing, too_short, too_long
     """
     path = Path(path)
     if not path.exists():
         raise InputValidationError(f"Corpus file not found: {path}", code="corpus_not_found")
+
+    if _is_jsonl(path):
+        return _count_corpus_jsonl(path, min_length, max_length, normalizer)
 
     resolved_workers = _resolve_worker_count(path, workers)
     if resolved_workers <= 1:
@@ -223,13 +392,32 @@ def count_corpus(
             ranges = list(_iter_chunk_ranges(path, resolved_workers))
             for batch_stats in pool.starmap(
                 _count_file_chunk,
-                [(str(path), s, e, min_length, max_length) for s, e in ranges],
+                [(str(path), s, e, min_length, max_length, normalizer) for s, e in ranges],
                 chunksize=1,
             ):
                 _merge_stats(stats, batch_stats)
     except (OSError, PermissionError):
         return _count_corpus_serial(path, min_length, max_length, normalizer)
 
+    return stats
+
+
+def _count_corpus_jsonl(
+    path: Path,
+    min_length: int,
+    max_length: int,
+    normalizer: NormalizerConfig | None,
+) -> dict[str, int]:
+    """Count passing/short/long records in a JSONL corpus manifest."""
+    stats = _empty_stats()
+    with path.open("r", encoding="utf-8-sig", errors="replace") as fh:
+        for line_number, raw_line in enumerate(fh, start=1):
+            record = _parse_jsonl_record(raw_line, line_number, strict=True)
+            if record is None:
+                continue
+            text = record["text"]
+            status, _ = _classify_jsonl_text(text, min_length, max_length, normalizer)
+            _update_stats_for_status(stats, status)
     return stats
 
 

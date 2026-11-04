@@ -1,0 +1,88 @@
+# OCR Foundry multilingual migration roadmap
+
+## Goal and compatibility decision
+
+Expand the existing Khmer/English line generator into a script-aware synthetic
+OCR toolkit with explicit evidence for each language capability. OCR Foundry is
+a working name. Keep the `khocr-gen` distribution, `khocr_gen` imports, existing
+executable, version, `khocr-gen-core` extension, and `KHOCR_GEN_*` variables. Add
+`ocr-foundry` as an executable alias only. No package publication, namespace
+reservation or public repository rename is implied.
+
+## Milestones and current boundaries
+
+| Milestone | Current implementation | Acceptance and next action |
+|---|---|---|
+| 1. Line-first multilingual core | Opt-in RAQM horizontal whole-line rendering; recursive named font pools; shared fail-closed cmap policy; explicit normalization and direction; logical labels; serial/worker propagation | Fixtures cover several scripts and collection face 0. Grow the [capability matrix](MULTILINGUAL.md#validation-scope) with expert-reviewed samples. Whole-line single-font only; stage cluster-aware fallback and mixed bidi decoration separately. |
+| 2. Provenance and realistic sampling | Separate realistic recipe disables rare oversampling and foreground crops, includes clean samples, preserves complete filtered lines; metadata records font, language and augmentation decision | **Done**: JSONL corpus manifest ingestion (`text`, optional `source_id`/`source_group`/`language`, `doc_id` alias), document-disjoint splitting by `source_group`, and `source_id`/`source_group` propagated into `metadata.jsonl`. Curate licensed deployment corpora and fonts next. |
+| 3. Measured degradation | Opt-in minimum line-ink height after resizing filters destructive methods before sampling and application; unknown height blocks them; clean fallback | Height is not smallest-glyph size or readability certification. Carry actual glyph masks through decorations and external-image paths; calibrate intensities per script/font using OCR and visual checks. |
+| 4. Real-document evaluation | Offline ID-keyed JSONL evaluator reports corpus CER, exact-line accuracy, language groups, explicit raw/NFC scores and optional whitespace WER | Freeze a rights-reviewed real-document test set and OCR predictions. Record denominators and failed attempts. No real OCR benchmark result is claimed by synthetic fixture tests. |
+| 5. Hierarchy, geometry and reading order | Planned; current images are horizontal line crops with text labels | Design document/page/block/line IDs and actual polygons/baselines from a layout renderer. Validate containment, coordinate transforms and explicit reading-order edges before page exports or hierarchy claims. |
+
+Evidence lives with the implementation: `tests/test_multilingual.py` exercises
+coverage, RAQM, logical labels and worker boundaries;
+`tests/test_augmentation_height_guard.py` checks below/equal/above thresholds and
+clean fallback; `tests/test_evaluation.py` and `tests/test_evaluate_cli.py` check
+known metric fixtures and errors. These are capability checks, not universal
+language-quality evidence. Independent smoke/review evidence must name its font,
+script, runtime and scope when attached to a release or experiment.
+
+## Corpus provenance contract to establish
+
+Keep a versioned corpus manifest beside source text. The following is a proposed
+curation contract, **not an input format currently consumed by generation**:
+
+```json
+{"source_id":"collection-A/doc-17/line-3","text":"Café","language":"fr","script":"Latn","domain":"letters","source_group":"collection-A/doc-17","source_uri":"https://example.org/document","license":"document-specific rights statement","retrieved_at":"YYYY-MM-DD","source_sha256":"...","normalization_policy":"nfc","consent_or_restrictions":"..."}
+```
+
+Track original and normalized text where they differ, removal/filter reasons,
+font file hashes and licenses, recipe revision, generator/runtime versions and
+sampling policy. Avoid storing personal data without a documented basis. Keep
+source/document groups disjoint before line extraction; text-disjoint splitting
+alone cannot prevent document, writer or near-duplicate leakage. Generated image
+IDs currently do not carry original source IDs. Add that mapping before claiming
+end-to-end traceability; metadata's font/language/augmentation fields are a useful
+foundation rather than a complete provenance manifest.
+
+mOSCAR is a candidate multilingual corpus source, not an automatic downloader or
+rights clearance:
+
+- [mOSCAR documentation](https://oscar-project.github.io/documentation/versions/mOSCAR/)
+- [mOSCAR dataset card](https://huggingface.co/datasets/oscar-corpus/mOSCAR)
+
+Review the selected release, language quality, domain mix, filtering, duplication
+and source metadata before use. A CC-BY 4.0 packaging/dataset license does not
+settle rights in the underlying crawled texts, document images, trademarks,
+personal information or fonts. Record source-specific permissions and
+attribution; acquire no corpus merely because its packaging is available.
+This migration requires no corpus or font downloads.
+
+## Frozen real-document evaluation
+
+Follow [the evaluation protocol](EVALUATION.md#real-heldout-evaluation-protocol):
+freeze stable line IDs and document-level splits, version reviewed logical UTF-8
+transcripts and crop geometry, and retain every OCR attempt including empty
+predictions. Select scripts, languages, devices, domains, resolutions and low
+quality cases from the intended deployment population. Record the OCR model,
+training data/recipe revision and inference settings separately from scoring.
+
+Compare a clean/legacy baseline, the realistic recipe and targeted augmentation
+ablations on the same heldout real documents. Report raw and explicit NFC CER,
+exact-line accuracy, sample and character denominators, per-language breakdowns,
+and stratification by domain/resolution where sufficient samples exist. Only use
+whitespace WER with its unspaced-script limitation recorded. Have readers fluent
+in the target languages inspect clusters, directional runs and distinguishing
+marks. Never select synthetic recipes based only on synthetic validation or
+silently drop OCR failures.
+
+## Geometry decision before page work
+
+Do not infer page boxes from a line canvas height or fabricate reading order from
+label file order. Future page generation must preserve a document hierarchy with
+stable IDs, parent/child relations, polygons and baseline coordinates tied to the
+actual layout. Define coordinate spaces and transformation rules for every
+resize, warp and crop. Reading order needs explicit relations and validation for
+RTL/LTR mixtures, columns, tables and vertical scripts. Ground-truth exports can
+follow only after rendering and augmentation propagate these annotations and
+check semantic consistency.

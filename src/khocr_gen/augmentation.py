@@ -82,6 +82,32 @@ def write_output_image(
     return cv2.imwrite(str(out_path), output, params)
 
 
+# Methods that remove or resample glyph detail. The renderer filters these before
+# method/intensity sampling when the opt-in minimum text-height guard is enabled.
+# This policy also precedes optional Rust dispatch; the low-level functions remain
+# usable independently without a text-height contract.
+TEXT_HEIGHT_GUARDED_METHODS = frozenset(
+    {
+        "geo_warp",
+        "vertical_crop",
+        "blur",
+        "distortion",
+        "rotation",
+        "lowdpi",
+        "extreme_resize",
+        "low_contrast_caption",
+        "perspective",
+        "elastic",
+        "random_crop",
+        "online_blur",
+        "pixelation",
+        "morphological",
+        "anisotropic_dilation",
+        "luminous_halo",
+    }
+)
+
+
 # Augmentation method implementations
 
 

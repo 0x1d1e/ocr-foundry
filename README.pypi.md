@@ -1,6 +1,9 @@
 # khocr-gen
 
-Synthetic OCR training data generator for mixed Khmer/English text.
+Synthetic OCR training data generator with legacy Khmer/English behavior and
+opt-in multilingual whole-line rendering. OCR Foundry is the working product
+name; `khocr-gen` retains its package/import/Rust identities and executable.
+An additive `ocr-foundry` executable calls the same CLI.
 
 ## Installation
 
@@ -53,6 +56,29 @@ khocr-gen view --lmdb data/train/lmdb --output-dir extracted
 # Show labels only
 khocr-gen view --lmdb data/train/lmdb --labels-only
 ```
+
+## Multilingual mode and evaluation
+
+`--multilingual` requires Pillow RAQM and renders a complete horizontal logical
+Unicode line using one covering font. It supports arbitrary recursive named font
+pools, explicit NFC/no-normalization, and auto/ltr/rtl direction. Labels stay in
+logical UTF-8 order. Unsupported glyphs and missing RAQM fail explicitly.
+
+The source recipe `configs/multilingual-realistic.yml` includes clean samples,
+disables rare oversampling and foreground crops, and enables a measured line-ink
+height guard. Legacy defaults remain available. Decorations/effects, general
+multi-font fallback, vertical text and page geometry are staged in new mode.
+Rendering checks are not a universal language-quality claim; see the
+[multilingual capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md).
+
+```bash
+khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
+```
+
+The offline evaluator reports corpus CER, exact-line accuracy and reference-language
+groups from ID-keyed JSONL. It downloads no model. See the
+[schema and frozen real-document protocol](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md)
+and [provenance/migration roadmap](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL_ROADMAP.md).
 
 ## Configuration
 

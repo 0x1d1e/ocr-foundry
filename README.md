@@ -2,7 +2,10 @@
 
 [![PyPI](https://img.shields.io/pypi/v/khocr-gen.svg)](https://pypi.org/project/khocr-gen/)
 
-Synthetic OCR training data generator for mixed Khmer/English text.
+Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
+multilingual whole-line rendering. **OCR Foundry** is the working product name;
+`khocr-gen` remains the package and executable, with an additive `ocr-foundry` alias.
+No package rename or new publication is implied.
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 
@@ -69,9 +72,31 @@ khocr-gen generate --config configs/generate.yml
 
 CLI flags override values loaded from YAML.
 
+## Multilingual generation and real evaluation
+
+```bash
+khocr-gen generate --config configs/multilingual-realistic.yml \
+  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
+ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
+  --normalization NFC
+```
+
+Multilingual mode requires Pillow RAQM, selects a font covering the complete
+logical Unicode line, and keeps labels in logical UTF-8 order. Arbitrary font
+pools, explicit NFC/no-normalization policies and RTL direction are supported.
+The separate recipe includes clean samples, disables rare oversampling and
+foreground crops, and gates destructive methods by measured line-ink height.
+Legacy defaults remain available. Plain horizontal single-font lines are the
+current boundary; decorations, cluster-safe multi-font fallback, vertical text
+and page geometry are staged. Script fixtures demonstrate rendering capability,
+not universal language quality. See the [capability matrix](docs/MULTILINGUAL.md),
+[real-document scoring protocol](docs/EVALUATION.md), and
+[migration/provenance roadmap](docs/MULTILINGUAL_ROADMAP.md).
+
 ## Commands
 
 ```bash
+khocr-gen evaluate   # score supplied OCR predictions offline
 khocr-gen generate   # generate a dataset
 khocr-gen combine    # merge generated datasets
 khocr-gen verify     # render augmentation samples

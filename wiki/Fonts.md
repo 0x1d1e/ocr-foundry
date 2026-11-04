@@ -1,6 +1,11 @@
 # Fonts
 
-The generator is script-aware: Khmer text and English text are drawn from separate pools.
+Legacy generation draws Khmer and English text from separate pools. Opt-in
+`--multilingual` searches all recursively discovered font directories or the
+explicit `--font-pool NAME`. Arbitrary top-level directories form named pools.
+Whole-line coverage is checked before selection; the new mode requires RAQM and
+does not use legacy Khmer/ASCII spans for general bidi text. See the
+[multilingual capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md).
 
 ## Directory layout
 
@@ -21,7 +26,7 @@ further subfolders.
 |-----------|-------|
 | `.ttf` | TrueType — the common case |
 | `.otf` | OpenType |
-| `.ttc` | TrueType collection |
+| `.ttc`, `.otc` | Font collections; face index 0 for both rendering and cmap coverage |
 | `.woff` | Web Open Font Format |
 | `.woff2` | Web Open Font Format 2 |
 
@@ -42,14 +47,17 @@ pool is thin.
 Not every font covers every glyph. Before using a font the renderer checks that it can actually
 draw the text via `ImageRenderer._is_text_supported`:
 
-- With Rust acceleration, this is an **O(1) cmap-table lookup** (`_rust_accel.FontFace`), cached per
-  font path. No rasterisation involved.
-- Without it, the fallback rasterises candidate characters with PIL and diffs them against the
-  font's `.notdef` ("tofu") glyph.
+Real font files use a shared fontTools Unicode cmap policy with or without Rust,
+cached by path and collection face index (bounded at 256 faces). Shaping/bidi
+controls and variation selectors need no standalone glyph but remain in logical
+text. Other controls fail closed; errors do not silently assert coverage.
+Non-file font objects retain a raster signature fallback. See the multilingual
+guide for the explicit control list and variation-sequence limitation.
 
-When a font cannot draw the text, the generator retries: `--retry-limit N` (default 10) controls how
-many alternative fonts it will try before giving up on that line. Keep this in mind if your Khmer
-pool is small: raise the limit, or add more fonts.
+Legacy selection still retries up to `--retry-limit N` (default 10). Multilingual
+selection first enumerates eligible whole-line faces, independently of random
+retry luck; unsupported lines produce a preflight error. Cmap coverage alone
+cannot certify linguistic correctness or cluster shaping.
 
 ## Width selection and font sizes
 

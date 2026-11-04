@@ -15,10 +15,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from . import _rust_accel as _ra
-from .augmentation import _RGB_PREFERRED_METHODS, AUG_METHODS
+from .augmentation import _RGB_PREFERRED_METHODS, AUG_METHODS, TEXT_HEIGHT_GUARDED_METHODS
 from .config import TEXT_EFFECT_NAMES
 from .line_height import sample_font_scale, sample_line_height, sample_vertical_padding_ratio
 from .logging import get_logger
+from .text_support import coverage_error, invalid_control, needs_glyph
 
 if TYPE_CHECKING:
     from .config import AugMethodConfig, GenerationConfig, TextEffectConfig
@@ -137,6 +138,20 @@ class ImageRenderer:
         self._text_support_cache: _BoundedCache = _BoundedCache(maxsize=10_000)
         self._measurement_draw = ImageDraw.Draw(Image.new(self._pil_mode, (1, 1)))
         self._probe_failed_fonts: set[Any] = set()
+        self.last_rejection: str | None = None
+        if cfg.multilingual:
+            from PIL import features
+
+            if not features.check_feature("raqm"):
+                raise ValueError(
+                    "multilingual mode requires Pillow with RAQM (HarfBuzz/FriBidi); install a RAQM-enabled Pillow build"
+                )
+        self._shaping_kwargs: dict[str, Any] = {}
+        if cfg.multilingual:
+            if cfg.direction != "auto":
+                self._shaping_kwargs["direction"] = cfg.direction
+            if cfg.shaping_language:
+                self._shaping_kwargs["language"] = cfg.shaping_language
         self._font_face_cache: dict[str, Any] = {}
 
     # Font caching helpers
@@ -146,7 +161,7 @@ class ImageRenderer:
         font_path = getattr(font, "path", None)
         font_size = getattr(font, "size", None)
         if font_path is not None and font_size is not None:
-            return (str(font_path), int(font_size))
+            return (str(font_path), int(font_size), int(getattr(font, "index", 0)))
         return id(font)
 
     def _get_font_face(self, font_path: str) -> Any | None:
@@ -221,17 +236,21 @@ class ImageRenderer:
             if cached is not None:
                 return cached
 
+            reason = invalid_control(text)
+            if reason:
+                self.last_rejection = reason
+                return False
             font_path = getattr(font, "path", None)
             if font_path is not None:
-                face = self._get_font_face(font_path)
-                if face is not None:
-                    supported = face.text_supported(text)
-                    self._text_support_cache[text_cache_key] = supported
-                    return supported
+                reason = coverage_error(str(font_path), text, int(getattr(font, "index", 0)))
+                supported = reason is None
+                self.last_rejection = reason
+                self._text_support_cache[text_cache_key] = supported
+                return supported
 
             ref_bbox, ref_bytes = self._get_reference_glyph_signature(font)
             for char in text:
-                if char.isspace() or ord(char) < 32:
+                if not needs_glyph(char):
                     continue
                 if not self._is_char_supported(font, char, ref_bbox, ref_bytes):
                     self._text_support_cache[text_cache_key] = False
@@ -239,8 +258,9 @@ class ImageRenderer:
 
             self._text_support_cache[text_cache_key] = True
             return True
-        except Exception:
-            return True
+        except Exception as exc:
+            self.last_rejection = f"font coverage inspection failed: {exc}"
+            return False
 
     def _image_is_blank(
         self, img_array: np.ndarray, threshold: int = 150, min_ratio: float = 0.002
@@ -794,11 +814,14 @@ class ImageRenderer:
     ) -> tuple[np.ndarray, int] | None:
         """Render text on a clean canvas (no augmentation)."""
         try:
-            bbox = font.getbbox(text)
+            bbox = font.getbbox(text, **self._shaping_kwargs)
             text_w = bbox[2] - bbox[0]
             text_h = bbox[3] - bbox[1]
             offset_y = -bbox[1]
-        except Exception:
+        except Exception as exc:
+            if self._cfg.multilingual:
+                self.last_rejection = f"RAQM measurement failed: {exc}"
+                return None
             text_w, text_h = font.getmask(text).size
             offset_y = 0
 
@@ -817,7 +840,9 @@ class ImageRenderer:
         draw = ImageDraw.Draw(img)
         x = padding_x + (random.randint(-3, 3) if augment else 0)
         y = padding_y + offset_y + (random.randint(-2, 2) if augment else 0)
-        draw.text((x, y), text, font=font, fill=text_color)
+        if self._cfg.multilingual:
+            x -= bbox[0]
+        draw.text((x, y), text, font=font, fill=text_color, **self._shaping_kwargs)
 
         img_array = np.array(img)
         # Return bg as a scalar for compatibility; use 0th channel for RGB
@@ -958,13 +983,38 @@ class ImageRenderer:
 
     # Font selection
 
+    def eligible_font_paths(self, text: str) -> list[str]:
+        """All cmap-eligible whole-line faces, independent of random retries."""
+        paths = sorted({entry[0] for entry in self.font_manager._pool_for(text)})
+        eligible = []
+        reason = "selected font pool is empty"
+        for path in paths:
+            error = coverage_error(path, text, 0)
+            if error is None:
+                eligible.append(path)
+            else:
+                reason = error
+        self.last_rejection = None if eligible else reason
+        return eligible
+
     def _select_font(self, text: str, target_height: int, retry_limit: int) -> Any | None:
         """Pick a font for *text*, sized proportionally to *target_height* when configured."""
+        if self._cfg.multilingual:
+            paths = self.eligible_font_paths(text)
+            random.shuffle(paths)
+            for path in paths:
+                size = (
+                    max(8, round(target_height * sample_font_scale(self._cfg)))
+                    if self.font_size_mode == "proportional"
+                    else random.choice(self.font_manager._STANDARD_SIZES)
+                )
+                candidate = self.font_manager.get_font_by_path_and_size(path, size)
+                if candidate is not None and self._is_text_supported(candidate, text):
+                    return candidate
+            self.last_rejection = self.last_rejection or "no loadable font covers the whole line"
+            return None
         if self.font_size_mode == "proportional":
-            has_khmer = any("ក" <= c <= "៿" for c in text)
-            pool = self.font_manager.khmer_fonts if has_khmer else self.font_manager.english_fonts
-            if not pool:
-                pool = self.font_manager.all_fonts
+            pool = self.font_manager._pool_for(text)
             if not pool:
                 return None
             for _ in range(retry_limit):
@@ -1067,6 +1117,34 @@ class ImageRenderer:
         }
         return img, target_height, meta
 
+    @staticmethod
+    def _measure_line_ink_height(img: np.ndarray) -> int:
+        """Visible line-ink extent on a known white, undecorated render.
+
+        Count the inclusive row span of pixels darker than 128 after output
+        resizing. This excludes faint interpolation fringes and padding. It is
+        a line extent, not the height of the smallest glyph or a font size.
+        Never use this estimator on arbitrary backgrounds or decorated text.
+        """
+        ink = np.any(img < 128, axis=2) if img.ndim == 3 else img < 128
+        rows = np.flatnonzero(np.any(ink, axis=1))
+        return int(rows[-1] - rows[0] + 1) if rows.size else 0
+
+    def _augmentation_allowed(self, method_name: str, text_height: int | None) -> bool:
+        minimum = self._cfg.min_text_height_for_augmentation
+        return (
+            minimum == 0
+            or method_name not in TEXT_HEIGHT_GUARDED_METHODS
+            or (text_height is not None and text_height >= minimum)
+        )
+
+    def _augmentation_text_height(self, clean: np.ndarray, meta: dict[str, Any]) -> int | None:
+        # Effects/underlines can inflate image ink independently of glyph size.
+        # Until those paths carry a glyph mask, conservatively treat as unknown.
+        if self._cfg.min_text_height_for_augmentation == 0 or "decorations" in meta:
+            return None
+        return self._measure_line_ink_height(clean)
+
     def render_with_one_augmentation(
         self,
         text: str,
@@ -1084,9 +1162,39 @@ class ImageRenderer:
             return None
         clean, target_height, meta = clean_result
 
-        # Weighted random selection
-        methods = [(n, c) for n, c in enabled_methods if c.enabled and c.prob > 0.0]
+        text_height = self._augmentation_text_height(clean, meta)
+        if self._cfg.clean_prob > 0 and random.random() < self._cfg.clean_prob:
+            return (
+                "clean",
+                clean,
+                {
+                    **meta,
+                    "width": int(clean.shape[1]),
+                    "height": int(clean.shape[0]),
+                    "augmentation": "clean",
+                    "augmentation_intensity": None,
+                    "text_height": text_height,
+                    "augmentation_reason": "clean_probability",
+                },
+            )
+        # Filter before sampling either the method or its intensity.
+        methods = [
+            (n, c)
+            for n, c in enabled_methods
+            if c.enabled and self._augmentation_allowed(n, text_height)
+        ]
         if not methods:
+            if self._cfg.min_text_height_for_augmentation > 0 or self._cfg.multilingual:
+                meta = {
+                    **meta,
+                    "width": int(clean.shape[1]),
+                    "height": int(clean.shape[0]),
+                    "augmentation": "clean",
+                    "augmentation_intensity": None,
+                    "text_height": text_height,
+                    "augmentation_reason": "no_eligible_method",
+                }
+                return "clean", clean, meta
             return None
 
         names = [n for n, _ in methods]
@@ -1108,11 +1216,21 @@ class ImageRenderer:
                 break
 
         intensity = chosen_cfg.sample_intensity()
-        aug_img = self._apply_augmentation(clean, chosen_name, intensity, target_height)
+        aug_img = self._apply_augmentation(
+            clean, chosen_name, intensity, target_height, text_height=text_height
+        )
         if aug_img is None:
             return None
 
-        meta = {**meta, "width": int(aug_img.shape[1]), "height": int(aug_img.shape[0])}
+        meta = {
+            **meta,
+            "width": int(aug_img.shape[1]),
+            "height": int(aug_img.shape[0]),
+            "augmentation": chosen_name,
+            "augmentation_intensity": intensity,
+            "text_height": text_height,
+            "augmentation_reason": "weighted_selection",
+        }
         return chosen_name, aug_img, meta
 
     def render_with_augmentations(
@@ -1131,13 +1249,16 @@ class ImageRenderer:
             return []
         clean, target_height, meta = clean_result
 
+        text_height = self._augmentation_text_height(clean, meta)
         results: list[tuple[str, np.ndarray, dict[str, Any]]] = []
         for method_name, method_cfg in enabled_methods:
-            if not method_cfg.enabled:
+            if not method_cfg.enabled or not self._augmentation_allowed(method_name, text_height):
                 continue
 
             intensity = method_cfg.sample_intensity()
-            aug_img = self._apply_augmentation(clean, method_name, intensity, target_height)
+            aug_img = self._apply_augmentation(
+                clean, method_name, intensity, target_height, text_height=text_height
+            )
             if aug_img is not None:
                 sample_meta = {
                     **meta,
@@ -1146,6 +1267,15 @@ class ImageRenderer:
                 }
                 results.append((method_name, aug_img, sample_meta))
 
+        if (
+            not results
+            and self._cfg.min_text_height_for_augmentation > 0
+            and not any(
+                c.enabled and self._augmentation_allowed(n, text_height) for n, c in enabled_methods
+            )
+        ):
+            sample_meta = {**meta, "width": int(clean.shape[1]), "height": int(clean.shape[0])}
+            results.append(("clean", clean, sample_meta))
         return results
 
     def _apply_augmentation(
@@ -1154,8 +1284,12 @@ class ImageRenderer:
         method_name: str,
         intensity: float,
         target_height: int | None = None,
+        *,
+        text_height: int | None = None,
     ) -> np.ndarray | None:
-        """Apply a single augmentation method on a copy of *img*."""
+        """Apply one method, enforcing the guard before optional native dispatch."""
+        if not self._augmentation_allowed(method_name, text_height):
+            return None
         aug_fn = AUG_METHODS.get(method_name)
         if aug_fn is None:
             return None
@@ -1189,11 +1323,13 @@ class ImageRenderer:
     ) -> list[tuple[str, np.ndarray]]:
         """Apply isolated augmentations to an existing image.
 
-        Returns one image per enabled method.
+        Existing images have unknown glyph height, so an enabled size guard
+        excludes destructive methods without estimating glyphs from backgrounds.
+        Returns one image per eligible method, or clean when none are eligible.
         """
         results: list[tuple[str, np.ndarray]] = []
         for method_name, method_cfg in enabled_methods:
-            if not method_cfg.enabled:
+            if not method_cfg.enabled or not self._augmentation_allowed(method_name, None):
                 continue
 
             intensity = method_cfg.sample_intensity()
@@ -1201,6 +1337,14 @@ class ImageRenderer:
             if aug_img is not None:
                 results.append((method_name, aug_img))
 
+        if (
+            not results
+            and self._cfg.min_text_height_for_augmentation > 0
+            and not any(
+                c.enabled and self._augmentation_allowed(n, None) for n, c in enabled_methods
+            )
+        ):
+            results.append(("clean", img_array.copy()))
         return results
 
     # Resize to target dimensions

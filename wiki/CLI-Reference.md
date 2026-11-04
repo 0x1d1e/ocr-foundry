@@ -11,7 +11,22 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`view`](#khocr-gen-view) | Preview and extract images from an LMDB database |
 | [`combine`](#khocr-gen-combine) | Merge multiple generated datasets into one merged LMDB dataset |
 
-Global flags: `-h, --help`, `-v, --version`.
+Global flags: `-h, --help`, `-v, --version`. The additive `ocr-foundry` executable
+accepts the same commands; distribution/import/Rust/environment identities remain unchanged.
+
+`khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl`
+emits offline corpus CER, exact-line accuracy and reference-language groups as JSON.
+`--normalization NFC` adds NFC scores beside raw; `--word-tokenization whitespace`
+opts into WER with limitations for unspaced scripts. Duplicate or missing IDs fail
+explicitly. See [evaluation schema and protocol](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md).
+
+For generation, new options are `--multilingual`, `--language TAG`,
+`--font-pool NAME`, `--direction {auto,ltr,rtl}`, `--shaping-language TAG`,
+`--norm-policy {legacy-khmer,nfc,none}`, `--clean-prob F` (default 0), and
+`--min-text-height-for-augmentation PX` (default 0). New mode requires RAQM and
+plain horizontal whole-line fonts; controls and labels stay in logical order.
+See [multilingual semantics and capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md)
+and **[Augmentation](Augmentation)** for the precise size guard.
 
 Every `generate` and `combine` invocation also accepts `-c, --config FILE` (YAML) — see
 **[Configuration](Configuration)** for precedence rules.
@@ -395,4 +410,4 @@ khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
 
 | Variable | Description |
 |----------|-------------|
-| `KHOCR_GEN_MP_START_METHOD` | Override the multiprocessing start method (`fork` or `spawn`) |
+| `KHOCR_GEN_MP_START_METHOD` | Override the multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver`. |

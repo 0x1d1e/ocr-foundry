@@ -210,8 +210,9 @@ the output directory.
 | `--worker-timeout SEC` | 300 | Seconds before a worker batch is considered timed out |
 
 Worker count and chunk size are resolved automatically from the dataset size, so small runs stay
-serial and large runs scale out. Set `KHOCR_GEN_MP_START_METHOD` to `fork` or `spawn` to override
-the multiprocessing start method (see **[Troubleshooting](Troubleshooting)**).
+serial and large runs scale out. Linux starts those workers with `forkserver`. Set
+`KHOCR_GEN_MP_START_METHOD` to `forkserver`, `fork`, or `spawn` to override (see
+**[Troubleshooting](Troubleshooting)**).
 
 ## See also
 

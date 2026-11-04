@@ -1,7 +1,42 @@
 # Corpus and Normalization
 
-The corpus is the source of every label in your dataset. It is a plain UTF-8 text file with **one
-string per line**.
+The corpus is the source of every label in your dataset. It is a UTF-8 file with **one string per
+line**, either a plain `.txt` file or a JSONL `.jsonl` manifest.
+
+## JSONL corpus manifests
+
+A `.jsonl` corpus is auto-detected by its file extension.  Each line is a JSON object with a
+required `"text"` key and optional provenance keys:
+
+| Key | Meaning |
+|-----|---------|
+| `"text"` | The line of text to render (required, string) |
+| `"source_id"` | Optional identifier for the source line/document |
+| `"source_group"` | Optional document/source group; all lines from the same group stay in one split |
+| `"language"` | Optional language/BCP-47 tag for the line |
+
+The `"doc_id"` key is accepted as an alias for `"source_group"`.
+
+```jsonl
+{"text": "សួស្តី អគ្គនានុវត្ត", "source_id": "col-a/doc-17/line-3", "source_group": "col-a/doc-17", "language": "km"}
+{"text": "Hello World"}
+```
+
+The same normalization, length filters, and U+2028/U+2029 line-separator rejection
+apply to the `"text"` field of each record.
+
+Plain `.txt` files continue to work exactly as before and yield plain strings.
+
+## Train / val / test splits
+
+The corpus is split into three **disjoint** sets of *text strings*: no line of text ever appears in
+two splits. Splitting is deterministic given `--seed` (default 42).
+
+When corpus items carry a ``source_group`` (from a JSONL manifest), lines are grouped by
+``source_group`` so that all lines from the same document/source stay together in the same split
+(**document-disjoint** splitting, preventing document leakage across train/val/test).
+When no ``source_group`` is present, lines are grouped by their exact text value (the existing
+**text-disjoint** behavior).
 
 ```text
 សួស្តី
@@ -93,6 +128,27 @@ khocr-gen generate --corpus corpus/corpus.txt --fonts fonts \
 
 **val and test are never oversampled**: they stay at one copy per line, so your evaluation split
 continues to reflect the natural corpus distribution. Oversampling affects `train` only.
+
+## Explicit multilingual policies and references
+
+`--norm-policy legacy-khmer` retains the existing cleanup below. The new
+`--norm-policy nfc` applies only Unicode NFC; `none` applies no normalization.
+CLI `--multilingual` defaults to NFC, while legacy mode keeps legacy-khmer.
+NFC/none preserve accents, width, URLs, joiners and bidi controls; legacy cleanup
+knobs apply only to legacy-khmer. `--norm-passthrough` still overrides all policies.
+Count-only and parallel counts use the chosen policy, and normalizer options
+survive worker serialization.
+
+External validation/test files deliberately keep the legacy pre-normalized
+reference contract: strip outer whitespace and sanitize tabs, without applying
+the corpus normalizer or length filter. Prepare/version them explicitly. The
+ordinary corpus reader filters complete lines and never truncates them; text
+splitting alone does not establish source/document-disjoint evaluation or check
+overlap with separately supplied files. See the
+[multilingual guide](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md)
+for the allowed control policy and staged capabilities, and the
+[provenance roadmap](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL_ROADMAP.md)
+for source IDs, rights and real-document evaluation.
 
 ## Text normalization
 

@@ -1,7 +1,7 @@
 # Augmentation Reference
 
 `khocr-gen` provides 27 augmentation methods in a unified registry.
-Each generated image receives **exactly one** augmentation applied to a clean rendered canvas; effects are never stacked.
+Each augmented image receives **exactly one** method applied to a clean rendered canvas; effects are never stacked. Opt-in clean sampling and the minimum-height guard can emit an unaugmented render.
 
 21 of the 27 methods run through a native Rust extension when available (falling back to
 pure Python/OpenCV otherwise). The exceptions are `distortion`, `albu_noise`,
@@ -21,6 +21,62 @@ From all methods with `prob > 0`, one is chosen with probability proportional to
 ```
 P(method_i) = prob_i / Σ prob_j    (for all enabled methods j)
 ```
+
+### Clean samples
+
+`--clean-prob F` (YAML `clean-prob`, default `0`) is an absolute probability
+of emitting the clean render before weighted augmentation selection. For
+example, `0.25` emits clean images on 25% of draws; the remaining draws select
+among eligible methods using their relative weights. Zero preserves the legacy
+random draw sequence. New multilingual mode also emits clean when no method is
+enabled. Legacy mode with no methods retains its existing no-image behavior
+unless the height guard is enabled. Per-method preview and existing-image APIs
+do not sample `clean-prob`; it controls one-image text generation only.
+
+### Minimum text-height guard
+
+`--min-text-height-for-augmentation PX` (YAML
+`min-text-height-for-augmentation`, integer, default `0`) enables an opt-in gate.
+Zero disables it and retains legacy augmentation selection/application. Negative
+or noninteger values are rejected. A positive threshold excludes the following
+methods **before method and intensity sampling**, and checks again before
+application, including native Rust dispatch:
+
+`geo_warp`, `vertical_crop`, `blur`, `distortion`, `rotation`, `lowdpi`,
+`extreme_resize`, `low_contrast_caption`, `perspective`, `elastic`, `random_crop`,
+`online_blur`, `pixelation`, `morphological`, `anisotropic_dilation`, `luminous_halo`.
+
+For plain and mixed-font clean text renders, height is the inclusive row span
+of visible line ink after output resizing: pixels with any channel below 128
+on the known white background. Padding and faint interpolation fringes are
+excluded. This is a line-ink measurement, **not canvas height, font point size,
+x-height or the minimum height of individual glyphs/spans**. Equality passes:
+a 24-pixel line can receive guarded methods with a threshold of 24, but a
+23-pixel line cannot. Empty ink measures zero. Decorations/effects can inflate
+ink through underlines, boxes or halos, so their height is currently unknown.
+Existing external images also have unknown glyph height; the guard does not
+infer glyphs from their arbitrary backgrounds. Unknown height blocks guarded
+methods conservatively.
+
+Eligible methods keep their relative weights; color operations such as `hsv`,
+`reverse`, `brightness_contrast` and `gradient_illumination` remain available.
+Other unlisted methods, including noise, Sauvola and compression, are not gated.
+If no enabled method is eligible, the opt-in path returns the clean image
+rather than silently losing the sample. Kernel failures still fail normally;
+they are not disguised as a clean fallback. Low-level augmentation functions
+called outside `ImageRenderer` have no size contract.
+
+This guard does not certify readability or label preservation: a sufficiently
+tall line can still lose a distinguishing mark to a crop or severe blur, and
+small glyphs in a tall mixed line remain vulnerable. It does not impose a lower
+bound on intermediate downsample resolution, and does not gate render-time text
+effects. The separate [realistic multilingual recipe](../configs/multilingual-realistic.yml)
+disables foreground-cutting crops and uses mild settings. Calibrate against
+real-document OCR/visual acceptance for each script. With `--record-metadata`,
+one-image generation records `augmentation`, `augmentation_intensity`,
+`augmentation_reason`, and measured `text_height` (null when unmeasured), beside
+font/language and final canvas dimensions. `clean_probability` and
+`no_eligible_method` distinguish the clean decisions.
 
 ### Intensity
 

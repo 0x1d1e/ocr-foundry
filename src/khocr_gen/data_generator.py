@@ -18,16 +18,19 @@ import cv2
 from tqdm import tqdm
 
 from .augmentation import write_output_image
-from .corpus import char_frequencies, load_corpus, rare_chars_from_frequencies
+from .corpus import CorpusItem, char_frequencies, load_corpus, rare_chars_from_frequencies
+from .errors import InputValidationError
 from .fonts import FontManager
 from .parallel import (
     _init_render_worker,
     _render_sample_batch,
+    ensure_worker_main_guard,
     resolve_chunk_size,
     resolve_mp_context,
     resolve_worker_count,
 )
 from .rendering import ImageRenderer
+from .text_support import line_separator_error
 
 if TYPE_CHECKING:
     from .config import GenerationConfig
@@ -44,10 +47,42 @@ class DatasetGenerator:
 
     def __init__(self, cfg: GenerationConfig) -> None:
         self._cfg = cfg
-        self.font_manager = FontManager(language=cfg.language, fonts_dir=cfg.fonts_dir)
+        self.font_manager = FontManager(
+            language=cfg.language,
+            fonts_dir=cfg.fonts_dir,
+            multilingual=cfg.multilingual,
+            font_pool=cfg.font_pool,
+        )
         self.renderer = ImageRenderer(self.font_manager, cfg)
 
     # Helpers
+
+    @staticmethod
+    def _reject_multilingual_line_separators(text_file: str | Path) -> None:
+        """Fail closed on U+2028/U+2029 before strip() can hide them.
+
+        The check uses the raw file records. Leading or trailing separators are
+        Unicode whitespace, so rejecting only the stripped line would keep the
+        visible remainder and expand it into copies.
+        """
+        rejected: list[str] = []
+        total = 0
+        with open(text_file, encoding="utf-8") as handle:
+            for raw in handle:
+                reason = line_separator_error(raw)
+                if reason is None and not raw.strip():
+                    continue
+                total += 1
+                if reason is None:
+                    continue
+                preview = raw.strip() or raw
+                rejected.append(f"{preview[:60]!r}: {reason}")
+        if rejected:
+            raise ValueError(
+                "Multilingual corpus preflight rejected "
+                f"{len(rejected)} / {total} lines containing a line or paragraph separator; "
+                "U+2028 and U+2029 are not horizontal-line text. " + "; ".join(rejected[:5])
+            )
 
     @staticmethod
     def _sanitize_label_text(text: str) -> str:
@@ -57,9 +92,47 @@ class DatasetGenerator:
     @staticmethod
     def _read_non_empty_lines(
         text_file: str | Path, image_dir: str | None = None
-    ) -> list[str | tuple[str, str]]:
-        """Read lines from *text_file*, optionally parsing (filename, text) pairs."""
-        lines: list[str | tuple[str, str]] = []
+    ) -> list[str | CorpusItem | tuple[str, str]]:
+        """Read lines from *text_file*, optionally parsing (filename, text) pairs.
+
+        Auto-detects JSONL format by file extension, reconstituting
+        :class:`CorpusItem` instances with provenance metadata.
+        """
+        from .corpus import _is_jsonl, _parse_jsonl_record
+
+        text_file = Path(text_file)
+        lines: list[str | CorpusItem | tuple[str, str]] = []
+
+        if _is_jsonl(text_file) and not image_dir:
+            with open(text_file, encoding="utf-8-sig") as f:
+                for line_number, raw in enumerate(f, start=1):
+                    record = _parse_jsonl_record(raw, line_number, strict=True)
+                    if record is None:
+                        continue
+                    text = record["text"]
+                    # Mirror load_corpus/_classify_raw_line: reject line
+                    # separators before strip() hides leading/trailing ones,
+                    # then skip blank/whitespace-only record text.
+                    reason = line_separator_error(text)
+                    if reason is not None:
+                        raise InputValidationError(
+                            f"JSONL line {line_number}: {reason}", code="jsonl_text_error"
+                        )
+                    text = text.strip()
+                    if not text:
+                        continue
+                    text = DatasetGenerator._sanitize_label_text(text)
+                    if not text:
+                        continue
+                    item = CorpusItem(
+                        text,
+                        source_id=record.get("source_id"),
+                        source_group=record.get("source_group"),
+                        language=record.get("language"),
+                    )
+                    lines.append(item)
+            return lines
+
         with open(text_file, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
@@ -77,10 +150,17 @@ class DatasetGenerator:
     def _split_lines_without_text_overlap(
         lines: list, val_ratio: float = 0.1, test_ratio: float = 0.1, seed: int = 42
     ) -> tuple[list, list, list]:
-        """Split *lines* into train/val/test keeping each unique text in exactly one split.
+        """Split *lines* into train/val/test keeping each group in exactly one split.
 
-        Returns ``(train_lines, val_lines, test_lines)`` where no text string appears in
-        more than one partition.
+        When items carry a ``source_group`` attribute (i.e. are
+        :class:`CorpusItem` instances loaded from a JSONL manifest), lines
+        are grouped by ``source_group`` so that all lines from the same
+        document/source stay together (**document-disjoint** splitting).
+        If no ``source_group`` is present, lines are grouped by their text
+        value (the existing **text-disjoint** behavior).
+
+        Returns ``(train_lines, val_lines, test_lines)`` where no group key
+        appears in more than one partition.
 
         Resolution of effective ratios matches :meth:`GenerationConfig.resolve_split_ratios`:
         pass ``test_ratio=0.0`` to disable the test split (returns empty list for test).
@@ -99,38 +179,48 @@ class DatasetGenerator:
         if val_ratio <= 0.0 and test_ratio <= 0.0:
             return list(lines), [], []
 
+        def _group_key(item: Any) -> str:
+            """Return the grouping key for a corpus item."""
+            # source_group takes priority (document-disjoint). Blank/whitespace-only
+            # groups fall back to text so they don't collapse into one bucket.
+            sg = getattr(item, "source_group", None)
+            if isinstance(sg, str) and sg.strip():
+                return sg
+            # Fall back to text value (text-disjoint, existing behavior)
+            return item[1] if isinstance(item, tuple) else item
+
         buckets: dict[str, list] = {}
         for item in lines:
-            text = item[1] if isinstance(item, tuple) else item
-            buckets.setdefault(text, []).append(item)
+            key = _group_key(item)
+            buckets.setdefault(key, []).append(item)
 
-        unique_texts = list(buckets.keys())
-        if len(unique_texts) <= 1:
+        unique_keys = list(buckets.keys())
+        if len(unique_keys) <= 1:
             return list(lines), [], []
 
         rng = random.Random(seed)
-        rng.shuffle(unique_texts)
+        rng.shuffle(unique_keys)
 
-        n = len(unique_texts)
+        n = len(unique_keys)
         val_unique = round(n * val_ratio)
         test_unique = round(n * test_ratio)
-        # Ensure at least one text stays in train
+        # Ensure at least one key stays in train
         val_unique = max(0, min(val_unique, n - 1))
         test_unique = max(0, min(test_unique, n - 1 - val_unique))
 
-        val_texts = set(unique_texts[:val_unique])
-        test_texts = set(unique_texts[val_unique : val_unique + test_unique])
+        val_keys = set(unique_keys[:val_unique])
+        test_keys = set(unique_keys[val_unique : val_unique + test_unique])
 
         train_lines: list = []
         val_lines: list = []
         test_lines: list = []
-        for text in unique_texts:
-            if text in val_texts:
-                val_lines.extend(buckets[text])
-            elif text in test_texts:
-                test_lines.extend(buckets[text])
+        for key in unique_keys:
+            if key in val_keys:
+                val_lines.extend(buckets[key])
+            elif key in test_keys:
+                test_lines.extend(buckets[key])
             else:
-                train_lines.extend(buckets[text])
+                train_lines.extend(buckets[key])
 
         return train_lines, val_lines, test_lines
 
@@ -157,7 +247,16 @@ class DatasetGenerator:
     def _write_lines(path: Path, lines: list) -> None:
         with open(path, "w", encoding="utf-8") as f:
             for line in lines:
-                if isinstance(line, tuple):
+                if isinstance(line, CorpusItem):
+                    record: dict[str, Any] = {"text": str(line)}
+                    if line.source_id is not None:
+                        record["source_id"] = line.source_id
+                    if line.source_group is not None:
+                        record["source_group"] = line.source_group
+                    if line.language is not None:
+                        record["language"] = line.language
+                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                elif isinstance(line, tuple):
                     f.write(f"{line[0]}\t{line[1]}\n")
                 else:
                     f.write(line + "\n")
@@ -298,9 +397,14 @@ class DatasetGenerator:
                             continue
 
                         current_idx = start_idx + idx
-                        img_filename = f"{split_name}_{current_idx:06d}.jpg"
+                        img_filename = f"{split_name}_{current_idx:06d}.{self._cfg.output_format}"
                         img_path = output_dir / "images" / img_filename
-                        write_ok = write_output_image(img_path, img)
+                        write_ok = write_output_image(
+                            img_path,
+                            img,
+                            fmt=self._cfg.output_format,
+                            jpeg_quality=self._cfg.jpeg_quality,
+                        )
                         if not write_ok:
                             raise RuntimeError(f"cv2.imwrite failed for output path: {img_path}")
 
@@ -315,7 +419,18 @@ class DatasetGenerator:
                                 "font": meta.get("font"),
                                 "font_size": meta.get("font_size"),
                                 "decorations": meta.get("decorations"),
+                                "language": self._cfg.language,
+                                "augmentation": meta.get("augmentation"),
+                                "augmentation_intensity": meta.get("augmentation_intensity"),
+                                "augmentation_reason": meta.get("augmentation_reason"),
+                                "text_height": meta.get("text_height"),
                             }
+                            # Provenance from JSONL manifest
+                            if isinstance(text, CorpusItem):
+                                if text.source_id is not None:
+                                    record["source_id"] = text.source_id
+                                if text.source_group is not None:
+                                    record["source_group"] = text.source_group
                             meta_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                         success_count += 1
 
@@ -382,6 +497,7 @@ class DatasetGenerator:
         max_in_flight = max(2, resolved_workers * 2)
 
         mp_context, start_method = resolve_mp_context()
+        ensure_worker_main_guard(start_method)
 
         with (
             open(output_dir / "labels.txt", file_mode, encoding="utf-8") as labels_file,
@@ -481,8 +597,23 @@ class DatasetGenerator:
         """
         output_dir = Path(output_dir)
 
+        if self._cfg.multilingual and not image_dir:
+            self._reject_multilingual_line_separators(text_file)
+
         lines = self._read_non_empty_lines(text_file, image_dir=image_dir)
         print(f"  Loaded {len(lines)} lines from {text_file}")
+
+        if self._cfg.multilingual and not image_dir:
+            rejected: list[str] = []
+            for line in cast("list[str]", lines):
+                if not self.renderer.eligible_font_paths(line):
+                    rejected.append(f"{line[:60]!r}: {self.renderer.last_rejection}")
+            if rejected:
+                raise ValueError(
+                    f"Multilingual font preflight rejected {len(rejected)} / {len(lines)} lines; "
+                    "provide a font covering each whole line or select another --font-pool. "
+                    + "; ".join(rejected[:5])
+                )
 
         # Build samples
         samples: list[tuple[str, Any]] = []
@@ -500,8 +631,12 @@ class DatasetGenerator:
             print(f"  Iterating {len(fonts_list)} fonts per line...")
             # image_dir is falsy here, so _read_non_empty_lines only produced plain str lines.
             for line in cast("list[str]", lines):
+                eligible = (
+                    set(self.renderer.eligible_font_paths(line)) if self._cfg.multilingual else None
+                )
                 for font_tuple in fonts_list:
-                    samples.append((line, (font_tuple[0], font_tuple[1])))
+                    if eligible is None or font_tuple[0] in eligible:
+                        samples.append((line, (font_tuple[0], font_tuple[1])))
         else:
             print(f"  Using RANDOM fonts mode (retry limit: {retry_limit} attempts per sample)")
             for line in cast("list[str]", lines):
@@ -536,6 +671,12 @@ class DatasetGenerator:
         )
 
         print(f"  Generated {success_count} / {len(samples)} images")
+        if self._cfg.multilingual:
+            print(f"  Failed/skipped: {len(samples) - success_count}")
+            if success_count == 0:
+                raise ValueError(
+                    "Multilingual generation produced zero images; check font loading, RAQM, and augmentation settings"
+                )
         self._print_height_summary(heights)
         print()
         return success_count
@@ -607,6 +748,12 @@ class DatasetGenerator:
         print("=" * 70)
 
         output_dir = Path(output_dir)
+
+        if self._cfg.multilingual and not image_dir:
+            self._reject_multilingual_line_separators(corpus_path)
+            for extra in (val_file, test_file):
+                if extra and Path(extra).exists():
+                    self._reject_multilingual_line_separators(extra)
 
         # Handle existing output
         append_mode = False
@@ -740,9 +887,10 @@ class DatasetGenerator:
                 f"overlaps: train∩val={overlap_tv} train∩test={overlap_tt} val∩test={overlap_vt}"
             )
 
-            temp_train = output_dir / "temp_train.txt"
-            temp_val = output_dir / "temp_val.txt"
-            temp_test = output_dir / "temp_test.txt"
+            temp_ext = ".jsonl" if train_lines and isinstance(train_lines[0], CorpusItem) else ".txt"
+            temp_train = output_dir / f"temp_train{temp_ext}"
+            temp_val = output_dir / f"temp_val{temp_ext}"
+            temp_test = output_dir / f"temp_test{temp_ext}"
             self._write_lines(temp_train, train_lines)
             self._write_lines(temp_val, val_lines)
             self._write_lines(temp_test, test_lines)

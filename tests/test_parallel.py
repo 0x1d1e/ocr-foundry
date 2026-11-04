@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +15,7 @@ from khocr_gen.config import GenerationConfig, TextDecorationConfig
 from khocr_gen.parallel import (
     _init_render_worker,
     _render_sample_batch,
+    ensure_worker_main_guard,
     resolve_chunk_size,
     resolve_mp_context,
     resolve_worker_count,
@@ -101,15 +105,33 @@ class TestResolveChunkSize:
 
 
 class TestResolveMpContext:
-    def test_returns_context_and_name(self):
+    def test_returns_context_and_name(self, monkeypatch):
+        monkeypatch.delenv("KHOCR_GEN_MP_START_METHOD", raising=False)
         ctx, name = resolve_mp_context()
-        assert name in ("fork", "spawn")
-        assert ctx is not None
+        assert name in ("forkserver", "spawn")
+        assert ctx.get_start_method() == name
+
+    def test_linux_default_does_not_fork_from_worker_threads(self, monkeypatch):
+        monkeypatch.delenv("KHOCR_GEN_MP_START_METHOD", raising=False)
+        if sys.platform != "linux":
+            pytest.skip("forkserver is the Linux default")
+        _ctx, name = resolve_mp_context()
+        assert name == "forkserver"
 
     def test_env_override_valid(self, monkeypatch):
         monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "spawn")
         _ctx, name = resolve_mp_context()
         assert name == "spawn"
+
+    def test_env_override_fork_remains_available(self, monkeypatch):
+        import multiprocessing as mp
+
+        if "fork" not in mp.get_all_start_methods():
+            pytest.skip("fork is not available")
+        monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "fork")
+        ctx, name = resolve_mp_context()
+        assert name == "fork"
+        assert ctx.get_start_method() == "fork"
 
     def test_env_override_invalid_falls_back(self, monkeypatch):
         monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "invalid_method")
@@ -119,7 +141,151 @@ class TestResolveMpContext:
     def test_env_override_empty_uses_default(self, monkeypatch):
         monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "")
         _ctx, name = resolve_mp_context()
-        assert name in ("fork", "spawn")
+        assert name in ("forkserver", "spawn")
+
+
+def _script(path: Path, body: str, guarded: bool) -> None:
+    if guarded:
+        body = f"def main():\n{body}\nif __name__ == '__main__':\n    main()\n"
+    else:
+        body = body if body.endswith("\n") else body + "\n"
+    path.write_text(body, encoding="utf-8")
+
+
+class TestWorkerMainGuard:
+    def test_fork_and_interactive_do_not_need_a_guard(self, tmp_path):
+        unguarded = tmp_path / "unguarded.py"
+        unguarded.write_text("generate()\n", encoding="utf-8")
+        module = SimpleNamespace(__file__=str(unguarded))
+        ensure_worker_main_guard("fork", module)
+        ensure_worker_main_guard("forkserver", SimpleNamespace(__file__=None))
+
+    def test_guarded_script_is_allowed(self, tmp_path):
+        path = tmp_path / "guarded.py"
+        _script(path, "    return\n", guarded=True)
+        ensure_worker_main_guard("forkserver", SimpleNamespace(__file__=str(path)))
+        ensure_worker_main_guard("spawn", SimpleNamespace(__file__=str(path)))
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            'if False:\n    if __name__ == "__main__":\n        generate()\ngenerate()\n',
+            'def main():\n    if __name__ == "__main__":\n        generate()\nmain()\n',
+            'note = """\nif __name__ == "__main__":\n    generate()\n"""\ngenerate()\n',
+        ],
+        ids=["dead", "nested", "quoted"],
+    )
+    def test_dead_nested_or_quoted_guard_is_rejected(self, tmp_path, source):
+        path = tmp_path / "not_a_guard.py"
+        path.write_text(source, encoding="utf-8")
+        with pytest.raises(RuntimeError, match='if __name__ == "__main__"') as error:
+            ensure_worker_main_guard("spawn", SimpleNamespace(__file__=str(path)))
+        message = str(error.value)
+        assert "BrokenProcessPool" in message
+        assert "KHOCR_GEN_MP_START_METHOD=fork" in message
+
+    def test_unguarded_script_is_rejected_before_pool_start(self, tmp_path):
+        path = tmp_path / "unguarded.py"
+        path.write_text("generate()\n", encoding="utf-8")
+        with pytest.raises(RuntimeError, match='if __name__ == "__main__"') as error:
+            ensure_worker_main_guard("forkserver", SimpleNamespace(__file__=str(path)))
+        message = str(error.value)
+        assert "BrokenProcessPool" in message
+        assert "KHOCR_GEN_MP_START_METHOD=fork" in message
+
+    def test_generation_refuses_unguarded_script_and_runs_guarded_one(self, tmp_path):
+        from PIL import features
+
+        font = Path("/usr/share/fonts/noto/NotoSans-Regular.ttf")
+        if not font.is_file() or not features.check_feature("raqm"):
+            pytest.skip("Noto Sans or RAQM unavailable")
+        fonts = tmp_path / "fonts" / "custom"
+        fonts.mkdir(parents=True)
+        (fonts / font.name).symlink_to(font)
+        corpus = tmp_path / "corpus.txt"
+        corpus.write_text("Hello\nWorld\n", encoding="utf-8")
+
+        def source(output: Path, mode: str) -> str:
+            call = f"""
+from khocr_gen.config import GenerationConfig
+from khocr_gen.data_generator import DatasetGenerator
+from khocr_gen.normalizer import NormalizerConfig
+cfg = GenerationConfig(
+    multilingual=True,
+    fonts_dir={str(fonts.parent)!r},
+    font_pool="custom",
+    clean_prob=1,
+    normalizer=NormalizerConfig(policy="nfc"),
+)
+DatasetGenerator(cfg).generate_dataset(
+    {str(corpus)!r},
+    {str(output)!r},
+    copies=1,
+    min_length=1,
+    max_length=260,
+    val_ratio=0,
+    test_ratio=0,
+    workers=2,
+)
+"""
+            call = call.lstrip()
+            if mode == "unguarded":
+                return call
+            if mode == "dead":
+                return 'if False:\n    if __name__ == "__main__":\n        pass\n' + call
+            indented = "\n".join(f"    {line}" if line else "" for line in call.splitlines())
+            return f"def main():\n{indented}\n\nif __name__ == '__main__':\n    main()\n"
+
+        unguarded = tmp_path / "unguarded_gen.py"
+        unguarded.write_text(source(tmp_path / "unguarded-out", "unguarded"), encoding="utf-8")
+        env = os.environ.copy()
+        env.pop("KHOCR_GEN_MP_START_METHOD", None)
+        failed = subprocess.run(
+            [sys.executable, str(unguarded)],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+            env=env,
+        )
+        combined = failed.stdout + failed.stderr
+        assert failed.returncode != 0
+        assert "Refusing to start forkserver workers" in combined
+        assert "concurrent.futures.process.BrokenProcessPool" not in combined
+        assert not (tmp_path / "unguarded-out" / "train" / "labels.txt").exists()
+
+        dead = tmp_path / "dead_guard_gen.py"
+        dead.write_text(source(tmp_path / "dead-out", "dead"), encoding="utf-8")
+        dead_run = subprocess.run(
+            [sys.executable, str(dead)],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+            env=env,
+        )
+        dead_combined = dead_run.stdout + dead_run.stderr
+        assert dead_run.returncode != 0
+        assert "Refusing to start forkserver workers" in dead_combined
+        assert "concurrent.futures.process.BrokenProcessPool" not in dead_combined
+        assert not (tmp_path / "dead-out" / "train" / "labels.txt").exists()
+
+        guarded = tmp_path / "guarded_gen.py"
+        guarded.write_text(source(tmp_path / "guarded-out", "guarded"), encoding="utf-8")
+        completed = subprocess.run(
+            [sys.executable, str(guarded)],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+            env=env,
+        )
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        labels = (tmp_path / "guarded-out" / "train" / "labels.txt").read_text(encoding="utf-8")
+        assert {line.split("\t", 1)[1] for line in labels.splitlines()} == {"Hello", "World"}
 
 
 @pytest.mark.skipif(not _HAS_REAL_FONTS, reason="real fonts not available")

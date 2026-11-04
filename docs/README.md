@@ -5,6 +5,9 @@ project.
 
 ## In-repository references
 
+- [Multilingual whole-line generation](MULTILINGUAL.md) — shaping, normalization, fonts and capability limits.
+- [Multilingual migration roadmap](MULTILINGUAL_ROADMAP.md) — provenance, real-document evaluation and staged geometry.
+- [Offline OCR evaluation](EVALUATION.md) — ID-keyed CER, exact-line accuracy, raw/NFC scores and heldout protocol.
 - [CLI reference](CLI_REFERENCE.md) — commands and flags.
 - [Configuration](CONFIG.md) — YAML keys and precedence.
 - [Augmentation](AUGMENTATION.md) — augmentation methods and intensity ranges.

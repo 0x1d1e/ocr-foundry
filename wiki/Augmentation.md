@@ -1,8 +1,8 @@
 # Augmentation
 
 `khocr-gen` provides 27 augmentation methods in a unified registry. Each generated image
-receives **exactly one** augmentation, applied to a clean rendered canvas. Effects are never
-stacked.
+receives at most one augmentation, applied to a clean rendered canvas. Effects are never
+stacked. Legacy defaults select one method; opt-in clean sampling and height gating can emit clean images.
 
 21 of the 27 methods run through the native Rust extension when it is available (falling back to
 pure Python/OpenCV otherwise). The six that are not accelerated are `distortion`, `albu_noise`,
@@ -26,6 +26,34 @@ P(method_i) = prob_i / Σ prob_j        (over all enabled methods j)
 A method with `blur-prob: 0.4` is selected twice as often as one with `sauvola-prob: 0.2`. Setting
 its `-prob` to `0.0` disables a method entirely. Keys are written `<method>-prob`,
 `<method>-min`, `<method>-max`. See **[Configuration](Configuration)**.
+
+### Clean samples and text-height guard
+
+`--clean-prob F` (YAML `clean-prob`, default `0`) is an absolute clean-image
+probability before weighted method selection in one-image text generation.
+`--min-text-height-for-augmentation PX` (YAML spelling identical, default `0`)
+opts into a destructive-method gate. Height is visible line ink after output
+resizing on a known white plain render: inclusive span of rows with any channel
+below 128. It excludes padding; it is not canvas height, font size or the smallest
+glyph height. Lines below the threshold are excluded; equality passes.
+
+Guarded methods are `geo_warp`, `vertical_crop`, `blur`, `distortion`, `rotation`,
+`lowdpi`, `extreme_resize`, `low_contrast_caption`, `perspective`, `elastic`,
+`random_crop`, `online_blur`, `pixelation`, `morphological`, `anisotropic_dilation`,
+and `luminous_halo`. Filtering occurs before method/intensity sampling and before
+application, including Rust. Color methods remain eligible. Unlisted noise,
+compression and Sauvola operations are not gated. Decorated/effect renders and
+external images currently have unknown glyph height and block these guarded
+methods conservatively. If none remain, the opt-in guard emits the clean image.
+A kernel failure is still a failure. Zero retains legacy behavior.
+
+The threshold does not certify readability, protect every small glyph inside a
+tall line, or constrain intermediate downsample size. Foreground-cutting crops
+can still invalidate labels above the threshold; the separate
+[realistic multilingual recipe](https://github.com/LazyGreed/khocr-gen/blob/main/configs/multilingual-realistic.yml)
+disables them. `--record-metadata` records method, intensity, decision reason,
+line-ink height and language for one-image text generation. Full semantics and
+limits are in the [reference](https://github.com/LazyGreed/khocr-gen/blob/main/docs/AUGMENTATION.md#minimum-text-height-guard).
 
 ### Intensity
 

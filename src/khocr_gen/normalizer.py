@@ -6,7 +6,8 @@ so users can tune normalization for their corpus.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import asdict, dataclass, fields
 from typing import Any
 
 _HAS_KHMER_NORMALIZER = False
@@ -41,6 +42,7 @@ class NormalizerConfig:
     All parameters map directly to `khmernormalizer.normalize` kwargs.
     """
 
+    policy: str = "legacy-khmer"  # legacy-khmer | nfc | none
     unicode_norm: str = ""
     emoji_replacement: str | None = ""
     url_replacement: str | None = ""
@@ -66,6 +68,10 @@ class NormalizerConfig:
 
     # Shorthand for "apply no normalization at all"
     passthrough: bool = False
+
+    def __post_init__(self) -> None:
+        if self.policy not in {"legacy-khmer", "nfc", "none"}:
+            raise ValueError("normalization policy must be legacy-khmer, nfc, or none")
 
     def to_fix_text_config(self) -> Any:
         """Build a `TextFixerConfig` from this config."""
@@ -97,7 +103,13 @@ class NormalizerConfig:
             parser: An `argparse.ArgumentParser` or argument group.
             prefix: Prefix for flag names (default ``--norm-``).
         """
-        g = parser.add_argument_group("Text normalization (khmernormalizer)")
+        g = parser.add_argument_group("Text normalization")
+        g.add_argument(
+            f"{prefix}policy",
+            choices=["legacy-khmer", "nfc", "none"],
+            default=None,
+            help="Normalization policy (default: legacy-khmer, or nfc with --multilingual)",
+        )
         g.add_argument(
             f"{prefix}unicode-norm",
             default="",
@@ -154,6 +166,8 @@ class NormalizerConfig:
             unicode_norm_val = ""
 
         return cls(
+            policy=_get("policy")
+            or ("nfc" if getattr(args, "multilingual", False) else "legacy-khmer"),
             unicode_norm=unicode_norm_val if unicode_norm_val else "",
             emoji_replacement=_get("emoji_replacement"),
             url_replacement=_get("url_replacement"),
@@ -166,25 +180,13 @@ class NormalizerConfig:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise to a plain dict for IPC."""
-        return {
-            "unicode_norm": self.unicode_norm,
-            "emoji_replacement": self.emoji_replacement,
-            "url_replacement": self.url_replacement,
-            "remove_zwsp": self.remove_zwsp,
-            "fix_text_config": self.to_fix_text_config(),
-            "passthrough": self.passthrough,
-        }
+        return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> NormalizerConfig:
         """Reconstruct from a dict."""
-        return cls(
-            unicode_norm=d.get("unicode_norm", ""),
-            emoji_replacement=d.get("emoji_replacement", ""),
-            url_replacement=d.get("url_replacement", ""),
-            remove_zwsp=d.get("remove_zwsp", True),
-            passthrough=d.get("passthrough", False),
-        )
+        known = {f.name for f in fields(cls)}
+        return cls(**{key: value for key, value in d.items() if key in known})
 
 
 def normalize(text: str, cfg: NormalizerConfig | None = None) -> str:
@@ -200,8 +202,10 @@ def normalize(text: str, cfg: NormalizerConfig | None = None) -> str:
     if cfg is None:
         cfg = NormalizerConfig()
 
-    if cfg.passthrough:
+    if cfg.passthrough or cfg.policy == "none":
         return text
+    if cfg.policy == "nfc":
+        return unicodedata.normalize("NFC", text)
 
     nf, _ = _ensure_backend()
 
