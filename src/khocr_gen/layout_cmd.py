@@ -80,6 +80,41 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         help="Vertical gap between successive line boxes",
     )
     g_page.add_argument(
+        "--columns",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Number of page columns; content width is split across them with --column-gap between (default: 1)",
+    )
+    g_page.add_argument(
+        "--column-gap",
+        type=int,
+        default=20,
+        metavar="PX",
+        help="Gap in pixels between adjacent columns (never part of the outer margins) (default: 20)",
+    )
+    g_page.add_argument(
+        "--page-direction",
+        choices=["ltr", "rtl"],
+        default="ltr",
+        help="Physical column emission order: left-to-right or right-to-left; reading order always follows logical columns (default: ltr)",
+    )
+    g_page.add_argument(
+        "--include-baseline",
+        action="store_true",
+        help="Add a heuristic per-line baseline (row of heaviest ink) to each line annotation",
+    )
+    g_page.add_argument(
+        "--include-polygon",
+        action="store_true",
+        help="Add a heuristic per-line ink bounding-box polygon to each line annotation",
+    )
+    g_page.add_argument(
+        "--hierarchy",
+        action="store_true",
+        help="Add page-level blocks/spans hierarchy (blocks group spans by column via line_orders indices)",
+    )
+    g_page.add_argument(
         "--max-pages-per-doc",
         type=int,
         default=100,
@@ -196,6 +231,12 @@ def run(args: argparse.Namespace) -> int:
             seed=args.seed,
             line_height=args.line_height,
             line_width=args.width,
+            columns=args.columns,
+            column_gap=args.column_gap,
+            page_direction=args.page_direction,
+            include_baseline=args.include_baseline,
+            include_polygon=args.include_polygon,
+            hierarchy=args.hierarchy,
         )
     except (TypeError, ValueError, InputValidationError) as exc:
         print(f"error: {exc}")

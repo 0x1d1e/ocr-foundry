@@ -7,11 +7,14 @@ pixels that were drawn.
 
 Scope and hard limits
 ---------------------
-* One column, top-to-bottom, left-aligned. No multi-column, table or RTL page
-  flow yet.
+* One or more columns, top-to-bottom. Column gap sits between columns, never in
+  the outer margins. `page_direction=rtl` reverses physical column emission
+  order; reading order always follows the logical column sequence
+  (top-to-bottom within a column, then the next column).
 * Boxes are **line-level** axis-aligned rectangles around the full rendered
   line canvas (which includes the renderer's clean padding). No word/span,
-  baseline or polygon geometry is fabricated.
+  baseline or polygon geometry is fabricated unless the corresponding flag is
+  set.
 * Rendering is always clean (no geometric augmentation). Augmentation would
   invalidate the box-to-pixels relationship, so it must stay disabled.
 * Grouping is document-disjoint: every page belongs to exactly one document,
@@ -65,6 +68,16 @@ class LayoutConfig:
     line_width: int | None = None
     output_format: str = "png"
 
+    # Multi-column geometry
+    columns: int = 1
+    column_gap: int = 20
+    page_direction: str = "ltr"
+
+    # Optional per-line / page geometry annotations
+    include_baseline: bool = False
+    include_polygon: bool = False
+    hierarchy: bool = False
+
     def __post_init__(self) -> None:
         if self.page_width <= 0 or self.page_height <= 0:
             raise InputValidationError("page width and height must be positive")
@@ -80,13 +93,19 @@ class LayoutConfig:
             raise InputValidationError("max pages per document must be at least 1")
         if self.line_height <= 0:
             raise InputValidationError("line height must be positive")
+        if self.columns < 1:
+            raise InputValidationError("columns must be at least 1")
+        if self.column_gap < 0:
+            raise InputValidationError("column gap must be non-negative")
+        if self.page_direction not in {"ltr", "rtl"}:
+            raise InputValidationError("page direction must be 'ltr' or 'rtl'")
         if self.line_width is not None:
             if self.line_width <= 0:
                 raise InputValidationError("line width must be positive")
-            if self.line_width > self.content_width:
+            if self.line_width > self.column_width:
                 raise InputValidationError(
-                    f"line width {self.line_width} exceeds content width {self.content_width} "
-                    "(page width minus margins)"
+                    f"line width {self.line_width} exceeds column width {self.column_width} "
+                    "(content width minus column gaps, divided across columns)"
                 )
         if not self.output_format:
             raise InputValidationError("output format must be non-empty")
@@ -98,6 +117,24 @@ class LayoutConfig:
     @property
     def content_height(self) -> int:
         return self.page_height - 2 * self.margin
+
+    @property
+    def column_width(self) -> int:
+        """Usable width of a single column, gaps excluded from outer margins."""
+        total_gap = self.column_gap * (self.columns - 1)
+        remaining = self.content_width - total_gap
+        return max(1, remaining // self.columns)
+
+    @property
+    def geometry_extended(self) -> bool:
+        """True when any new geometry flag departs from the single-column LTR default."""
+        return (
+            self.columns > 1
+            or self.page_direction == "rtl"
+            or self.include_baseline
+            or self.include_polygon
+            or self.hierarchy
+        )
 
 
 @dataclass
@@ -193,31 +230,87 @@ def _render_document(
     return rendered, reasons
 
 
+def _ink_mask(image: np.ndarray, threshold: int = 128) -> np.ndarray:
+    """Boolean mask of dark (ink) pixels on a clean rendered line canvas.
+
+    Grayscale images are used directly; RGB images are reduced to their first
+    channel (the clean rasterizer draws neutral dark text on a light background,
+    so any channel suffices).
+    """
+    gray = image if image.ndim == 2 else image[..., 0]
+    return gray < threshold
+
+
+def _baseline_offset(mask: np.ndarray) -> int | None:
+    """Row offset (relative to the canvas top) of the heaviest ink band.
+
+    Heuristic: the horizontal projection peak of the ink mask approximates the
+    line baseline on which most glyphs sit. Returns ``None`` when no ink is
+    present.
+    """
+    if not mask.any():
+        return None
+    row_counts = mask.sum(axis=1)
+    return int(np.argmax(row_counts))
+
+
+def _polygon_from_mask(mask: np.ndarray) -> list[list[int]] | None:
+    """Clockwise bounding-box polygon of the ink mask, origin top-left, y down.
+
+    Returns the four corners ``[x0, y0], [x1, y0], [x1, y1], [x0, y1]`` of the
+    ink bounding box, or ``None`` when no ink is present.
+    """
+    if not mask.any():
+        return None
+    rows = np.flatnonzero(mask.any(axis=1))
+    cols = np.flatnonzero(mask.any(axis=0))
+    y0, y1 = int(rows[0]), int(rows[-1])
+    x0, x1 = int(cols[0]), int(cols[-1])
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
 def _paginate(
     rendered: list[_RenderedLine],
     layout: LayoutConfig,
-) -> tuple[list[list[_Placement]], Counter[str]]:
-    """Pack rendered lines into pages without clipping or dropping.
+) -> tuple[list[list[list[_Placement]]], Counter[str]]:
+    """Pack rendered lines into column-flowing pages without clipping or dropping.
 
-    A line wider than the content width is uniformly scaled down to fit; a line
-    taller than the content height cannot be placed and is reported. Returns
-    ``(pages, reason_counts)``.
+    Lines flow top-to-bottom within a logical column; when a column is full the
+    flow continues at the top of the next logical column, and when every column
+    on a page is full a new page begins. Physical column emission order follows
+    ``layout.page_direction`` (LTR left-to-right, RTL right-to-left) while
+    reading order always follows the logical column sequence.
+
+    A line wider than a column is uniformly scaled down to fit; a line taller
+    than the content height cannot be placed and is reported. Returns
+    ``(pages, reason_counts)`` where each page is a list of columns and each
+    column is a list of placements in logical fill order.
     """
-    content_w = layout.content_width
     content_h = layout.content_height
     bottom = layout.page_height - layout.margin
+    col_w = layout.column_width
+    gap = layout.column_gap
+    columns = layout.columns
 
-    pages: list[list[_Placement]] = []
-    current: list[_Placement] = []
+    # Physical x offset of each logical column; RTL reverses emission order.
+    if layout.page_direction == "rtl":
+        col_x = [layout.margin + (columns - 1 - c) * (col_w + gap) for c in range(columns)]
+    else:
+        col_x = [layout.margin + c * (col_w + gap) for c in range(columns)]
+
+    pages: list[list[list[_Placement]]] = []
+    current_page: list[list[_Placement]] = []
+    current_column: list[_Placement] = []
     reasons: Counter[str] = Counter()
+    col_index = 0
     y = layout.margin
 
     for line in rendered:
         image = line.image
         h, w = image.shape[:2]
-        if w > content_w:
-            scale = content_w / w
-            new_w = max(1, content_w)
+        if w > col_w:
+            scale = col_w / w
+            new_w = max(1, col_w)
             new_h = max(1, round(h * scale))
             image = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_AREA)
             w, h = new_w, new_h
@@ -225,21 +318,43 @@ def _paginate(
             reasons["line_too_tall"] += 1
             continue
 
-        if current and y + h > bottom:
-            pages.append(current)
-            current = []
+        # Advance columns/pages until the line fits at the top of a column.
+        while True:
+            if y + h <= bottom:
+                current_column.append(
+                    _Placement(
+                        line=line,
+                        image=image,
+                        x=col_x[col_index],
+                        y=y,
+                        w=w,
+                        h=h,
+                    )
+                )
+                y += h + layout.line_spacing
+                break
+            # Current column is full: close it and move to the next.
+            if current_column:
+                current_page.append(current_column)
+            current_column = []
+            col_index += 1
             y = layout.margin
+            if col_index >= columns:
+                # Page is full: close it and start a fresh page.
+                if current_page:
+                    pages.append(current_page)
+                current_page = []
+                col_index = 0
 
-        current.append(_Placement(line=line, image=image, x=layout.margin, y=y, w=w, h=h))
-        y += h + layout.line_spacing
-
-    if current:
-        pages.append(current)
+    if current_column:
+        current_page.append(current_column)
+    if current_page:
+        pages.append(current_page)
     return pages, reasons
 
 
 def _write_page(
-    page: list[_Placement],
+    page: list[list[_Placement]],
     *,
     page_index: int,
     document_id: str,
@@ -248,31 +363,62 @@ def _write_page(
     annotations: Any,
     color_mode: int,
 ) -> None:
-    """Rasterize one page and append its annotation record."""
+    """Rasterize one page (list of logical columns) and append its annotation record.
+
+    Reading order follows the logical column sequence: top-to-bottom within a
+    column, then the next column. Physical x positions already encode the
+    ``page_direction`` (RTL emits columns right-to-left).
+    """
     if color_mode == 1:
         canvas = np.full((layout.page_height, layout.page_width), 255, dtype=np.uint8)
     else:
         canvas = np.full((layout.page_height, layout.page_width, 3), 255, dtype=np.uint8)
 
     line_records: list[dict[str, Any]] = []
-    for order, placement in enumerate(page):
-        x, y, w, h = placement.x, placement.y, placement.w, placement.h
-        canvas[y : y + h, x : x + w] = placement.image
+    order = 0
+    span_records: list[dict[str, Any]] = []
+    block_line_orders: list[list[int]] = []
 
-        record: dict[str, Any] = {
-            "reading_order": order,
-            "text": placement.line.text,
-            "box": {"x": x, "y": y, "w": w, "h": h},
-            "font": placement.line.font,
-            "font_size": placement.line.font_size,
-        }
-        if placement.line.source_id is not None:
-            record["source_id"] = placement.line.source_id
-        if placement.line.source_group is not None:
-            record["source_group"] = placement.line.source_group
-        if placement.line.language is not None:
-            record["language"] = placement.line.language
-        line_records.append(record)
+    for column in page:
+        column_orders: list[int] = []
+        for placement in column:
+            x, y, w, h = placement.x, placement.y, placement.w, placement.h
+            canvas[y : y + h, x : x + w] = placement.image
+
+            record: dict[str, Any] = {
+                "reading_order": order,
+                "text": placement.line.text,
+                "box": {"x": x, "y": y, "w": w, "h": h},
+                "font": placement.line.font,
+                "font_size": placement.line.font_size,
+            }
+            if layout.include_baseline:
+                mask = _ink_mask(placement.image)
+                baseline = _baseline_offset(mask)
+                record["baseline"] = y + (baseline if baseline is not None else h // 2)
+            if layout.include_polygon:
+                mask = _ink_mask(placement.image)
+                polygon = _polygon_from_mask(mask)
+                if polygon is not None:
+                    record["polygon"] = [[x + px, y + py] for px, py in polygon]
+            if placement.line.source_id is not None:
+                record["source_id"] = placement.line.source_id
+            if placement.line.source_group is not None:
+                record["source_group"] = placement.line.source_group
+            if placement.line.language is not None:
+                record["language"] = placement.line.language
+            line_records.append(record)
+
+            span_records.append(
+                {
+                    "reading_order": order,
+                    "text": placement.line.text,
+                    "box": {"x": x, "y": y, "w": w, "h": h},
+                }
+            )
+            column_orders.append(order)
+            order += 1
+        block_line_orders.append(column_orders)
 
     page_id = f"page_{page_index:06d}"
     image_rel = f"pages/{page_id}.{layout.output_format}"
@@ -284,21 +430,23 @@ def _write_page(
     if not write_ok:
         raise RuntimeError(f"failed to write page image: {pages_dir / f'{page_id}.{layout.output_format}'}")
 
-    annotations.write(
-        json.dumps(
-            {
-                "schema_version": SCHEMA_VERSION,
-                "page_id": page_id,
-                "image": image_rel,
-                "width": layout.page_width,
-                "height": layout.page_height,
-                "document_id": document_id,
-                "lines": line_records,
-            },
-            ensure_ascii=False,
-        )
-        + "\n"
-    )
+    record: dict[str, Any] = {
+        "schema_version": 2 if layout.geometry_extended else SCHEMA_VERSION,
+        "page_id": page_id,
+        "image": image_rel,
+        "width": layout.page_width,
+        "height": layout.page_height,
+        "document_id": document_id,
+        "lines": line_records,
+    }
+    if layout.hierarchy:
+        record["blocks"] = [
+            {"id": f"block_{b:03d}", "line_orders": orders}
+            for b, orders in enumerate(block_line_orders)
+        ]
+        record["spans"] = span_records
+
+    annotations.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def generate_layout(
@@ -313,7 +461,7 @@ def generate_layout(
     retry_limit: int = 10,
     verbose: bool = True,
 ) -> LayoutResult:
-    """Render a corpus and compose single-column pages with annotations.
+    """Render a corpus and compose pages (single- or multi-column) with annotations.
 
     Determinism: the module-level ``random`` is seeded from ``layout.seed``
     before any font selection, so an identical corpus/config/seed reproduces
@@ -393,7 +541,6 @@ def generate_layout(
                 )
                 continue
 
-            doc_lines_written = 0
             for page in pages:
                 _write_page(
                     page,
@@ -405,10 +552,9 @@ def generate_layout(
                     color_mode=int(gen_cfg.color_mode),
                 )
                 page_index += 1
-                doc_lines_written += len(page)
 
             result.pages_written += len(pages)
-            result.lines_written += doc_lines_written
+            result.lines_written += sum(len(column) for page in pages for column in page)
 
     result.rejected_lines = len(items) - result.lines_written
     result.rejection_reasons = dict(sorted(reasons.items()))

@@ -17,7 +17,6 @@ from khocr_gen.config import GenerationConfig
 from khocr_gen.corpus import load_corpus
 from khocr_gen.errors import InputValidationError
 from khocr_gen.layout import (
-    SCHEMA_VERSION,
     SYNTHETIC_DOCUMENT,
     LayoutConfig,
     generate_layout,
@@ -50,10 +49,15 @@ def _read_annotations(output_dir: Path) -> list[dict]:
     return [json.loads(line) for line in text.splitlines() if line]
 
 
-def _assert_page_invariants(records: list[dict], *, expected_texts: list[str] | None = None) -> None:
+def _assert_page_invariants(
+    records: list[dict],
+    *,
+    expected_texts: list[str] | None = None,
+    expected_schema_version: int = 1,
+) -> None:
     placed: list[str] = []
     for record in records:
-        assert record["schema_version"] == SCHEMA_VERSION
+        assert record["schema_version"] == expected_schema_version
         assert record["width"] > 0 and record["height"] > 0
         assert record["lines"], f"page {record['page_id']} has no lines"
         assert (Path(record["image"])).name.startswith("page_")
@@ -89,8 +93,9 @@ class TestLayoutConfigValidation:
         with pytest.raises(InputValidationError, match="max pages"):
             LayoutConfig(max_pages_per_doc=0)
 
-    def test_line_width_exceeds_content(self):
-        with pytest.raises(InputValidationError, match="exceeds content width"):
+    def test_line_width_exceeds_column(self):
+        # Single column defaults make column width == content width (160).
+        with pytest.raises(InputValidationError, match="exceeds column width"):
             LayoutConfig(page_width=200, margin=20, line_width=161)
 
     def test_valid_content_properties(self):
@@ -346,6 +351,284 @@ class TestLayoutRejections:
         assert result.pages_written == 0
         assert result.lines_written == 0
         assert _read_annotations(output) == []
+
+
+class TestMultiColumnLayout:
+    def test_two_columns_flow_and_containment(self, tmp_path):
+        lines = [f"Column filler line number {i} some text" for i in range(12)]
+        corpus = _write_txt(tmp_path / "corpus.txt", lines)
+        output = tmp_path / "out"
+        layout = LayoutConfig(
+            page_width=500,
+            page_height=400,
+            margin=20,
+            line_spacing=6,
+            columns=2,
+            column_gap=20,
+            seed=1,
+        )
+        result = generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        assert result.pages_written > 0
+        assert result.rejected_lines == 0
+
+        records = _read_annotations(output)
+        _assert_page_invariants(
+            records, expected_texts=[str(x) for x in lines], expected_schema_version=2
+        )
+        for record in records:
+            # Every line lands in one of the two column bands.
+            for line in record["lines"]:
+                x = line["box"]["x"]
+                left_col = layout.margin <= x < layout.margin + layout.column_width
+                right_col = (
+                    layout.margin + layout.column_width + layout.column_gap
+                    <= x
+                    < layout.margin + 2 * layout.column_width + layout.column_gap
+                )
+                assert left_col or right_col, f"line outside column bands: x={x}"
+
+    def test_reading_order_follows_logical_columns(self, tmp_path):
+        lines = [f"Logical line {i} text here" for i in range(20)]
+        corpus = _write_txt(tmp_path / "corpus.txt", lines)
+        output = tmp_path / "out"
+        layout = LayoutConfig(
+            page_width=500,
+            page_height=300,
+            margin=20,
+            line_spacing=4,
+            columns=2,
+            column_gap=10,
+            seed=1,
+        )
+        result = generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        assert result.pages_written > 0
+        records = _read_annotations(output)
+        # All lines placed exactly once, contiguous reading order per page.
+        placed: list[str] = []
+        for record in records:
+            orders = [line["reading_order"] for line in record["lines"]]
+            assert orders == list(range(len(orders))), orders
+            for line in record["lines"]:
+                placed.append(line["text"])
+        assert sorted(placed) == sorted(lines)
+        assert len(placed) == len(lines)
+
+    def test_rtl_reverses_physical_column_order(self, tmp_path):
+        lines = [f"RTL line {i} sample text" for i in range(10)]
+        corpus = _write_txt(tmp_path / "corpus.txt", lines)
+        output = tmp_path / "out"
+        layout = LayoutConfig(
+            page_width=500,
+            page_height=300,
+            margin=20,
+            line_spacing=4,
+            columns=2,
+            column_gap=10,
+            page_direction="rtl",
+            seed=1,
+        )
+        result = generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        assert result.pages_written > 0
+        records = _read_annotations(output)
+        col_w = layout.column_width
+        gap = layout.column_gap
+        margin = layout.margin
+        # RTL: logical column 0 is physically on the right.
+        left_x0 = margin
+        right_x0 = margin + col_w + gap
+        for record in records:
+            for line in record["lines"]:
+                x = line["box"]["x"]
+                assert abs(x - left_x0) < 2 or abs(x - right_x0) < 2, f"unexpected x={x}"
+
+    def test_wide_line_down_scales_to_column_not_content(self, tmp_path):
+        # A 120-char line exceeds the column width (120px) but fits max_length.
+        corpus = _write_txt(tmp_path / "corpus.txt", ["X" * 120])
+        output = tmp_path / "out"
+        layout = LayoutConfig(
+            page_width=300, page_height=200, margin=20, columns=2, column_gap=20, seed=1
+        )
+        # Column width = (300 - 40 - 20) // 2 = 120; line wraps near the boundary.
+        assert layout.column_width == 120
+        result = generate_layout(
+            corpus, output, _gen_cfg(), layout, max_length=400, verbose=False
+        )
+        assert result.pages_written > 0
+        records = _read_annotations(output)
+        for record in records:
+            for line in record["lines"]:
+                assert line["box"]["w"] <= layout.column_width + 1
+                assert line["box"]["x"] + line["box"]["w"] <= record["width"]
+
+    def test_too_tall_line_rejected_per_column(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["short line text"])
+        output = tmp_path / "out"
+        # Canvas height 200 scaled to column width 85 still yields height ~16,
+        # which exceeds content height 10, so the line is rejected (never truncated).
+        layout = LayoutConfig(
+            page_width=200,
+            page_height=30,
+            margin=10,
+            columns=2,
+            column_gap=10,
+            seed=1,
+        )
+        assert layout.column_width == 85
+        assert layout.content_height == 10
+        result = generate_layout(
+            corpus, output, _gen_cfg(image_height=200), layout, verbose=False
+        )
+        assert result.pages_written == 0
+        assert result.rejection_reasons.get("line_too_tall", 0) >= 1
+        assert _read_annotations(output) == []
+
+    def test_column_gap_never_part_of_outer_margins(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["a", "b", "c"])
+        output = tmp_path / "out"
+        layout = LayoutConfig(
+            page_width=400,
+            page_height=300,
+            margin=30,
+            columns=2,
+            column_gap=40,
+            seed=1,
+        )
+        result = generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        assert result.pages_written > 0
+        records = _read_annotations(output)
+        for record in records:
+            for line in record["lines"]:
+                x = line["box"]["x"]
+                w = line["box"]["w"]
+                assert x >= layout.margin
+                assert x + w <= record["width"] - layout.margin
+
+
+class TestGeometryFlags:
+    def test_baseline_omitted_when_flag_off(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["hello baseline off"])
+        output = tmp_path / "out"
+        generate_layout(corpus, output, _gen_cfg(), LayoutConfig(seed=1), verbose=False)
+        record = _read_annotations(output)[0]
+        assert "baseline" not in record["lines"][0]
+        assert "polygon" not in record["lines"][0]
+        assert record["schema_version"] == 1
+
+    def test_baseline_included_and_within_bounds(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["hello baseline on"])
+        output = tmp_path / "out"
+        layout = LayoutConfig(seed=1, include_baseline=True)
+        generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        record = _read_annotations(output)[0]
+        line = record["lines"][0]
+        assert "baseline" in line
+        assert isinstance(line["baseline"], int)
+        assert 0 <= line["baseline"] <= record["height"]
+        assert record["schema_version"] == 2
+
+    def test_polygon_omitted_when_flag_off(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["hello polygon off"])
+        output = tmp_path / "out"
+        generate_layout(corpus, output, _gen_cfg(), LayoutConfig(seed=1), verbose=False)
+        assert "polygon" not in _read_annotations(output)[0]["lines"][0]
+
+    def test_polygon_included_and_within_bounds(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["hello polygon on"])
+        output = tmp_path / "out"
+        layout = LayoutConfig(seed=1, include_polygon=True)
+        generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        record = _read_annotations(output)[0]
+        line = record["lines"][0]
+        assert "polygon" in line
+        poly = line["polygon"]
+        assert len(poly) == 4
+        for pt in poly:
+            assert 0 <= pt[0] <= record["width"]
+            assert 0 <= pt[1] <= record["height"]
+        assert record["schema_version"] == 2
+
+    def test_hierarchy_omitted_when_flag_off(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["hierarchy off"])
+        output = tmp_path / "out"
+        generate_layout(corpus, output, _gen_cfg(), LayoutConfig(seed=1), verbose=False)
+        record = _read_annotations(output)[0]
+        assert "blocks" not in record
+        assert "spans" not in record
+
+    def test_hierarchy_blocks_spans_present(self, tmp_path):
+        lines = [f"Hierarchy line {i} text" for i in range(6)]
+        corpus = _write_txt(tmp_path / "corpus.txt", lines)
+        output = tmp_path / "out"
+        layout = LayoutConfig(seed=1, columns=2, column_gap=10, hierarchy=True)
+        result = generate_layout(corpus, output, _gen_cfg(), layout, verbose=False)
+        assert result.pages_written > 0
+        record = _read_annotations(output)[0]
+        assert "blocks" in record
+        assert "spans" in record
+        assert len(record["spans"]) == len(record["lines"])
+        # Blocks reference stable line_orders indices.
+        covered: list[int] = []
+        for block in record["blocks"]:
+            assert "id" in block and "line_orders" in block
+            covered.extend(block["line_orders"])
+        assert sorted(covered) == list(range(len(record["lines"])))
+        assert record["schema_version"] == 2
+
+    def test_schema_version_one_at_defaults(self, tmp_path):
+        corpus = _write_txt(tmp_path / "corpus.txt", ["defaults stay v1"])
+        output = tmp_path / "out"
+        generate_layout(corpus, output, _gen_cfg(), LayoutConfig(), verbose=False)
+        assert _read_annotations(output)[0]["schema_version"] == 1
+
+    def test_defaults_byte_identical_to_explicit_single_column(self, tmp_path):
+        # Defaults (columns=1, ltr, no optional geometry) must produce byte-identical
+        # annotations.jsonl and page images as an explicit single-column LTR config.
+        lines = [f"Byte identity probe line {i} here" for i in range(9)]
+        corpus = _write_txt(tmp_path / "corpus.txt", lines)
+        out_default = tmp_path / "default"
+        out_explicit = tmp_path / "explicit"
+        gen = _gen_cfg()
+        generate_layout(
+            corpus,
+            out_default,
+            gen,
+            LayoutConfig(
+                page_width=600,
+                page_height=500,
+                margin=20,
+                line_spacing=8,
+                seed=7,
+            ),
+            verbose=False,
+        )
+        generate_layout(
+            corpus,
+            out_explicit,
+            gen,
+            LayoutConfig(
+                page_width=600,
+                page_height=500,
+                margin=20,
+                line_spacing=8,
+                seed=7,
+                columns=1,
+                column_gap=20,
+                page_direction="ltr",
+                include_baseline=False,
+                include_polygon=False,
+                hierarchy=False,
+            ),
+            verbose=False,
+        )
+        assert (out_default / "annotations.jsonl").read_bytes() == (
+            out_explicit / "annotations.jsonl"
+        ).read_bytes()
+        default_pages = sorted(p.name for p in (out_default / "pages").glob("*.png"))
+        assert default_pages
+        for name in default_pages:
+            assert (out_default / "pages" / name).read_bytes() == (
+                out_explicit / "pages" / name
+            ).read_bytes()
 
 
 class TestLayoutCommand:
