@@ -360,6 +360,103 @@ def _load_corpus_jsonl(
                 break
 
 
+def load_corpus_with_stats(
+    path: str | Path,
+    min_length: int = 1,
+    max_length: int = 260,
+    max_lines: int = 0,
+    normalizer: NormalizerConfig | None = None,
+    *,
+    strict_jsonl: bool = False,
+) -> tuple[list[str | CorpusItem], dict[str, int]]:
+    """Load a corpus and return ``(items, stats)`` in one pass.
+
+    Shares normalization, length filtering and line-separator rejection with
+    :func:`load_corpus`, but also reports why records were dropped.  This is
+    used by layout generation, which needs explicit rejection counts.
+
+    Stats keys:
+        ``total``: non-blank records considered (after ``max_lines`` cap)
+        ``passing``: items returned
+        ``too_short`` / ``too_long``: rejected by length
+        ``malformed``: JSONL line that was not a valid object with a string ``text``
+        ``separator``: record contained U+2028/U+2029
+        ``blank``: blank line
+
+    ``strict_jsonl=False`` (the default) skips malformed JSONL records instead
+    of raising, so a single bad line does not abort the whole run.
+    """
+    path = Path(path)
+    if not path.exists():
+        raise InputValidationError(f"Corpus file not found: {path}", code="corpus_not_found")
+
+    stats = {
+        "total": 0,
+        "passing": 0,
+        "too_short": 0,
+        "too_long": 0,
+        "malformed": 0,
+        "separator": 0,
+        "blank": 0,
+    }
+    items: list[str | CorpusItem] = []
+    is_jsonl = _is_jsonl(path)
+    encoding = "utf-8-sig" if is_jsonl else "utf-8"
+
+    with path.open("r", encoding=encoding, errors="replace") as fh:
+        for line_number, raw_line in enumerate(fh, start=1):
+            if not raw_line.strip():
+                stats["blank"] += 1
+                continue
+
+            if is_jsonl:
+                record = _parse_jsonl_record(raw_line, line_number, strict=strict_jsonl)
+                if record is None:
+                    stats["malformed"] += 1
+                    continue
+                text = record["text"]
+                metadata = {
+                    "source_id": record.get("source_id"),
+                    "source_group": record.get("source_group"),
+                    "language": record.get("language"),
+                }
+            else:
+                text = raw_line
+                metadata = {}
+
+            stats["total"] += 1
+            if line_separator_error(text):
+                stats["separator"] += 1
+                continue
+
+            # _classify_raw_line strips, length-filters and normalizes in one go.
+            status, normalized = _classify_raw_line(text, min_length, max_length, normalizer)
+            if status == _SKIP:
+                # Separators were already rejected above, so this is a
+                # whitespace-only text value (e.g. JSONL {"text": "   "}).
+                stats["blank"] += 1
+                continue
+            if status == _TOO_SHORT:
+                stats["too_short"] += 1
+                continue
+            if status == _TOO_LONG:
+                stats["too_long"] += 1
+                continue
+            if normalized is None:
+                continue
+
+            if is_jsonl:
+                item: str | CorpusItem = CorpusItem(normalized, **metadata)
+            else:
+                item = normalized
+            items.append(item)
+            stats["passing"] += 1
+            if max_lines > 0 and stats["passing"] >= max_lines:
+                break
+
+    return items, stats
+
+
 def count_corpus(
     path: str | Path,
     min_length: int = 1,
