@@ -6,6 +6,7 @@ and applies exactly one augmentation method per rendered image (isolated augment
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import json
 import logging
@@ -20,6 +21,7 @@ import numpy as np
 
 from .augmentation import write_output_image
 from .config import AugMethodConfig, GenerationConfig
+from .corpus import CorpusItem
 from .fonts import FontManager
 from .rendering import ImageRenderer
 
@@ -60,11 +62,14 @@ def resolve_chunk_size(sample_count: int, workers: int) -> int:
 
 
 def resolve_mp_context() -> tuple[Any, str]:
-    """Pick a multiprocessing context optimised for the host platform.
+    """Pick a multiprocessing context that stays safe after other threads exist.
 
-    - Linux: `fork` — no re-import overhead.
-    - macOS / Windows: `spawn` (OS restriction or default).
-    - Override: set `KHOCR_GEN_MP_START_METHOD` env var.
+    ``ProcessPoolExecutor`` starts workers from its own thread. ``fork`` from
+    that thread can deadlock once the parent holds locks from Pillow, OpenCV,
+    or coverage. Linux therefore uses ``forkserver``: a fresh single-threaded
+    server forks the workers, without re-importing the pipeline for each one.
+    macOS / Windows use ``spawn``. Override with ``KHOCR_GEN_MP_START_METHOD``
+    (``forkserver``, ``fork``, or ``spawn``).
     """
     import multiprocessing as mp
 
@@ -76,10 +81,86 @@ def resolve_mp_context() -> tuple[Any, str]:
             return mp.get_context(requested), requested
         return mp.get_context("spawn"), "spawn"
 
-    if sys.platform == "linux" and "fork" in available:
-        return mp.get_context("fork"), "fork"
+    if sys.platform == "linux" and "forkserver" in available:
+        return mp.get_context("forkserver"), "forkserver"
 
     return mp.get_context("spawn"), "spawn"
+
+
+def _is_dunder_main_comparison(test: ast.expr) -> bool:
+    """True when *test* is exactly ``__name__ == "__main__"`` (either order)."""
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or len(test.comparators) != 1:
+        return False
+    if not isinstance(test.ops[0], ast.Eq):
+        return False
+    left, right = test.left, test.comparators[0]
+    pair = (
+        (
+            isinstance(left, ast.Name)
+            and left.id == "__name__"
+            and isinstance(right, ast.Constant)
+            and right.value == "__main__"
+        ),
+        (
+            isinstance(right, ast.Name)
+            and right.id == "__name__"
+            and isinstance(left, ast.Constant)
+            and left.value == "__main__"
+        ),
+    )
+    return any(pair)
+
+
+def _has_executable_main_guard(source: str) -> bool:
+    """True only for a module-level guard that runs on import.
+
+    A textual match is not enough. The ``if`` must be a direct module
+    statement, so a quoted copy, a function body, or a dead ``if False:``
+    branch cannot hide the re-import.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return False
+    return any(
+        isinstance(node, ast.If) and _is_dunder_main_comparison(node.test) for node in tree.body
+    )
+
+
+def ensure_worker_main_guard(start_method: str, main_module: Any | None = None) -> None:
+    """Refuse forkserver/spawn when importing ``__main__`` would start another pool.
+
+    An unguarded script re-executes on worker startup. The child then raises
+    ``RuntimeError`` during bootstrap, and the parent only sees
+    ``BrokenProcessPool``. ``fork`` does not re-import ``__main__`` and stays
+    available through ``KHOCR_GEN_MP_START_METHOD``. ``python -c`` and
+    interactive sessions have no script file to re-import. The guard is parsed
+    from the AST: it must be an executable module-level comparison, not text
+    inside a string or a branch that does not run.
+    """
+    if start_method == "fork":
+        return
+    if main_module is None:
+        main_module = sys.modules.get("__main__")
+    if main_module is None:
+        return
+    main_file = getattr(main_module, "__file__", None)
+    if not main_file:
+        return
+    try:
+        source = Path(main_file).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return
+    if _has_executable_main_guard(source):
+        return
+    raise RuntimeError(
+        f"Refusing to start {start_method} workers because {main_file} has no "
+        '`if __name__ == "__main__":` guard. Wrap generation in that guard so '
+        "workers can import the script without starting another pool. Without "
+        "it, the child dies during bootstrap and the parent only reports "
+        "BrokenProcessPool. Set KHOCR_GEN_MP_START_METHOD=fork to keep the "
+        "previous start method when the parent is still single-threaded."
+    )
 
 
 # Per-process worker state
@@ -105,7 +186,11 @@ def _init_render_worker(config_dict: dict[str, Any]) -> None:
     gen_cfg = GenerationConfig.from_dict(config_dict)
 
     font_manager = FontManager(
-        language=gen_cfg.language, fonts_dir=gen_cfg.fonts_dir, verbose=False
+        language=gen_cfg.language,
+        fonts_dir=gen_cfg.fonts_dir,
+        verbose=False,
+        multilingual=gen_cfg.multilingual,
+        font_pool=gen_cfg.font_pool,
     )
     renderer = ImageRenderer(font_manager, gen_cfg)
 
@@ -215,7 +300,18 @@ def _render_sample_batch(
                     "font": meta.get("font"),
                     "font_size": meta.get("font_size"),
                     "decorations": meta.get("decorations"),
+                    "language": renderer._cfg.language,
+                    "augmentation": meta.get("augmentation"),
+                    "augmentation_intensity": meta.get("augmentation_intensity"),
+                    "augmentation_reason": meta.get("augmentation_reason"),
+                    "text_height": meta.get("text_height"),
                 }
+                # Provenance from JSONL manifest
+                if isinstance(text, CorpusItem):
+                    if text.source_id is not None:
+                        record["source_id"] = text.source_id
+                    if text.source_group is not None:
+                        record["source_group"] = text.source_group
                 meta_lines.append(json.dumps(record, ensure_ascii=False) + "\n")
             success_count += 1
         except Exception as exc:

@@ -1,0 +1,71 @@
+# OCR Foundry working recipe: horizontal whole-line multilingual text.
+# Supply licensed fonts and a deployment-representative UTF-8 corpus.
+# Run: khocr-gen generate -c configs/multilingual-realistic.yml --corpus ... --fonts ...
+# No downloads, translation, page layout, or automatic multi-font fallback.
+multilingual: true
+language: und                  # set the corpus language tag; no language detection
+# font-pool: arabic             # optional top-level fonts subdirectory
+norm-policy: nfc                # preserves accents, width, URLs, shaping/bidi controls
+mixed-font-prob: 0.0
+font-mode: random
+copies: 1
+height: 48
+line-height-mode: variable
+min-line-height: 40
+max-line-height: 80
+line-height-step: 8
+font-size-mode: proportional
+min-font-scale: 0.75
+max-font-scale: 0.95
+vertical-padding-mode: random
+min-vertical-padding-ratio: 0.08
+max-vertical-padding-ratio: 0.15
+color-mode: 1
+direction: auto
+min-length: 1
+max-length: 4096                # filter longer lines; never truncate or split a line
+lines: 0
+oversample-rare-chars: false     # retain natural frequency in every split
+split-ratios: [80, 10, 10]       # text-disjoint; curate document/source splits separately
+seed: 42
+record-metadata: true
+output-format: png
+storage: raw
+clean-prob: 0.25                # absolute clean probability, before weighted method choice
+min-text-height-for-augmentation: 24  # line-ink pixels after resize, not canvas/font height
+# Mild appearance changes; weights are relative for the remaining 75% of samples.
+sauvola-prob: 0.0
+geo-warp-prob: 0.0
+vertical-crop-prob: 0.0
+random-crop-prob: 0.0            # foreground-cutting crops can invalidate labels
+blur-prob: 0.15
+blur-min: 0.0
+blur-max: 0.15
+distortion-prob: 0.0
+albu-noise-prob: 0.1
+albu-noise-min: 0.0
+albu-noise-max: 0.1
+jpeg-compression-prob: 0.1
+jpeg-compression-min: 0.0
+jpeg-compression-max: 0.15
+rotation-prob: 0.0
+salt-pepper-prob: 0.0
+background-texture-prob: 0.0
+lowdpi-prob: 0.0
+oversample-prob: 0.0
+extreme-resize-prob: 0.0
+low-contrast-caption-prob: 0.0
+perspective-prob: 0.0
+elastic-prob: 0.0
+online-blur-prob: 0.0
+online-noise-prob: 0.0
+hsv-prob: 0.0
+reverse-prob: 0.0
+brightness-contrast-prob: 0.2
+brightness-contrast-min: 0.0
+brightness-contrast-max: 0.1
+pixelation-prob: 0.0
+gradient-illumination-prob: 0.0
+morphological-prob: 0.0
+anisotropic-dilation-prob: 0.0
+luminous-halo-prob: 0.0

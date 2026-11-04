@@ -1,5 +1,23 @@
 # CLI Reference
 
+The additive `ocr-foundry` executable accepts the same commands. Existing package,
+import, Rust extension and environment variable names remain unchanged.
+
+## `khocr-gen evaluate`
+
+```bash
+khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl \
+  --normalization NFC
+```
+
+Scores supplied predictions offline, keyed by string `id` in UTF-8 JSONL.
+Required flags are `--reference FILE` and `--predictions FILE`.
+`--normalization {none,NFC}` defaults to raw-only `none`; NFC adds a separate
+normalized report. `--word-tokenization whitespace` opts into WER with explicit
+limitations for unspaced scripts. JSON goes to stdout; errors go to stderr with
+status 2. No model or fonts are loaded. See [schema, metrics and real-document
+protocol](EVALUATION.md).
+
 ## `khocr-gen generate`
 
 Generate a synthetic OCR dataset from a text corpus.
@@ -34,6 +52,25 @@ khocr-gen generate --corpus corpus/corpus.txt --storage both
 ```
 
 ### Options
+
+#### Multilingual options
+
+| Flag | Default | Behavior |
+|---|---|---|
+| `--multilingual` | false | Require RAQM; plain horizontal whole-line single-font generation |
+| `--language TAG` | mixed | Corpus language metadata; legacy font-pool alias |
+| `--font-pool NAME` | auto | Select a named top-level fonts subdirectory; multilingual auto searches all fonts |
+| `--direction {auto,ltr,rtl}` | auto | Base direction passed identically to RAQM measurement/drawing |
+| `--shaping-language TAG` | unset | Optional BCP-47 shaping language |
+| `--norm-policy {legacy-khmer,nfc,none}` | legacy-khmer; nfc with multilingual | Explicit text normalization policy |
+| `--clean-prob F` | 0 | Absolute probability of clean output before weighted method selection |
+| `--min-text-height-for-augmentation PX` | 0 | Minimum visible line-ink height for destructive methods; 0 disables guard |
+
+See [multilingual limits, controls and font coverage](MULTILINGUAL.md) and the
+[exact guarded methods and height semantics](AUGMENTATION.md#minimum-text-height-guard).
+Unsupported whole lines produce actionable preflight errors; missing RAQM or
+zero multilingual output returns nonzero. Mixed-font spans and decorations/effects
+are currently rejected in multilingual mode.
 
 #### Rendering
 
@@ -366,4 +403,4 @@ See [CONFIG.md](CONFIG.md) for detailed config file documentation.
 
 | Variable | Description |
 |----------|-------------|
-| `KHOCR_GEN_MP_START_METHOD` | Override multiprocessing start method (`fork` or `spawn`) |
+| `KHOCR_GEN_MP_START_METHOD` | Override multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver` so worker processes are not forked from a thread. Scripts that call generation with multiple workers must wrap that call in a module-level `if __name__ == "__main__":` that actually runs. A quoted copy, or the same `if` nested in a function or under `if False:`, does not count. Set this to `fork` only when the parent is still single-threaded and a guard is impractical. |

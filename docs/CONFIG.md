@@ -3,6 +3,18 @@
 `khocr-gen` supports YAML configuration files for reproducible generation recipes.
 Config files provide defaults that can be overridden by CLI flags.
 
+## Multilingual recipe
+
+Legacy defaults remain available in `configs/generate.yml`. Use the separate
+[`configs/multilingual-realistic.yml`](../configs/multilingual-realistic.yml)
+for opt-in whole-line RAQM generation. New flat keys are `multilingual`,
+`language`, `font-pool`, `direction`, `shaping-language`, `norm-policy`,
+`clean-prob`, and `min-text-height-for-augmentation`. CLI flags override YAML,
+including `--min-text-height-for-augmentation 0` to disable the guard.
+`clean-prob` defaults to 0; the nonnegative integer height threshold defaults
+to 0. See [multilingual semantics and staged capabilities](MULTILINGUAL.md) and
+[augmentation eligibility](AUGMENTATION.md#minimum-text-height-guard).
+
 ## Loading
 
 ```bash
@@ -71,6 +83,10 @@ val-percent: 10.0
 # split-ratios: [80, 10, 10]  # overrides val-percent/test-percent
 # test-file: ""               # separate test corpus; sole source of the test split when set
 seed: 42
+
+# JSONL corpus manifests are auto-detected by the `.jsonl` extension; each line
+# is a JSON object requiring a "text" string, with optional "source_id",
+# "source_group" (alias "doc_id"), and "language" keys.
 
 # Output
 output: data/

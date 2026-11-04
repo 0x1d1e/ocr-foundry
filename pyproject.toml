@@ -32,6 +32,7 @@ dependencies = [
     "opencv-python-headless>=4.8.0",
     "numpy>=1.24.0",
     "pillow>=10.0.0",
+    "fonttools>=4.0.0",
     "albumentations>=1.3.0",
     "tqdm>=4.64.0",
     "khmernormalizer>=0.0.4",
@@ -56,6 +57,7 @@ khocr-gen-core = { path = "rust", editable = true }
 
 [project.scripts]
 khocr-gen = "khocr_gen.cli:main"
+ocr-foundry = "khocr_gen.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/LazyGreed/khocr-gen"

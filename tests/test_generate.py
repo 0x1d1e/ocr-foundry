@@ -123,3 +123,37 @@ class TestRunCountOnly:
         out = capsys.readouterr().out
         assert rc == 0
         assert "Too short" in out
+
+
+class TestRunMalformedJsonl:
+    """Malformed JSONL must surface as `error: ...` with exit code 2, not a traceback."""
+
+    @staticmethod
+    def _write_malformed_corpus(tmp_path):
+        corpus = tmp_path / "corpus.jsonl"
+        corpus.write_text('{"text": "ok"}\n{not valid json}\n', encoding="utf-8")
+        return corpus
+
+    def test_count_only_malformed_jsonl_returns_2(self, tmp_path, capsys):
+        corpus = self._write_malformed_corpus(tmp_path)
+        args = _build_args(corpus=str(corpus), count_only=True)
+        rc = run(args)
+        out = capsys.readouterr().out
+        assert rc == 2
+        assert "error:" in out
+        assert "invalid JSON" in out
+
+    def test_generation_malformed_jsonl_returns_2(self, tmp_path, capsys):
+        corpus = self._write_malformed_corpus(tmp_path)
+        fonts_dir = tmp_path / "fonts"
+        fonts_dir.mkdir()
+        args = _build_args(
+            corpus=str(corpus),
+            fonts=str(fonts_dir),
+            output=str(tmp_path / "data"),
+        )
+        rc = run(args)
+        out = capsys.readouterr().out
+        assert rc == 2
+        assert "error:" in out
+        assert "invalid JSON" in out

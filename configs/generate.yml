@@ -101,6 +101,9 @@ norm_passthrough: false
 
 # Augmentation methods: prob (0-1), min intensity (0-1), max intensity (0-1)
 # One augmentation applied per image (isolated, not stacked)
+# Opt-in visible line-ink height guard after output resizing; 0 keeps legacy behavior.
+# See docs/AUGMENTATION.md for guarded methods, unknown heights, and clean fallback.
+min-text-height-for-augmentation: 0
 sauvola-prob: 0.2
 sauvola-min: 0.1
 sauvola-max: 0.9

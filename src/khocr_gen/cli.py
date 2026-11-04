@@ -1,6 +1,6 @@
 """`khocr-gen` - CLI entrypoint for synthetic OCR data generation.
 
-Supports four subcommands: generate, combine, verify, view.
+Supports generate, combine, verify, view, and offline evaluate.
 """
 
 from __future__ import annotations
@@ -54,7 +54,14 @@ def _load_view() -> CommandModule:
     return viewer
 
 
+def _load_evaluate() -> CommandModule:
+    from . import evaluate_cmd
+
+    return evaluate_cmd
+
+
 _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
+    "evaluate": _load_evaluate,
     "generate": _load_generate,
     "combine": _load_combine,
     "verify": _load_verify,
@@ -62,6 +69,7 @@ _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
 }
 
 _LEAF_HELP: dict[str, str] = {
+    "evaluate": "Score supplied OCR predictions against reference JSONL (offline CER/line accuracy)",
     "generate": "Generate synthetic training images from a text corpus",
     "combine": "Combine multiple generated datasets into one merged LMDB dataset",
     "verify": "Visual verification of augmentation methods at fixed MIN/MAX intensity (settable via --min/--max)",
@@ -161,8 +169,9 @@ def _make_parser() -> tuple[argparse.ArgumentParser, dict[str, _SubParser]]:
     parser = argparse.ArgumentParser(
         prog="khocr-gen",
         description=(
-            "khocr-gen - synthetic data generation for mixed Khmer/English "
-            "text recognition with isolated augmentation."
+            "khocr-gen / OCR Foundry - synthetic OCR line generation with legacy "
+            "Khmer/English and opt-in multilingual RAQM rendering, isolated augmentation, "
+            "and offline evaluation."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

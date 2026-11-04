@@ -110,7 +110,7 @@ Generation is chunked across worker processes:
 |---------|--------|-----------|
 | Worker count | `parallel.resolve_worker_count` | `--workers 0` → auto; 1 when the workload is small (`< 2048` samples), the host has one CPU, or `--workers 1`; otherwise `cpu_count // 2`. An explicit `--workers N` is clamped to `cpu_count`. |
 | Chunk size | `parallel.resolve_chunk_size` | Derived from sample count and worker count, clamped to `[64, 256]` (`_DEFAULT_RENDER_CHUNK_SIZE` / `_MAX_RENDER_CHUNK_SIZE`). Serial runs use the default chunk size. |
-| Start method | `parallel.resolve_mp_context` | Linux → `fork` (no re-import overhead); macOS/Windows → `spawn`. Override with `KHOCR_GEN_MP_START_METHOD`. |
+| Start method | `parallel.resolve_mp_context` | Linux → `forkserver` (workers come from a single-threaded server, so a multithreaded parent cannot deadlock on `fork`); macOS/Windows → `spawn`. Override with `KHOCR_GEN_MP_START_METHOD` (`forkserver`, `fork`, or `spawn`). |
 | Timeout | `--worker-timeout` | Seconds before a worker batch is considered timed out (default 300). |
 
 Config objects are passed to workers via `GenerationConfig.to_dict()` / `from_dict()`. `from_dict`

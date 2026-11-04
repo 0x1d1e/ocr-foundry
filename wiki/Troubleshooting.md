@@ -212,6 +212,33 @@ force a method explicitly:
 KHOCR_GEN_MP_START_METHOD=spawn khocr-gen generate ...
 ```
 
+### Generation hangs with multiple workers on Linux
+
+Cause: `fork` from `ProcessPoolExecutor`'s own thread deadlocks once the parent process holds
+locks (Python 3.14 warns about this). The default is therefore `forkserver`, not `fork`.
+
+Fix: leave the default, or set `KHOCR_GEN_MP_START_METHOD=spawn` if a worker cannot be pickled.
+`fork` remains available as an explicit override when you know the parent is still single-threaded.
+
+### `BrokenProcessPool` from your own script
+
+Cause: `forkserver` and `spawn` import the script in the worker. A call at module scope starts
+another pool while the child is still bootstrapping, and the real `RuntimeError` is hidden.
+
+Fix: generation is refused before the pool starts unless the script has a module-level guard that can run. The check parses the file; a quoted copy of the guard, or the same `if` nested in a function or under `if False:`, still re-executes the script.
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+`khocr-gen`, `python -c`, and an interactive `python -i` session are already safe. To keep an
+unguarded script on the old start method:
+
+```bash
+KHOCR_GEN_MP_START_METHOD=fork python your_script.py
+```
+
 ### Worker batches time out
 
 Cause: `--worker-timeout` (default 300 s) is too low for a heavy batch, or a worker is stuck.

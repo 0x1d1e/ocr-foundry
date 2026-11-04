@@ -323,7 +323,11 @@ class GenerationConfig:
     record_metadata: bool = False
 
     # Font / language
-    language: str = "mixed"
+    language: str = "mixed"  # corpus language tag; legacy alias for a font pool
+    multilingual: bool = False
+    font_pool: str | None = None  # named top-level fonts subdirectory; None = auto/all
+    direction: str = "auto"  # auto | ltr | rtl (horizontal only)
+    shaping_language: str | None = None  # optional BCP-47 tag for RAQM
     fonts_dir: str = "fonts"
     mixed_font_prob: float = 0.0
     font_mode: str = "random"  # "random" | "all"
@@ -368,6 +372,10 @@ class GenerationConfig:
 
     # DPI rendering mode
     dpi_mode: str = "native"  # "native" | "oversample" | "lowdpi"
+
+    # Opt-in guard, measured on visible line ink after output sizing; 0 disables it.
+    min_text_height_for_augmentation: int = 0
+    clean_prob: float = 0.0  # absolute probability before weighted method selection
 
     # Augmentation methods - each has {prob, min, max}
 
@@ -515,6 +523,27 @@ class GenerationConfig:
     # Text effects (shadow, glow, outline, ...)
     text_effect: TextEffectConfig = field(default_factory=TextEffectConfig)
 
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.clean_prob <= 1.0:
+            raise ValueError("clean_prob must be between 0 and 1")
+        if self.direction not in {"auto", "ltr", "rtl"}:
+            raise ValueError("direction must be auto, ltr, or rtl")
+        if self.multilingual:
+            if self.mixed_font_prob > 0:
+                raise ValueError(
+                    "multilingual mode requires whole-line fonts; mixed_font_prob must be 0"
+                )
+            if self.text_deco.enabled or self.text_effect.enabled:
+                raise ValueError(
+                    "multilingual mode currently supports plain whole-line text; disable text decorations/effects (including codepoint-split sub/superscripts)"
+                )
+        if (
+            isinstance(self.min_text_height_for_augmentation, bool)
+            or not isinstance(self.min_text_height_for_augmentation, int)
+            or self.min_text_height_for_augmentation < 0
+        ):
+            raise ValueError("min_text_height_for_augmentation must be a non-negative integer")
+
     # Split ratio resolution
 
     def resolve_split_ratios(self) -> tuple[float, float, float]:
@@ -616,7 +645,10 @@ class GenerationConfig:
         ("gradient_illumination", "Gradient illumination overlay"),
         ("morphological", "Morphological erode/dilate"),
         ("anisotropic_dilation", "Anisotropic dilation (dot-matrix spread)"),
-        ("luminous_halo", "Luminous halo (RGB near-white fill and colored bloom; grayscale keeps the dark core)"),
+        (
+            "luminous_halo",
+            "Luminous halo (RGB near-white fill and colored bloom; grayscale keeps the dark core)",
+        ),
     )
 
     # Methods whose config class isn't the generic AugMethodConfig (e.g.
@@ -631,6 +663,32 @@ class GenerationConfig:
 
         # Rendering
         g_render = parser.add_argument_group("Rendering")
+        g_render.add_argument(
+            "--multilingual",
+            action="store_true",
+            help="Use RAQM whole-line shaping and exhaustive font coverage selection",
+        )
+        g_render.add_argument(
+            "--language",
+            default="mixed",
+            help="Corpus language tag (default: mixed); also a legacy font-pool alias",
+        )
+        g_render.add_argument(
+            "--font-pool",
+            default=None,
+            help="Restrict to a named fonts subdirectory; multilingual defaults to all discovered fonts",
+        )
+        g_render.add_argument(
+            "--direction",
+            choices=["auto", "ltr", "rtl"],
+            default="auto",
+            help="Horizontal base direction in multilingual mode",
+        )
+        g_render.add_argument(
+            "--shaping-language",
+            default=None,
+            help="Optional BCP-47 shaping language in multilingual mode",
+        )
         g_render.add_argument(
             "--fonts",
             default="fonts/",
@@ -1046,6 +1104,23 @@ class GenerationConfig:
             "Each method has: --<name>-prob F, --<name>-min F, --<name>-max F\n"
             "One augmentation per image (isolated, not stacked).",
         )
+        g_aug.add_argument(
+            "--clean-prob",
+            type=float,
+            default=0.0,
+            metavar="F",
+            help="Probability of emitting a clean render before weighted augmentation selection (0-1; default: 0)",
+        )
+        g_aug.add_argument(
+            "--min-text-height-for-augmentation",
+            type=int,
+            default=0,
+            metavar="PX",
+            help=(
+                "Skip destructive methods below this visible line-ink height after resizing "
+                "(0 disables the guard). Unknown text height also skips them; see augmentation docs."
+            ),
+        )
         for attr_name, display_name in GenerationConfig._AUG_METHODS:
             is_pixel_range = attr_name in GenerationConfig._AUG_METHOD_CLASSES
             range_unit = "pixels" if is_pixel_range else "0-1"
@@ -1127,6 +1202,12 @@ class GenerationConfig:
             min_vertical_padding_ratio=float(getattr(args, "min_vertical_padding_ratio", 0.04)),
             max_vertical_padding_ratio=float(getattr(args, "max_vertical_padding_ratio", 0.18)),
             record_metadata=bool(getattr(args, "record_metadata", False)),
+            language=str(getattr(args, "language", "mixed")),
+            multilingual=bool(getattr(args, "multilingual", False)),
+            font_pool=getattr(args, "font_pool", None),
+            direction=str(getattr(args, "direction", "auto")),
+            shaping_language=getattr(args, "shaping_language", None),
+            clean_prob=float(getattr(args, "clean_prob", 0.0)),
             fonts_dir=str(getattr(args, "fonts", "fonts/")),
             mixed_font_prob=float(getattr(args, "mixed_font_prob", 0.0)),
             font_mode=str(getattr(args, "font_mode", "random")),
@@ -1163,6 +1244,7 @@ class GenerationConfig:
             lmdb_jpeg_quality=int(getattr(args, "lmdb_jpeg_quality", 90)),
             lmdb_map_size_gb=int(getattr(args, "lmdb_map_size_gb", 256)),
             dpi_mode=str(dpi_mode),
+            min_text_height_for_augmentation=getattr(args, "min_text_height_for_augmentation", 0),
             text_deco=TextDecorationConfig.from_args(args),
             text_effect=TextEffectConfig.from_args(args),
             normalizer=NormalizerConfig.from_args(args),
@@ -1196,13 +1278,7 @@ class GenerationConfig:
             if isinstance(value, AugMethodConfig):
                 result[f.name] = {"prob": value.prob, "min": value.min, "max": value.max}
             elif isinstance(value, NormalizerConfig):
-                result["normalizer"] = {
-                    "unicode_norm": value.unicode_norm,
-                    "emoji_replacement": value.emoji_replacement,
-                    "url_replacement": value.url_replacement,
-                    "remove_zwsp": value.remove_zwsp,
-                    "passthrough": value.passthrough,
-                }
+                result["normalizer"] = value.to_dict()
             elif isinstance(value, TextDecorationConfig):
                 result[f.name] = {
                     "color_prob": value.color_prob,
@@ -1240,13 +1316,7 @@ class GenerationConfig:
                     max=float(value.get("max", 1.0)),
                 )
             elif key == "normalizer" and isinstance(value, dict):
-                other_kwargs[key] = NormalizerConfig(
-                    unicode_norm=value.get("unicode_norm", ""),
-                    emoji_replacement=value.get("emoji_replacement", ""),
-                    url_replacement=value.get("url_replacement", ""),
-                    remove_zwsp=value.get("remove_zwsp", True),
-                    passthrough=value.get("passthrough", False),
-                )
+                other_kwargs[key] = NormalizerConfig.from_dict(value)
             elif key == "text_deco" and isinstance(value, dict):
                 other_kwargs[key] = TextDecorationConfig(
                     color_prob=float(value.get("color_prob", 0.0)),

@@ -26,7 +26,7 @@ class FontManager:
     Supported formats: ttf, otf, ttc, woff, woff2.
     """
 
-    _FONT_EXTENSIONS: ClassVar[set[str]] = {".ttf", ".otf", ".ttc", ".woff", ".woff2"}
+    _FONT_EXTENSIONS: ClassVar[set[str]] = {".ttf", ".otf", ".ttc", ".otc", ".woff", ".woff2"}
 
     # Sizes each font file is made available at (see `_load_fonts_from`).
     # Registration is metadata-only (path + size, no FreeType face); actual
@@ -47,11 +47,17 @@ class FontManager:
         fonts_dir: str = "fonts",
         verbose: bool = True,
         dynamic_font_cache_size: int = _DYNAMIC_FONT_CACHE_SIZE,
+        *,
+        multilingual: bool = False,
+        font_pool: str | None = None,
     ) -> None:
         if not HAS_PIL:
             raise ImportError("Pillow is required. Install with: pip install Pillow")
 
         self.language = language
+        self.multilingual = multilingual
+        self.font_pool = font_pool
+        self.pools: dict[str, list[tuple[str, int, Any]]] = {}
         self.fonts_dir = Path(fonts_dir)
         self.verbose = verbose
         self.khmer_fonts: list[tuple[str, int, Any]] = []
@@ -62,6 +68,10 @@ class FontManager:
         self._font_styles: dict[str, set[str]] = {}
         self._text_has_khmer_cache: dict[str, bool] = {}
         self._load_fonts()
+        if font_pool is not None and font_pool not in self.pools:
+            raise ValueError(
+                f"Unknown font pool {font_pool!r}; available: {', '.join(sorted(self.pools)) or '(none)'}"
+            )
 
     @classmethod
     def _collect_font_files(cls, directory: Path) -> list[Path]:
@@ -108,18 +118,23 @@ class FontManager:
         khmer_dir = self.fonts_dir / "khmer"
         english_dir = self.fonts_dir / "english"
 
-        _ = self._load_fonts_from(khmer_dir, self.khmer_fonts)
-        _ = self._load_fonts_from(english_dir, self.english_fonts)
+        self.pools = {"khmer": self.khmer_fonts, "english": self.english_fonts}
+        for directory in sorted(self.fonts_dir.iterdir()):
+            if directory.is_dir():
+                pool = self.pools.setdefault(directory.name, [])
+                self._load_fonts_from(directory, pool)
 
         # Fallback: fonts placed directly in fonts_dir go to both pools
         root_font_paths = [
             p for p in self._collect_font_files(self.fonts_dir) if p.parent == self.fonts_dir
         ]
         n_root = 0
+        self.pools["root"] = []
         if root_font_paths:
             for font_path in root_font_paths:
                 for size in self._STANDARD_SIZES:
                     entry = (str(font_path), size, None)
+                    self.pools["root"].append(entry)
                     self.khmer_fonts.append(entry)
                     self.english_fonts.append(entry)
                     self.all_fonts.append(entry)
@@ -151,6 +166,12 @@ class FontManager:
 
     def _pool_for(self, text: str) -> list:
         """Return the script-appropriate font-entry pool for *text*."""
+        if self.font_pool is not None:
+            return self.pools[self.font_pool]
+        if self.multilingual:
+            return self.all_fonts
+        if self.language in self.pools and self.language != "mixed":
+            return self.pools[self.language]
         has_khmer = self._text_has_khmer(text)
         if has_khmer and self.khmer_fonts:
             return self.khmer_fonts
@@ -258,7 +279,7 @@ class FontManager:
             self._dynamic_font_cache.move_to_end(key)
             return self._dynamic_font_cache[key]
         try:
-            font = ImageFont.truetype(str(font_path), int(size))
+            font = ImageFont.truetype(str(font_path), int(size), index=0)
         except Exception:
             return None
         if self._dynamic_font_cache_size > 0:
