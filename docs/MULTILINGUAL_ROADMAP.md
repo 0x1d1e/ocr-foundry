@@ -14,7 +14,7 @@ reservation or public repository rename is implied.
 | Milestone | Current implementation | Acceptance and next action |
 |---|---|---|
 | 1. Line-first multilingual core | Opt-in RAQM horizontal whole-line rendering; recursive named font pools; shared fail-closed cmap policy; explicit normalization and direction; logical labels; serial/worker propagation | Fixtures cover several scripts and collection face 0. Grow the [capability matrix](MULTILINGUAL.md#validation-scope) with expert-reviewed samples. Whole-line single-font only; stage cluster-aware fallback and mixed bidi decoration separately. |
-| 2. Provenance and realistic sampling | Separate realistic recipe disables rare oversampling and foreground crops, includes clean samples, preserves complete filtered lines; metadata records font, language and augmentation decision | **Done**: JSONL corpus manifest ingestion (`text`, optional `source_id`/`source_group`/`language`, `doc_id` alias), document-disjoint splitting by `source_group`, and `source_id`/`source_group` propagated into `metadata.jsonl`. Curate licensed deployment corpora and fonts next. |
+| 2. Provenance and realistic sampling | Separate realistic recipe disables rare oversampling and foreground crops, includes clean samples, preserves complete filtered lines; metadata records font, language and augmentation decision; per-split `provenance.jsonl` sidecar maps generated image filenames to `source_id`/`source_group`/`language` from the JSONL manifest | **Done**: JSONL corpus manifest ingestion (`text`, optional `source_id`/`source_group`/`language`, `doc_id` alias), document-disjoint splitting by `source_group`, and `source_id`/`source_group` propagated into `metadata.jsonl`; `provenance.jsonl` is now written per split (train/val/test) when `record_metadata=True` and the source is a JSONL corpus — rows map `image` -> filename plus `source_id`, `source_group`, `language`, and `split`; plain `.txt` corpora and image-dir mode write no `provenance.jsonl`, zero-image JSONL splits write an empty one, and `metadata.jsonl` format is unchanged. Curate licensed deployment corpora and fonts next. |
 | 3. Measured degradation | Opt-in minimum line-ink height after resizing filters destructive methods before sampling and application; unknown height blocks them; clean fallback | Height is not smallest-glyph size or readability certification. Carry actual glyph masks through decorations and external-image paths; calibrate intensities per script/font using OCR and visual checks. |
 | 4. Real-document evaluation | Offline ID-keyed JSONL evaluator reports corpus CER, exact-line accuracy, language groups, explicit raw/NFC scores and optional whitespace WER | Freeze a rights-reviewed real-document test set and OCR predictions. Record denominators and failed attempts. No real OCR benchmark result is claimed by synthetic fixture tests. |
 | 5. Hierarchy, geometry and reading order | Implemented as a bounded vertical slice: `layout` command composes clean rendered lines into single-column pages with versioned line-level AABB annotations (`schema_version=1`, contiguous monotonic reading order, containment-validated boxes). Plain `.txt` corpora form one synthetic document; JSONL `source_group` drives document-disjoint grouping; cap `max-pages-per-doc` skips oversized documents and reports them | Still planned: multi-column, RTL page flow, baseline/polygon geometry, block/span hierarchy, and augmentation-transformed annotations. Boxes stay line-level only until geometry stays valid under transforms. |
@@ -41,9 +41,14 @@ font file hashes and licenses, recipe revision, generator/runtime versions and
 sampling policy. Avoid storing personal data without a documented basis. Keep
 source/document groups disjoint before line extraction; text-disjoint splitting
 alone cannot prevent document, writer or near-duplicate leakage. Generated image
-IDs currently do not carry original source IDs. Add that mapping before claiming
-end-to-end traceability; metadata's font/language/augmentation fields are a useful
-foundation rather than a complete provenance manifest.
+IDs now carry original source IDs: with `record_metadata=True` and a JSONL
+corpus, each split directory gets a `provenance.jsonl` sidecar mapping
+`image` -> filename plus `source_id`, `source_group`, `language`, and `split`
+(see `tests/test_provenance.py`). Plain `.txt` corpora write none;
+`metadata.jsonl` remains additive with its font/language/augmentation fields
+plus `source_id`/`source_group`, a useful foundation rather than a complete
+provenance manifest. The manifest contract below stays a curation target, not
+an input format consumed by generation.
 
 mOSCAR is a candidate multilingual corpus source, not an automatic downloader or
 rights clearance:

@@ -355,6 +355,11 @@ class DatasetGenerator:
         success_count = 0
         heights: list[int] = []
         record_metadata = bool(self._cfg.record_metadata)
+        # Provenance is only meaningful for JSONL manifests, which yield
+        # CorpusItem instances carrying source identity. Plain .txt corpora
+        # and image-dir mode produce no provenance.jsonl.
+        has_corpus_items = any(isinstance(text, CorpusItem) for text, _ in samples)
+        prov_rows: list[dict[str, Any]] = []
 
         meta_file = (
             open(output_dir / "metadata.jsonl", file_mode, encoding="utf-8")  # noqa: SIM115
@@ -425,12 +430,22 @@ class DatasetGenerator:
                                 "augmentation_reason": meta.get("augmentation_reason"),
                                 "text_height": meta.get("text_height"),
                             }
-                            # Provenance from JSONL manifest
+                            # Provenance from JSONL manifest (additive sidecar,
+                            # metadata.jsonl record above is unchanged)
                             if isinstance(text, CorpusItem):
                                 if text.source_id is not None:
                                     record["source_id"] = text.source_id
                                 if text.source_group is not None:
                                     record["source_group"] = text.source_group
+                                prov_rows.append(
+                                    {
+                                        "image": img_filename,
+                                        "source_id": text.source_id,
+                                        "source_group": text.source_group,
+                                        "language": text.language,
+                                        "split": split_name,
+                                    }
+                                )
                             meta_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                         success_count += 1
 
@@ -440,6 +455,12 @@ class DatasetGenerator:
         finally:
             if meta_file is not None:
                 meta_file.close()
+
+        if record_metadata and has_corpus_items:
+            prov_path = output_dir / "provenance.jsonl"
+            with open(prov_path, file_mode, encoding="utf-8") as prov_file:
+                for row in prov_rows:
+                    prov_file.write(json.dumps(row, ensure_ascii=False) + "\n")
 
         return success_count, heights
 
@@ -489,6 +510,9 @@ class DatasetGenerator:
         worker_timeout = self._cfg.worker_timeout if self._cfg.worker_timeout > 0 else None
         error_log_path = output_dir / "generation_errors.jsonl"
         record_metadata = bool(self._cfg.record_metadata)
+        # Provenance is only meaningful for JSONL manifests, which yield
+        # CorpusItem instances carrying source identity.
+        has_corpus_items = any(isinstance(text, CorpusItem) for text, _ in samples)
 
         success_count = 0
         heights: list[int] = []
@@ -516,6 +540,13 @@ class DatasetGenerator:
                 if record_metadata
                 else None
             )
+            prov_file = (
+                stack.enter_context(
+                    open(output_dir / "provenance.jsonl", file_mode, encoding="utf-8")
+                )
+                if record_metadata and has_corpus_items
+                else None
+            )
             print(f"  Multiprocessing start method: {start_method}")
             in_flight: set = set()
             for _ in range(max_in_flight):
@@ -536,6 +567,7 @@ class DatasetGenerator:
                                 batch_success,
                                 err_msgs,
                                 meta_lines,
+                                prov_lines,
                                 batch_heights,
                             ) = future.result(timeout=worker_timeout)
                         except TimeoutError:
@@ -547,6 +579,8 @@ class DatasetGenerator:
                             labels_file.writelines(labels)
                         if meta_file is not None and meta_lines:
                             meta_file.writelines(meta_lines)
+                        if prov_file is not None and prov_lines:
+                            prov_file.writelines(prov_lines)
                         success_count += batch_success
                         heights.extend(batch_heights)
                         pbar.update(attempted)
