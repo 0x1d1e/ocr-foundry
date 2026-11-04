@@ -10,6 +10,7 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`verify`](#khocr-gen-verify) | Visual verification of augmentation methods at fixed MIN/MAX intensity |
 | [`view`](#khocr-gen-view) | Preview and extract images from an LMDB database |
 | [`combine`](#khocr-gen-combine) | Merge multiple generated datasets into one merged LMDB dataset |
+| [`layout`](#khocr-gen-layout) | Compose corpus lines into single-column page images with line annotations |
 
 Global flags: `-h, --help`, `-v, --version`. The additive `ocr-foundry` executable
 accepts the same commands; distribution/import/Rust/environment identities remain unchanged.

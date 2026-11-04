@@ -60,10 +60,17 @@ def _load_evaluate() -> CommandModule:
     return evaluate_cmd
 
 
+def _load_layout() -> CommandModule:
+    from . import layout_cmd
+
+    return layout_cmd
+
+
 _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
     "evaluate": _load_evaluate,
     "generate": _load_generate,
     "combine": _load_combine,
+    "layout": _load_layout,
     "verify": _load_verify,
     "view": _load_view,
 }
@@ -72,6 +79,7 @@ _LEAF_HELP: dict[str, str] = {
     "evaluate": "Score supplied OCR predictions against reference JSONL (offline CER/line accuracy)",
     "generate": "Generate synthetic training images from a text corpus",
     "combine": "Combine multiple generated datasets into one merged LMDB dataset",
+    "layout": "Compose corpus lines into single-column page images with line annotations",
     "verify": "Visual verification of augmentation methods at fixed MIN/MAX intensity (settable via --min/--max)",
     "view": "Preview and extract images from an LMDB (.mdb) database",
 }

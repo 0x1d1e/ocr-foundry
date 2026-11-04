@@ -1051,6 +1051,21 @@ class ImageRenderer:
         clean = self._render_clean(text, augment, specific_font, retry_limit)
         return clean[0] if clean is not None else None
 
+    def render_clean_with_meta(
+        self,
+        text: str,
+        specific_font: Any = None,
+        retry_limit: int = 10,
+    ) -> tuple[np.ndarray, int, dict[str, Any]] | None:
+        """Render *text* on a clean canvas (no augmentation) plus metadata.
+
+        The image is the same clean canvas used by the generation pipeline
+        before augmentation; layout composition uses it so annotations stay
+        line-level and untransformed. Returns ``(image, target_height, meta)``
+        or ``None`` when no font can render the line.
+        """
+        return self._render_clean(text, False, specific_font, retry_limit)
+
     def _render_clean(
         self,
         text: str,
