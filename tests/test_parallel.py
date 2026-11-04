@@ -307,8 +307,8 @@ class TestParallelWorkerRecordMetadata:
                 "jpeg_quality": 90,
             }
         )
-        _labels, _attempted, success_count, _errors, meta_lines, _heights = _render_sample_batch(
-            [(0, "Hello", None)]
+        _labels, _attempted, success_count, _errors, meta_lines, _prov_lines, _heights = (
+            _render_sample_batch([(0, "Hello", None)])
         )
         assert success_count == 1
         assert len(meta_lines) == 1

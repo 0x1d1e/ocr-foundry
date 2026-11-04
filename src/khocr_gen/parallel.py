@@ -210,14 +210,15 @@ def _init_render_worker(config_dict: dict[str, Any]) -> None:
 
 def _render_sample_batch(
     batch: list[tuple[int, str, Any]],
-) -> tuple[list[str], int, int, list[str], list[str], list[int]]:
+) -> tuple[list[str], int, int, list[str], list[str], list[str], list[int]]:
     """Render a batch of samples in the worker process.
 
     Each sample is rendered to a clean canvas,
     then exactly one augmentation method is applied (chosen probabilistically from the enabled methods).
 
     Returns:
-        (labels_lines, attempted_count, success_count, error_messages, metadata_lines, heights)
+        (labels_lines, attempted_count, success_count, error_messages, metadata_lines,
+         provenance_lines, heights)
     """
     renderer: ImageRenderer = _WORKER_STATE["renderer"]
     split_name: str = _WORKER_STATE["split_name"]
@@ -229,6 +230,7 @@ def _render_sample_batch(
 
     labels: list[str] = []
     meta_lines: list[str] = []
+    prov_lines: list[str] = []
     heights: list[int] = []
     error_messages: list[str] = []
     success_count = 0
@@ -312,6 +314,19 @@ def _render_sample_batch(
                         record["source_id"] = text.source_id
                     if text.source_group is not None:
                         record["source_group"] = text.source_group
+                    prov_lines.append(
+                        json.dumps(
+                            {
+                                "image": img_filename,
+                                "source_id": text.source_id,
+                                "source_group": text.source_group,
+                                "language": text.language,
+                                "split": split_name,
+                            },
+                            ensure_ascii=False,
+                        )
+                        + "\n"
+                    )
                 meta_lines.append(json.dumps(record, ensure_ascii=False) + "\n")
             success_count += 1
         except Exception as exc:
@@ -319,4 +334,12 @@ def _render_sample_batch(
                 short_text = text[:30] if len(text) > 30 else text
                 error_messages.append(f"    Failed for '{short_text}...': {exc}")
 
-    return labels, len(batch), success_count, error_messages, meta_lines, heights
+    return (
+        labels,
+        len(batch),
+        success_count,
+        error_messages,
+        meta_lines,
+        prov_lines,
+        heights,
+    )
