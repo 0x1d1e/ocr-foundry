@@ -61,6 +61,12 @@ def _load_evaluate() -> CommandModule:
     return evaluate_cmd
 
 
+def _load_benchmark() -> CommandModule:
+    from . import benchmark_cmd
+
+    return benchmark_cmd
+
+
 def _load_layout() -> CommandModule:
     from . import layout_cmd
 
@@ -68,6 +74,7 @@ def _load_layout() -> CommandModule:
 
 
 _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
+    "benchmark": _load_benchmark,
     "evaluate": _load_evaluate,
     "generate": _load_generate,
     "combine": _load_combine,
@@ -77,6 +84,7 @@ _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
 }
 
 _LEAF_HELP: dict[str, str] = {
+    "benchmark": "Freeze, verify and compare OCR benchmark suites from supplied predictions",
     "evaluate": "Score supplied OCR predictions against reference JSONL (offline CER/line accuracy)",
     "generate": "Generate synthetic training images from a text corpus",
     "combine": "Combine multiple generated datasets into one merged LMDB dataset",

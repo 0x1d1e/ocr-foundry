@@ -175,3 +175,106 @@ images. It is useful for generation checks but does not establish recognition
 quality on real heldout documents. Synthetic splits, scorer fixture tests, and
 successful scoring of supplied predictions are not evidence of a real OCR
 benchmark result. No model or real benchmark has been evaluated by this change.
+
+## Frozen benchmark suites
+
+`khocr-gen benchmark` (module `khocr_gen.benchmark`) wraps the scorer above with a
+reproducible, verifiable suite. It is stdlib only, runs no OCR, decodes no images and
+downloads nothing; source and crop files are hashed as opaque bytes. It scores
+supplied prediction files only. No real document, crop, prediction or model is
+tracked in this repository, so no benchmark result is claimed. `data_kind: fixture`
+suites exercise the harness; only `real_document` suites can describe real data, and
+every `compare` report carries an `evidence_note` saying which applies.
+
+```bash
+khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+khocr-gen benchmark verify  --lock suite/benchmark.lock.json
+khocr-gen benchmark compare --lock suite/benchmark.lock.json \
+  [--split test ...] [--baseline NAME] [--normalization NFC] [--word-tokenization whitespace]
+```
+
+The lock is written directly beside the manifest (default `benchmark.lock.json`);
+`--lock` is a bare file name, and a nested name such as `locks/x.json` is rejected
+before anything is written because `verify` treats the lock's directory as the suite
+root.
+
+`verify` and `compare` also accept `--expect-dataset-fingerprint` and
+`--expect-suite-fingerprint` to pin an exact release. Failures print `error: ...` to
+stderr and exit 2 with nothing on stdout; `freeze` writes no lock on failure.
+
+### Manifest
+
+The manifest's directory is the suite root. Every path is a relative POSIX path
+confined to that root (no absolute, `..`, backslash or drive paths; symlinks that
+resolve outside are rejected). Unknown fields are errors.
+
+```json
+{
+  "schema_version": 1,
+  "release_id": "heldout-2026-01",
+  "data_kind": "real_document",
+  "references": "refs.jsonl",
+  "documents": [
+    {"id": "doc-001", "source_group": "collection-A", "split": "test",
+     "source": "sources/doc-001.pdf",
+     "provenance": "operator-declared: scanned 2025-11 from ...",
+     "rights": "operator-declared: permission granted by ..."}
+  ],
+  "runs": [
+    {"name": "baseline-v1", "role": "baseline", "predictions": "predictions/baseline-v1.jsonl",
+     "metadata": {"model": "...", "checkpoint": "...", "training": "...",
+                  "recipe": "...", "inference": "...", "seed": 1, "environment": "..."}}
+  ]
+}
+```
+
+- `data_kind` is `fixture` or `real_document`; `split` is `train`, `dev` or `test`;
+  run `role` is `baseline`, `recipe` or `ablation`. Run names use letters, digits,
+  `.`, `_`, `-` and are unique. `provenance`, `rights` and run `metadata` are
+  operator-declared text that is recorded and hashed, never verified.
+- Reference JSONL keeps `id`, `text` and `metadata`, with required
+  `metadata.language`, `script`, `domain`, `document_id` and
+  `metadata.crop = {"path": ..., "bounds": [x0, y0, x1, y1]}` (nonnegative integers,
+  `x1 > x0`, `y1 > y0`). Each crop path is used once. Empty `text` is allowed.
+- Prediction JSONL rows require `id`, `text` and `status` (`ok` or `failed`). A
+  `failed` row needs a nonempty `reason` and empty `text`; `ok` rows have no
+  `reason`. An `ok` row with empty text is a successful empty output and is counted
+  separately from failures. Every run must cover exactly the reference IDs, so a
+  failed attempt stays in the fixed denominator and is never omitted.
+
+### Lock, closure and leakage
+
+`freeze` validates and writes a sorted-key, byte-deterministic lock (never
+overwriting an existing one) holding SHA256 of the reference file, each source, each
+crop and each prediction file. It contains no absolute paths or timestamps, so a
+suite directory can be copied anywhere and still verify. `dataset_fingerprint`
+covers release, kind, references, documents and crops; `suite_fingerprint` adds the
+runs. Adding a run keeps the dataset fingerprint and changes the suite fingerprint.
+
+`verify` (run first by `compare`) parses the lock, rebuilds a fresh lock from the
+files it names, and requires every field to match by value and JSON type (`1` is not
+`1.0`; key order and whitespace are not significant, so a reformatted lock still
+verifies). Any changed, missing or unreadable file in the frozen closure (the
+reference file, declared sources, reference crops and run prediction files), any
+changed prediction or reference record set, an edited lock, or a mismatched expected
+fingerprint fails. Only files the lock names are checked: unrelated or unreferenced
+files in the suite directory are ignored. It also enforces: unique document IDs, reference IDs,
+run names and prediction paths; every reference names a declared document and every
+document has references; a `source_group` lives in exactly one split; and no identical
+source bytes or crop bytes appear in different splits. This is exact-hash isolation
+only; near-duplicate and template leakage still need the review in the protocol above.
+
+### Compare
+
+`compare` selects splits (default `test`) and scores every named run on the same
+frozen references and options, using the scorer's metric code via
+`evaluation.score_records`. Per run it reports `raw` (and `normalized` with NFC)
+blocks for `overall`, `by_language`, `by_script` and `by_domain`; each block has
+`counts` (`attempted`, `succeeded`, `failed`, `empty_output`) beside the scorer's
+`metrics` with their edit and reference denominators. `deltas` hold candidate minus
+baseline for `line_accuracy`, `cer`, `wer` (when selected) and the failed/empty
+counts; a delta whose either side is undefined (zero denominator) is `null`. The
+baseline is `--baseline` or the single `baseline`-role run. The report also records
+the lock hashes and fingerprints, per-run metadata, the sorted selection digest,
+options, and Python, Unicode database and package versions. WER keeps the
+whitespace-tokenization limitation described above.

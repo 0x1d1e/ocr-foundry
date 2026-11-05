@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from os import PathLike
 
 
@@ -162,6 +162,65 @@ def _score(
     }
 
 
+def score_records(
+    references: Mapping[str, tuple[str, str]],
+    predictions: Mapping[str, str],
+    *,
+    normalization: str = "none",
+    word_tokenization: str | None = None,
+) -> dict[str, Any]:
+    """Score in-memory records with the same semantics as ``evaluate_files``.
+
+    ``references`` maps each ID to ``(text, group label)``; ``predictions`` maps
+    each ID to predicted text. The ID sets must match exactly and be nonempty.
+    Returns the ``evaluate_files`` report; ``by_language`` is keyed by the supplied
+    group labels, so callers may group by any reference attribute.
+    """
+    _check_options(normalization, word_tokenization)
+    if not references:
+        raise ValueError("reference records: empty corpus")
+    missing = sorted(references.keys() - predictions.keys())
+    extra = sorted(predictions.keys() - references.keys())
+    if missing or extra:
+        raise ValueError(
+            f"sample ID mismatch: missing prediction IDs {missing!r}; "
+            f"extra prediction IDs {extra!r}"
+        )
+    return _report(
+        {key: _Sample(text, group) for key, (text, group) in references.items()},
+        {key: _Sample(text, "und") for key, text in predictions.items()},
+        normalization=normalization,
+        word_tokenization=word_tokenization,
+    )
+
+
+def _check_options(normalization: str, word_tokenization: str | None) -> None:
+    if normalization not in ("none", "NFC"):
+        raise ValueError("normalization must be 'none' or 'NFC'")
+    if word_tokenization not in (None, "whitespace"):
+        raise ValueError("word_tokenization must be None or 'whitespace'")
+
+
+def _report(
+    references: dict[str, _Sample],
+    predictions: dict[str, _Sample],
+    *,
+    normalization: str,
+    word_tokenization: str | None,
+) -> dict[str, Any]:
+    words = word_tokenization == "whitespace"
+    result: dict[str, Any] = {
+        "schema_version": 1,
+        "normalization": normalization,
+        "word_tokenization": word_tokenization,
+        "unicode_version": unicodedata.unidata_version,
+        "raw": _score(references, predictions, normalization="none", words=words),
+    }
+    if normalization == "NFC":
+        result["normalized"] = _score(references, predictions, normalization="NFC", words=words)
+    return result
+
+
 def evaluate_files(
     reference_path: str | PathLike[str],
     prediction_path: str | PathLike[str],
@@ -185,10 +244,7 @@ def evaluate_files(
     Raise ValueError for invalid options, encoding, records, or ID mismatches;
     raise OSError for file access failures. CLI adapters should catch both.
     """
-    if normalization not in ("none", "NFC"):
-        raise ValueError("normalization must be 'none' or 'NFC'")
-    if word_tokenization not in (None, "whitespace"):
-        raise ValueError("word_tokenization must be None or 'whitespace'")
+    _check_options(normalization, word_tokenization)
     references = _read_samples(reference_path, reference=True)
     predictions = _read_samples(prediction_path, reference=False)
     missing = sorted(references.keys() - predictions.keys())
@@ -198,14 +254,6 @@ def evaluate_files(
             f"sample ID mismatch: missing prediction IDs {missing!r}; "
             f"extra prediction IDs {extra!r}"
         )
-    words = word_tokenization == "whitespace"
-    result: dict[str, Any] = {
-        "schema_version": 1,
-        "normalization": normalization,
-        "word_tokenization": word_tokenization,
-        "unicode_version": unicodedata.unidata_version,
-        "raw": _score(references, predictions, normalization="none", words=words),
-    }
-    if normalization == "NFC":
-        result["normalized"] = _score(references, predictions, normalization="NFC", words=words)
-    return result
+    return _report(
+        references, predictions, normalization=normalization, word_tokenization=word_tokenization
+    )
