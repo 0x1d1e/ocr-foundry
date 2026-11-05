@@ -1,10 +1,4 @@
-"""`khocr-gen layout` - compose single-column page images with line annotations.
-
-This is a bounded vertical slice of Milestone 5: line canvases are rendered with
-the existing clean rasterizer and stacked into pages. It does not implement
-multi-column flow, RTL page ordering, baseline/polygon geometry or
-augmentation-transformed annotations.
-"""
+"""`khocr-gen layout` - compose pages with geometry-preserving affine transforms."""
 
 from __future__ import annotations
 
@@ -65,6 +59,27 @@ def add_args(parser: argparse.ArgumentParser) -> None:
     )
     g_page.add_argument("--page-width", type=int, default=1000, metavar="PX")
     g_page.add_argument("--page-height", type=int, default=1400, metavar="PX")
+    g_page.add_argument(
+        "--page-scale",
+        type=float,
+        default=1.0,
+        metavar="FACTOR",
+        help="Positive finite page scale, applied before rotation (default: 1)",
+    )
+    g_page.add_argument(
+        "--page-rotation",
+        type=float,
+        default=0.0,
+        metavar="DEGREES",
+        help="Finite signed page rotation; positive is visually counterclockwise (default: 0)",
+    )
+    g_page.add_argument(
+        "--page-crop",
+        type=int,
+        nargs=4,
+        metavar=("X", "Y", "W", "H"),
+        help="Integer crop inside the expanded rotated page; must retain all line canvases and ink",
+    )
     g_page.add_argument(
         "--margin",
         type=int,
@@ -237,6 +252,9 @@ def run(args: argparse.Namespace) -> int:
             include_baseline=args.include_baseline,
             include_polygon=args.include_polygon,
             hierarchy=args.hierarchy,
+            page_scale=args.page_scale,
+            page_rotation=args.page_rotation,
+            page_crop=tuple(args.page_crop) if args.page_crop is not None else None,
         )
     except (TypeError, ValueError, InputValidationError) as exc:
         print(f"error: {exc}")

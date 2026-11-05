@@ -18,6 +18,31 @@ limitations for unspaced scripts. JSON goes to stdout; errors go to stderr with
 status 2. No model or fonts are loaded. See [schema, metrics and real-document
 protocol](EVALUATION.md).
 
+## `khocr-gen layout`
+
+Compose clean corpus lines into document-disjoint pages, with optional columns,
+RTL column flow, line ink geometry and block/line hierarchy.
+
+```bash
+khocr-gen layout --corpus corpus.txt --fonts fonts --output pages \
+  --columns 2 --page-direction rtl --hierarchy \
+  --page-scale 1.25 --page-rotation 5
+```
+
+`--page-scale FACTOR` defaults to 1 and must be positive and finite.
+`--page-rotation DEGREES` defaults to 0, must be finite, and rotates visually
+counterclockwise when positive. `--page-crop X Y W H` optionally crops the
+expanded rotated output at integer coordinates. Order: resize → expanded
+rotation → crop. All annotations move with pixels; labels, source metadata and
+logical reading order stay fixed. A crop that removes any line canvas (including
+padding), geometry or nonwhite raster pixel fails with exit 2 before that page
+is written. Earlier pages can remain; a failed export is incomplete.
+
+Page transforms select schema v3 with float canvas polygons and transform
+provenance. With transforms disabled, historical v1/v2 bytes stay unchanged.
+These are fixed CLI options, with no YAML path or augmentation sampling.
+See [page geometry, coordinate conventions and output schema](PAGE_LAYOUT.md).
+
 ## `khocr-gen generate`
 
 Generate a synthetic OCR dataset from a text corpus.

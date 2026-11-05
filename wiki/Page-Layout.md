@@ -13,6 +13,7 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--width PX] [--line-height PX] [--color-mode {1,3}]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
+    [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
     [--min-length N] [--max-length N] [--lines N]
     [--multilingual] [--language TAG] [--font-pool DIR]
     [--direction {auto,ltr,rtl}] [--shaping-language TAG]
@@ -33,6 +34,41 @@ Exit codes: `1` usage/refusal, `2` refusal/zero pages/missing inputs.
 - `--include-polygon`: add heuristic ink-mask bounding-box polygon to each line.
 - `--hierarchy`: add page-level `blocks` (grouped by column) and `spans`.
 
+### Fixed page transforms
+
+- `--page-scale FACTOR` (default 1): positive finite scale. Rounded output
+  dimensions determine actual x/y scale; dimensions below one pixel fail.
+- `--page-rotation DEGREES` (default 0): finite signed rotation, visually
+  counterclockwise when positive; expand to contain the rotated page.
+- `--page-crop X Y W H`: optional integer crop within the expanded page.
+
+Order: resize → expanded rotation → crop. Scale and rotation use one linear
+OpenCV resampling with white borders; crop is an exact slice. No random draws,
+YAML options, line augmentation registry or Rust dependency are added. Limits:
+32,766 pixels per dimension and 64 million pixels for transformed canvases.
+
+Nondefault scale, effective rotation or explicit crop selects schema v3. With
+transforms off, historical v1/v2 bytes stay unchanged. v3 coordinates use pixel
+edges `[0,W] × [0,H]`, with centers `(i+0.5,j+0.5)`. Lines gain float
+`canvas_polygon` corners and outward-rounded integer `box` bounds. Optional ink
+`polygon` uses pixel cell edges. Optional `baseline` becomes an object with
+`kind: "ink_projection_peak"` and two transformed source pixel-center endpoints;
+blank lines omit both heuristics. This is not a typographic baseline. Each
+hierarchy span copies its line's transformed box and canvas polygon; spans are
+one per line, not word geometry. Text, reading order, IDs, document grouping and
+source font metadata stay unchanged. Never sort by rotated position.
+
+The page-level `transform` object records contract version, coordinate convention,
+the full source-to-output 3×3 matrix, source/output `[W,H]`, ordered operations
+with requested parameters and actual dimensions, interpolation and border policy.
+Float precision is retained; only errors within `1e-9` pixels of integers snap.
+See the full reference for the OpenCV half-pixel conversion and field names.
+
+A crop must preserve full line canvases (even blank padding), optional geometry,
+and every nonwhite pixel in every channel, including interpolation fringes.
+Unsafe crops exit 2 before writing that page. Earlier valid pages may remain
+after a later failure; the export is incomplete. No rollback is provided.
+
 ## Output
 
 ```
@@ -41,7 +77,8 @@ Exit codes: `1` usage/refusal, `2` refusal/zero pages/missing inputs.
   annotations.jsonl
 ```
 
-Annotation record (`schema_version=1` at defaults, bumps to `2` when any geometry flag is used):
+Annotation record (`schema_version=1` at defaults, `2` for existing geometry flags,
+`3` for page transforms):
 
 ```json
 {

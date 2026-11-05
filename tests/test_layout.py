@@ -294,7 +294,9 @@ class TestLayoutRejections:
         assert result.pages_written == 1
         assert result.corpus_stats["malformed"] == 3
         assert result.lines_written == 2
-        _assert_page_invariants(_read_annotations(output), expected_texts=["valid one", "valid two"])
+        _assert_page_invariants(
+            _read_annotations(output), expected_texts=["valid one", "valid two"]
+        )
 
     def test_line_separator_rejected(self, tmp_path):
         corpus = tmp_path / "corpus.jsonl"
@@ -313,9 +315,7 @@ class TestLayoutRejections:
         _assert_page_invariants(_read_annotations(output), expected_texts=["good line"])
 
     def test_max_pages_per_doc_skips_document(self, tmp_path):
-        records = [
-            {"text": f"doc-A line {i} text", "source_group": "doc-A"} for i in range(8)
-        ]
+        records = [{"text": f"doc-A line {i} text", "source_group": "doc-A"} for i in range(8)]
         corpus = _write_jsonl(tmp_path / "corpus.jsonl", records)
         output = tmp_path / "out"
         result = generate_layout(
@@ -450,9 +450,7 @@ class TestMultiColumnLayout:
         )
         # Column width = (300 - 40 - 20) // 2 = 120; line wraps near the boundary.
         assert layout.column_width == 120
-        result = generate_layout(
-            corpus, output, _gen_cfg(), layout, max_length=400, verbose=False
-        )
+        result = generate_layout(corpus, output, _gen_cfg(), layout, max_length=400, verbose=False)
         assert result.pages_written > 0
         records = _read_annotations(output)
         for record in records:
@@ -475,9 +473,7 @@ class TestMultiColumnLayout:
         )
         assert layout.column_width == 85
         assert layout.content_height == 10
-        result = generate_layout(
-            corpus, output, _gen_cfg(image_height=200), layout, verbose=False
-        )
+        result = generate_layout(corpus, output, _gen_cfg(image_height=200), layout, verbose=False)
         assert result.pages_written == 0
         assert result.rejection_reasons.get("line_too_tall", 0) >= 1
         assert _read_annotations(output) == []
@@ -681,6 +677,147 @@ class TestLayoutCommand:
         with pytest.raises(SystemExit) as exc:
             main(self._argv(corpus, output))
         assert exc.value.code == 1
+
+    @pytest.mark.parametrize("mode,angle", [(1, 90), (3, -90)])
+    def test_transformed_rtl_documents_and_seeded_bytes(self, tmp_path, mode, angle):
+        import cv2
+        import numpy as np
+
+        from khocr_gen.cli import main
+
+        entries = [
+            {
+                "text": f"Document {doc} line {i}",
+                "source_group": doc,
+                "source_id": f"{doc}-{i}",
+                "language": "en",
+            }
+            for doc in ("A", "B")
+            for i in range(30)
+        ]
+        corpus = _write_jsonl(tmp_path / "corpus.jsonl", entries)
+        outputs = [tmp_path / name for name in ("first", "repeat", "source")]
+        geometry = [
+            "--columns",
+            "2",
+            "--page-direction",
+            "rtl",
+            "--hierarchy",
+            "--include-baseline",
+            "--include-polygon",
+            "--seed",
+            "91",
+            "--color-mode",
+            str(mode),
+        ]
+        transform = [
+            "--page-scale",
+            "1.25",
+            "--page-rotation",
+            str(angle),
+            "--page-crop",
+            "5",
+            "5",
+            "365",
+            "615",
+        ]
+        for output in outputs:
+            with pytest.raises(SystemExit) as exc:
+                main(
+                    self._argv(
+                        corpus, output, *geometry, *(transform if output != outputs[2] else [])
+                    )
+                )
+            assert exc.value.code == 0
+        first, repeated, source = map(_read_annotations, outputs)
+        assert first == repeated
+        assert len(first) == len(source) >= 4
+        seen = []
+        for page, old in zip(first, source, strict=True):
+            assert page["schema_version"] == 3
+            assert (page["width"], page["height"]) == (365, 615)
+            assert page["document_id"] == old["document_id"]
+            assert page["page_id"] == old["page_id"]
+            assert page["blocks"] == old["blocks"]
+            matrix = np.asarray(page["transform"]["matrix"])
+            image = cv2.imread(str(outputs[0] / page["image"]), cv2.IMREAD_UNCHANGED)
+            assert image is not None
+            assert image.shape == ((615, 365) if mode == 1 else (615, 365, 3))
+            for line, original, span in zip(
+                page["lines"], old["lines"], page["spans"], strict=True
+            ):
+                for key in (
+                    "text",
+                    "reading_order",
+                    "source_id",
+                    "source_group",
+                    "language",
+                    "font",
+                    "font_size",
+                ):
+                    assert line[key] == original[key]
+                box = original["box"]
+                x, y, w, h = (box[key] for key in ("x", "y", "w", "h"))
+                points = np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+                np.testing.assert_allclose(
+                    line["canvas_polygon"], points @ matrix[:2, :2].T + matrix[:2, 2]
+                )
+                assert span["box"] == line["box"]
+                assert span["canvas_polygon"] == line["canvas_polygon"]
+                assert line["baseline"]["kind"] == "ink_projection_peak"
+                seen.append(line["source_id"])
+            assert (outputs[0] / page["image"]).read_bytes() == (
+                outputs[1] / page["image"]
+            ).read_bytes()
+        assert sorted(seen) == sorted(entry["source_id"] for entry in entries)
+        assert (outputs[0] / "annotations.jsonl").read_bytes() == (
+            outputs[1] / "annotations.jsonl"
+        ).read_bytes()
+
+    def test_unsafe_crop_cli_exit_two_and_no_page_write(self, tmp_path, capsys):
+        from khocr_gen.cli import main
+
+        corpus = _write_txt(tmp_path / "corpus.txt", ["crop must preserve padding"])
+        output = tmp_path / "out"
+        with pytest.raises(SystemExit) as exc:
+            main(self._argv(corpus, output, "--page-crop", "21", "0", "479", "300"))
+        assert exc.value.code == 2
+        assert "including padding" in capsys.readouterr().out
+        assert not list((output / "pages").glob("*.png"))
+        assert (output / "annotations.jsonl").read_bytes() == b""
+
+    @pytest.mark.parametrize(
+        "flag,value", [("--page-scale", "nan"), ("--page-scale", "0"), ("--page-rotation", "inf")]
+    )
+    def test_invalid_transform_cli_exit_two_before_output(self, tmp_path, flag, value):
+        from khocr_gen.cli import main
+
+        corpus = _write_txt(tmp_path / "corpus.txt", ["invalid transform"])
+        output = tmp_path / "out"
+        with pytest.raises(SystemExit) as exc:
+            main(self._argv(corpus, output, flag, value))
+        assert exc.value.code == 2
+        assert not output.exists()
+
+    def test_tiny_negative_rotation_cli_writes_v3_page(self, tmp_path):
+        import cv2
+
+        from khocr_gen.cli import main
+
+        corpus = _write_txt(tmp_path / "corpus.txt", ["tiny signed page rotation"])
+        output = tmp_path / "out"
+        with pytest.raises(SystemExit) as exc:
+            main(self._argv(corpus, output, "--page-rotation=-0.00000000000001"))
+        assert exc.value.code == 0
+        page = _read_annotations(output)[0]
+        assert page["schema_version"] == 3
+        assert page["lines"][0]["text"] == "tiny signed page rotation"
+        assert page["transform"]["operations"][1]["degrees"] == -1e-14
+        assert page["transform"]["matrix"][0][1] < 0
+        assert page["transform"]["matrix"][1][0] > 0
+        image = cv2.imread(str(output / page["image"]), cv2.IMREAD_UNCHANGED)
+        assert image is not None
+        assert image.shape == (page["height"], page["width"])
 
     def test_layout_registered_for_both_entrypoints(self):
         from khocr_gen.cli import _COMMAND_LOADERS, _LEAF_HELP
