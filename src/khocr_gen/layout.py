@@ -28,12 +28,17 @@ same ``__unlabeled__`` synthetic document, kept separate from named documents.
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
+import os
 import random
+import stat
+import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any
 
 import cv2
@@ -501,6 +506,56 @@ def _write_page(
     annotations.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def _check_output_dir(output_dir: Path) -> None:
+    """Refuse existing content and symlinks, including dangling symlinks."""
+    if output_dir.is_symlink() or (
+        output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir()))
+    ):
+        raise FileExistsError(
+            f"Output directory must be absent or empty (refusing to overwrite): {output_dir}"
+        )
+
+
+@dataclass(frozen=True)
+class _DirectoryAccess:
+    mode: int
+    uid: int
+    gid: int
+    xattrs: dict[str, bytes]
+
+
+def _output_metadata(path: Path) -> tuple[os.stat_result, _DirectoryAccess] | None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISDIR(info.st_mode):
+        raise FileExistsError(f"Output directory must be absent or empty: {path}")
+    # Linux exposes POSIX ACLs as xattrs. Other platforms need their own ACL
+    # implementation before replacing an existing directory can be supported.
+    if sys.platform != "linux":
+        raise OSError(errno.ENOTSUP, "Preserving existing output access metadata requires Linux", path)
+    attrs = {name: os.getxattr(path, name) for name in os.listxattr(path)}
+    return info, _DirectoryAccess(stat.S_IMODE(info.st_mode), info.st_uid, info.st_gid, attrs)
+
+
+def _copy_output_access(path: Path, access: _DirectoryAccess) -> None:
+    """Copy and verify access before children inherit group and default ACLs."""
+    info = path.stat()
+    if (info.st_uid, info.st_gid) != (access.uid, access.gid):
+        os.chown(path, access.uid, access.gid)
+    path.chmod(access.mode)
+    for name in os.listxattr(path):
+        if name not in access.xattrs:
+            os.removexattr(path, name)
+    for name, value in access.xattrs.items():
+        if name not in os.listxattr(path) or os.getxattr(path, name) != value:
+            os.setxattr(path, name, value)
+    copied = _output_metadata(path)
+    if copied is None or copied[1] != access:
+        raise PermissionError(f"Cannot preserve output directory access metadata: {path}")
+
+
 def generate_layout(
     corpus_path: str | Path,
     output_dir: str | Path,
@@ -518,9 +573,19 @@ def generate_layout(
     Determinism: the module-level ``random`` is seeded from ``layout.seed``
     before any font selection, so an identical corpus/config/seed reproduces
     identical page images and annotations.
+
+    Export into a temporary sibling directory, then publish with one directory
+    rename after all writes close. Exceptions and zero-page results leave the
+    destination untouched; zero-page results still return rejection statistics.
+    The destination must be absent or an empty directory, never a symlink.
     """
     corpus_path = Path(corpus_path)
-    output_dir = Path(output_dir)
+    requested_output = Path(output_dir)
+    # Collapse '.' and '..' before deriving siblings, without following the
+    # final component (a destination symlink must still be refused).
+    output_dir = Path(os.path.abspath(requested_output))
+    _check_output_dir(output_dir)
+    original_metadata = _output_metadata(output_dir)
 
     random.seed(layout.seed)
 
@@ -545,11 +610,6 @@ def generate_layout(
     for item in items:
         groups.setdefault(_document_key(item), []).append(item)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    pages_dir = output_dir / "pages"
-    pages_dir.mkdir(exist_ok=True)
-    annotations_path = output_dir / "annotations.jsonl"
-
     font_manager = FontManager(
         language=gen_cfg.language,
         fonts_dir=gen_cfg.fonts_dir,
@@ -560,7 +620,7 @@ def generate_layout(
     renderer = ImageRenderer(font_manager, gen_cfg)
 
     result = LayoutResult(
-        output_dir=output_dir,
+        output_dir=requested_output,
         documents=len(groups),
         rejection_reasons={},
         corpus_stats=dict(corpus_stats),
@@ -568,56 +628,95 @@ def generate_layout(
     reasons: Counter[str] = Counter()
     page_index = 0
 
-    with annotations_path.open("w", encoding="utf-8") as annotations:
-        for document_id in sorted(groups):
-            doc_items = groups[document_id]
-            rendered, render_reasons = _render_document(
-                doc_items,
-                renderer,
-                multilingual=gen_cfg.multilingual,
-                retry_limit=retry_limit,
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=f".{output_dir.name}.staging-", dir=output_dir.parent) as temp:
+        # The private container stays 0700. Its export child uses normal mkdir
+        # umask/default ACL inheritance, and is the directory we publish.
+        staging_dir = Path(temp) / "export"
+        staging_dir.mkdir()
+        if original_metadata is not None:
+            _copy_output_access(staging_dir, original_metadata[1])
+        pages_dir = staging_dir / "pages"
+        pages_dir.mkdir()
+        with (staging_dir / "annotations.jsonl").open("w", encoding="utf-8") as annotations:
+            for document_id in sorted(groups):
+                doc_items = groups[document_id]
+                rendered, render_reasons = _render_document(
+                    doc_items,
+                    renderer,
+                    multilingual=gen_cfg.multilingual,
+                    retry_limit=retry_limit,
+                )
+                reasons.update(render_reasons)
+
+                pages, paginate_reasons = _paginate(rendered, layout)
+                reasons.update(paginate_reasons)
+
+                if len(pages) > layout.max_pages_per_doc:
+                    result.rejected_documents += 1
+                    reasons["document_too_many_pages"] += 1
+                    _log.warning(
+                        "Skipping document %r: %d pages exceeds --max-pages-per-doc=%d",
+                        document_id,
+                        len(pages),
+                        layout.max_pages_per_doc,
+                    )
+                    continue
+
+                for page in pages:
+                    _write_page(
+                        page,
+                        page_index=page_index,
+                        document_id=document_id,
+                        layout=layout,
+                        pages_dir=pages_dir,
+                        annotations=annotations,
+                        color_mode=int(gen_cfg.color_mode),
+                    )
+                    page_index += 1
+
+                result.pages_written += len(pages)
+                result.lines_written += sum(len(column) for page in pages for column in page)
+
+        result.rejected_lines = len(items) - result.lines_written
+        result.rejection_reasons = dict(sorted(reasons.items()))
+
+        if verbose:
+            print(
+                f"  Layout: {result.documents} document(s), {result.pages_written} page(s), "
+                f"{result.lines_written} line(s) placed, {result.rejected_lines} line(s) rejected, "
+                f"{result.rejected_documents} document(s) rejected"
             )
-            reasons.update(render_reasons)
+            if result.rejection_reasons:
+                print(f"  Rejection reasons: {result.rejection_reasons}")
 
-            pages, paginate_reasons = _paginate(rendered, layout)
-            reasons.update(paginate_reasons)
-
-            if len(pages) > layout.max_pages_per_doc:
-                result.rejected_documents += 1
-                reasons["document_too_many_pages"] += 1
-                _log.warning(
-                    "Skipping document %r: %d pages exceeds --max-pages-per-doc=%d",
-                    document_id,
-                    len(pages),
-                    layout.max_pages_per_doc,
+        if result.pages_written:
+            _check_output_dir(output_dir)
+            current_metadata = _output_metadata(output_dir)
+            if original_metadata is None:
+                changed = current_metadata is not None
+            else:
+                changed = current_metadata is None or (
+                    current_metadata[0].st_dev,
+                    current_metadata[0].st_ino,
+                    current_metadata[1],
+                ) != (
+                    original_metadata[0].st_dev,
+                    original_metadata[0].st_ino,
+                    original_metadata[1],
                 )
-                continue
-
-            for page in pages:
-                _write_page(
-                    page,
-                    page_index=page_index,
-                    document_id=document_id,
-                    layout=layout,
-                    pages_dir=pages_dir,
-                    annotations=annotations,
-                    color_mode=int(gen_cfg.color_mode),
-                )
-                page_index += 1
-
-            result.pages_written += len(pages)
-            result.lines_written += sum(len(column) for page in pages for column in page)
-
-    result.rejected_lines = len(items) - result.lines_written
-    result.rejection_reasons = dict(sorted(reasons.items()))
-
-    if verbose:
-        print(
-            f"  Layout: {result.documents} document(s), {result.pages_written} page(s), "
-            f"{result.lines_written} line(s) placed, {result.rejected_lines} line(s) rejected, "
-            f"{result.rejected_documents} document(s) rejected"
-        )
-        if result.rejection_reasons:
-            print(f"  Rejection reasons: {result.rejection_reasons}")
+            if changed:
+                raise FileExistsError(f"Output directory changed during export: {output_dir}")
+            try:
+                # A directory rename atomically publishes the complete export.
+                # It may replace an empty directory, but cannot replace content
+                # another writer creates between the check and this rename.
+                staging_dir.rename(output_dir)
+            except OSError as exc:
+                if exc.errno in {errno.EEXIST, errno.ENOTEMPTY}:
+                    raise FileExistsError(
+                        f"Output directory is not empty (refusing to overwrite): {output_dir}"
+                    ) from exc
+                raise
 
     return result
