@@ -1,11 +1,16 @@
-# khocr-gen
+# OCR Foundry
 
 [![PyPI](https://img.shields.io/pypi/v/khocr-gen.svg)](https://pypi.org/project/khocr-gen/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/LazyGreed/khocr-gen/blob/main/LICENSE)
 
-**Synthetic OCR training data generator for mixed Khmer/English text.**
+**Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
-`khocr-gen` turns a plain text corpus into a labelled image dataset in one command. It renders
+Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
+install the `khocr-gen` distribution and keep `khocr_gen` Python imports. See
+[branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md)
+for the unchanged technical identities and version output.
+
+OCR Foundry turns a plain text corpus into a labelled image dataset in one command. It renders
 each line of text onto a clean canvas with per-span font selection, samples variable canvas
 heights, decorations and Canva-style text effects, then applies exactly one augmentation from a
 27-method registry, optionally packing the result straight into LMDB for training.
@@ -28,13 +33,13 @@ pip install khocr-gen
 #    corpus/corpus.txt     (one UTF-8 string per line)
 
 # 3. Generate
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data --copies 3 --storage lmdb
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data --copies 3 --storage lmdb
 
 # 4. Inspect what you built
-khocr-gen view --lmdb data/train/lmdb --summary
+ocr-foundry view --lmdb data/train/lmdb --summary
 
 # 5. Eyeball the augmentations
-khocr-gen verify --fonts fonts --output verify_output
+ocr-foundry verify --fonts fonts --output verify_output
 ```
 
 New here? Start with **[Getting Started](Getting-Started)**.

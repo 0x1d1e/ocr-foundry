@@ -1,7 +1,8 @@
 # Getting Started
 
-This page takes you from nothing to a training-ready dataset and shows you how to inspect what
-came out.
+This page walks through an OCR Foundry dataset and shows you how to inspect the
+output. Examples use `ocr-foundry`; existing `khocr-gen` commands run the same CLI.
+The installable distribution remains `khocr-gen`.
 
 ## 0. Before you start
 
@@ -22,8 +23,8 @@ For development installs, Rust acceleration, or offline/`uv` setups see **[Insta
 Confirm the CLI is on your `PATH`:
 
 ```bash
-khocr-gen --version
-khocr-gen --help
+ocr-foundry --version
+ocr-foundry --help
 ```
 
 ## 2. Lay out fonts
@@ -56,7 +57,7 @@ rare-character oversampling.
 ## 4. Generate a dataset
 
 ```bash
-khocr-gen generate \
+ocr-foundry generate \
   --corpus corpus/corpus.txt \
   --fonts fonts \
   --output data \
@@ -93,10 +94,10 @@ Use `--storage both` to keep the raw image files as well. Full layout details ar
 Instead of long flag lists, put the recipe in YAML:
 
 ```bash
-khocr-gen generate --config configs/generate.yml
+ocr-foundry generate --config configs/generate.yml
 ```
 
-`khocr-gen generate` with no `--config` auto-detects `configs/generate.yml` when it exists. See
+`ocr-foundry generate` with no `--config` auto-detects `configs/generate.yml` when it exists. See
 **[Configuration](Configuration)**.
 
 ## 5. Verify the augmentations look right
@@ -104,27 +105,27 @@ khocr-gen generate --config configs/generate.yml
 Render every augmentation method at fixed MIN and MAX intensity on clean canvases:
 
 ```bash
-khocr-gen verify --fonts fonts --output verify_output
+ocr-foundry verify --fonts fonts --output verify_output
 ```
 
 Output is one PNG per method with the MIN column on the left and the MAX column on the right.
 You can also verify individual text decorations and effects:
 
 ```bash
-khocr-gen verify --fonts fonts --method text_deco_bold text_effect_glow
+ocr-foundry verify --fonts fonts --method text_deco_bold text_effect_glow
 ```
 
 ## 6. Inspect a generated dataset
 
 ```bash
 # Summary of an LMDB database
-khocr-gen view --lmdb data/train/lmdb --summary
+ocr-foundry view --lmdb data/train/lmdb --summary
 
 # Extract images (and labels) to a directory
-khocr-gen view --lmdb data/train/lmdb --output-dir extracted
+ocr-foundry view --lmdb data/train/lmdb --output-dir extracted
 
 # Print labels only
-khocr-gen view --lmdb data/train/lmdb --labels-only
+ocr-foundry view --lmdb data/train/lmdb --labels-only
 ```
 
 ## 7. Merge datasets
@@ -132,7 +133,7 @@ khocr-gen view --lmdb data/train/lmdb --labels-only
 Multiple generation runs can be merged into one LMDB dataset:
 
 ```bash
-khocr-gen combine data_run1 data_run2 data_run3 --output data_merged
+ocr-foundry combine data_run1 data_run2 data_run3 --output data_merged
 ```
 
 A merged `vocab.json` covering every character across all merged splits is written too.
@@ -159,7 +160,7 @@ pip install khocr-gen
 mkdir -p fonts/khmer fonts/english corpus
 # ... copy your .ttf fonts and write corpus/corpus.txt ...
 
-khocr-gen generate \
+ocr-foundry generate \
   --corpus corpus/corpus.txt \
   --fonts fonts \
   --output data \
@@ -169,6 +170,6 @@ khocr-gen generate \
   --font-size-mode proportional \
   --blur-prob 0.4 --rotation-prob 0.2 --jpeg-compression-prob 0.4
 
-khocr-gen view --lmdb data/train/lmdb --summary
-khocr-gen verify --fonts fonts --output verify_output
+ocr-foundry view --lmdb data/train/lmdb --summary
+ocr-foundry verify --fonts fonts --output verify_output
 ```

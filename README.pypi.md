@@ -1,9 +1,12 @@
-# khocr-gen
+# OCR Foundry
 
 Synthetic OCR training data generator with legacy Khmer/English behavior and
-opt-in multilingual whole-line rendering. OCR Foundry is the working product
-name; `khocr-gen` retains its package/import/Rust identities and executable.
-An additive `ocr-foundry` executable calls the same CLI.
+opt-in multilingual whole-line rendering. Use `ocr-foundry`; existing `khocr-gen`
+commands run the same CLI. The distribution is still `khocr-gen`, Python imports
+remain `khocr_gen`, and Rust and `KHOCR_GEN_*` environment contracts are unchanged.
+
+See [branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md)
+for migration details. OCR Foundry is the product name; install `khocr-gen` as shown below.
 
 ## Installation
 
@@ -41,20 +44,20 @@ Hello World
 ### 3. Generate a dataset
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data --copies 3 --storage lmdb
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data --copies 3 --storage lmdb
 ```
 
 ### 4. View generated images
 
 ```bash
 # Summary of an LMDB database
-khocr-gen view --lmdb data/train/lmdb
+ocr-foundry view --lmdb data/train/lmdb
 
 # Extract images
-khocr-gen view --lmdb data/train/lmdb --output-dir extracted
+ocr-foundry view --lmdb data/train/lmdb --output-dir extracted
 
 # Show labels only
-khocr-gen view --lmdb data/train/lmdb --labels-only
+ocr-foundry view --lmdb data/train/lmdb --labels-only
 ```
 
 ## Multilingual mode and evaluation
@@ -72,7 +75,7 @@ Rendering checks are not a universal language-quality claim; see the
 [multilingual capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md).
 
 ```bash
-khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
+ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
 ```
 
 The offline evaluator reports corpus CER, exact-line accuracy and reference-language
@@ -104,7 +107,7 @@ See [CLI_REFERENCE.md](https://github.com/LazyGreed/khocr-gen/blob/main/docs/CLI
 
 ## Acknowledgments
 
-khocr-gen builds on these open-source libraries:
+OCR Foundry builds on these open-source libraries:
 
 - [khmernormalizer](https://github.com/seanghay/khmernormalizer) (MIT) - Khmer text normalization
 - [OpenCV](https://opencv.org/) (Apache 2.0) - Image processing and augmentation

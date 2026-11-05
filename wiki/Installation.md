@@ -1,5 +1,10 @@
 # Installation
 
+OCR Foundry is distributed as `khocr-gen`. Both `ocr-foundry` and the compatible
+`khocr-gen` executable are installed from the same package. Keep existing Python
+imports, Rust package names and `KHOCR_GEN_*` settings. See
+[branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md).
+
 ## Requirements
 
 | Requirement | Version | Needed for |
@@ -24,8 +29,8 @@ Python/OpenCV. See **[Rust Acceleration](Rust-Acceleration)**.
 Verify the install:
 
 ```bash
-khocr-gen --version
-khocr-gen --help
+ocr-foundry --version
+ocr-foundry --help
 ```
 
 ## From source
