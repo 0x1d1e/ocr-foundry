@@ -11,9 +11,16 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`view`](#khocr-gen-view) | Preview and extract images from an LMDB database |
 | [`combine`](#khocr-gen-combine) | Merge multiple generated datasets into one merged LMDB dataset |
 | [`layout`](#khocr-gen-layout) | Compose pages with columns, line geometry and optional page transforms |
+| [`evaluate`](#offline-evaluation) | Score supplied OCR predictions offline (CER, exact-line accuracy) |
+| [`benchmark`](#khocr-gen-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
 
-Global flags: `-h, --help`, `-v, --version`. The additive `ocr-foundry` executable
-accepts the same commands; distribution/import/Rust/environment identities remain unchanged.
+Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
+`ocr-foundry` is the preferred executable; the legacy `khocr-gen` executable accepts
+the same commands, and `khocr-gen --version` still prints exactly `khocr-gen <version>`.
+The `khocr-gen` distribution, `khocr_gen` import, `khocr-gen-core` Rust extension and
+`KHOCR_GEN_*` environment variables are unchanged.
+
+### Offline evaluation
 
 `khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl`
 emits offline corpus CER, exact-line accuracy and reference-language groups as JSON.
@@ -34,6 +41,24 @@ Every `generate` and `combine` invocation also accepts `-c, --config FILE` (YAML
 
 ---
 
+## `khocr-gen benchmark`
+
+```bash
+khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+khocr-gen benchmark verify  --lock suite/benchmark.lock.json
+khocr-gen benchmark compare --lock suite/benchmark.lock.json [--split {train,dev,test}] \
+  [--baseline NAME] [--normalization {none,NFC}] [--word-tokenization whitespace]
+```
+
+An offline harness: it runs no OCR, decodes no images and downloads nothing. `freeze`
+hashes the manifest's files into a new lock beside it, `verify` rebuilds and checks the
+lock and leakage rules, and `compare` verifies first, then scores every named run on
+the frozen references. `verify` and `compare` also take `--expect-dataset-fingerprint`
+and `--expect-suite-fingerprint`. Run metadata is operator-declared and may nest at
+most 32 JSON container levels. Errors exit 2 with nothing on stdout. The repository
+ships no real-document benchmark result, so real OCR quality is not established by
+this command. See [manifest, lock and report details](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md#frozen-benchmark-suites).
+
 ## `khocr-gen layout`
 
 Compose document-disjoint pages with optional columns, RTL column flow and line
@@ -46,8 +71,10 @@ and all geometry move together; reading order and labels stay fixed.
 Transforms select schema v3, with float canvas polygons, outward integer boxes
 and matrix provenance. No-transform v1/v2 output bytes are unchanged. Unsafe
 crops (including removal of blank line padding or any nonwhite raster pixel)
-exit 2 before writing that page. Earlier pages may remain in an incomplete
-export. These fixed options have no YAML path. See **[Page Layout](Page-Layout)**
+exit 2. The export is transactional: it is staged in a hidden sibling directory and
+published by one rename after all writes succeed, so a failure leaves the output
+absent or empty. `--output` must be absent or an empty directory. A crash can leave a
+hidden staging directory. These fixed options have no YAML path. See **[Page Layout](Page-Layout)**
 for full geometry and schema details.
 
 ## `khocr-gen generate`

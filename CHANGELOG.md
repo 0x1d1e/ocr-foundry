@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- OCR Foundry display identity with an additive `ocr-foundry` executable. `khocr-gen`
+  remains the distribution, import package, legacy executable (its `--version` output
+  is unchanged), Rust crate and `KHOCR_GEN_*` environment namespace
+  ([BRANDING.md](docs/BRANDING.md)).
+- `benchmark freeze|verify|compare`: offline frozen-suite harness with a deterministic
+  lock, exact-hash leakage checks and scoring through the `evaluate` metrics. It runs
+  no OCR and no real-document result ships with it; run metadata is limited to 32
+  nesting levels ([EVALUATION.md](docs/EVALUATION.md#frozen-benchmark-suites)).
+
+### Changed
+- `layout` exports are transactional: pages and annotations are staged in a hidden
+  sibling directory and published with one rename, so a failed or zero-page run no
+  longer leaves partial output. The destination must be absent or an empty directory
+  ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
+
 ## [0.1.13] - 2026-10-27
 
 ### Added
