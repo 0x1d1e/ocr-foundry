@@ -230,11 +230,6 @@ def run(args: argparse.Namespace) -> int:
         print(f"Fonts directory not found: {fonts_dir}")
         return 2
 
-    existing = output_dir.exists() and any(output_dir.iterdir())
-    if existing:
-        print(f"Output directory is not empty (refusing to overwrite): {output_dir}")
-        return 1
-
     try:
         gen_cfg = _build_generation_config(args)
         layout_cfg = LayoutConfig(
@@ -274,13 +269,12 @@ def run(args: argparse.Namespace) -> int:
             max_length=args.max_length,
             max_lines=args.lines,
         )
+    except FileExistsError as exc:
+        print(f"error: {exc}")
+        return 1
     except (OSError, ValueError, RuntimeError, KhocrGenError) as exc:
         print(f"error: {exc}")
         return 2
-
-    print(f"\n  Output: {output_dir}")
-    print(f"  Annotations: {output_dir / 'annotations.jsonl'}")
-    print("=" * 70 + "\n")
 
     if result.pages_written == 0:
         print(
@@ -289,4 +283,8 @@ def run(args: argparse.Namespace) -> int:
             f"{result.rejected_lines} rejected, {result.rejected_documents} document(s) rejected)"
         )
         return 2
+
+    print(f"\n  Output: {output_dir}")
+    print(f"  Annotations: {output_dir / 'annotations.jsonl'}")
+    print("=" * 70 + "\n")
     return 0

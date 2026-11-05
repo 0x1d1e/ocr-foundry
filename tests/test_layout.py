@@ -336,7 +336,7 @@ class TestLayoutRejections:
         assert result.rejected_documents == 1
         assert result.rejected_lines == len(records)
         assert result.rejection_reasons.get("document_too_many_pages") == 1
-        assert _read_annotations(output) == []
+        assert not output.exists()
 
     def test_empty_corpus_writes_no_pages(self, tmp_path):
         corpus = _write_txt(tmp_path / "corpus.txt", [])
@@ -350,7 +350,7 @@ class TestLayoutRejections:
         )
         assert result.pages_written == 0
         assert result.lines_written == 0
-        assert _read_annotations(output) == []
+        assert not output.exists()
 
 
 class TestMultiColumnLayout:
@@ -476,7 +476,7 @@ class TestMultiColumnLayout:
         result = generate_layout(corpus, output, _gen_cfg(image_height=200), layout, verbose=False)
         assert result.pages_written == 0
         assert result.rejection_reasons.get("line_too_tall", 0) >= 1
-        assert _read_annotations(output) == []
+        assert not output.exists()
 
     def test_column_gap_never_part_of_outer_margins(self, tmp_path):
         corpus = _write_txt(tmp_path / "corpus.txt", ["a", "b", "c"])
@@ -783,8 +783,8 @@ class TestLayoutCommand:
             main(self._argv(corpus, output, "--page-crop", "21", "0", "479", "300"))
         assert exc.value.code == 2
         assert "including padding" in capsys.readouterr().out
-        assert not list((output / "pages").glob("*.png"))
-        assert (output / "annotations.jsonl").read_bytes() == b""
+        assert not output.exists()
+        assert not list(tmp_path.glob(".out.staging-*"))
 
     @pytest.mark.parametrize(
         "flag,value", [("--page-scale", "nan"), ("--page-scale", "0"), ("--page-rotation", "inf")]

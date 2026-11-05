@@ -21,8 +21,10 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
 ```
 
 `--corpus` auto-detects `.jsonl` manifests versus plain `.txt` by extension.
-`--output` must be absent or empty; the command refuses to overwrite.
-Exit codes: `1` usage/refusal, `2` refusal/zero pages/missing inputs.
+`--output` must be absent or an empty directory. Files, nonempty directories and
+symlinks (including dangling symlinks) are refused.
+Exit codes: `0` published export, `1` occupied/unsupported destination,
+`2` invalid configuration, missing inputs, export error or zero pages.
 
 ### Geometry flags
 
@@ -66,8 +68,36 @@ See the full reference for the OpenCV half-pixel conversion and field names.
 
 A crop must preserve full line canvases (even blank padding), optional geometry,
 and every nonwhite pixel in every channel, including interpolation fringes.
-Unsafe crops exit 2 before writing that page. Earlier valid pages may remain
-after a later failure; the export is incomplete. No rollback is provided.
+Unsafe crops exit 2. The complete export is staged in a hidden sibling directory
+and published with a single directory rename after all page and annotation writes
+close. Normal exceptions remove staging, including failures on later pages. An
+absent output stays absent; a preexisting empty output directory stays empty and
+retains its identity on failure. Content created by another process during export
+is preserved and prevents publication. A successful export may replace an empty
+destination directory. The Python API enforces the same destination rules.
+Operational paths are normalized without following destination symlinks, so `.`
+and `x/..` work. The API result keeps the requested path spelling; after replacing
+its own cwd, an API caller must change to the absolute output path before using
+relative paths.
+
+Fresh outputs follow normal `mkdir` permissions, umask, inherited group and default
+ACLs. Existing empty outputs retain owner/group, mode (including setgid), and
+readable extended attributes including POSIX ACLs on Linux; metadata is copied and
+verified before creating children. Metadata failures abort export. Replacement of
+existing directories on other platforms is rejected. Success replaces directory
+identity and timestamps; filesystem flags and access rules outside Linux extended
+attributes are not copied. Detected concurrent identity/access changes abort export;
+callers must serialize metadata changes through publication.
+
+The output parent must be writable/searchable even if the empty destination itself
+is writable. Mountpoint/cross-device rename errors abort export without a
+non-atomic fallback.
+
+Zero-page runs publish nothing and leave the destination untouched. The API
+returns rejection statistics; the CLI exits 2 without listing output artifacts.
+Created parent directories may remain after failure or zero pages. Forced
+termination or a system crash can leave hidden staging directories; crash recovery
+and power-loss durability are outside this guarantee.
 
 ## Output
 

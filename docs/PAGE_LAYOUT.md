@@ -21,8 +21,10 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
 ```
 
 - `--corpus` auto-detects `.jsonl` manifests versus plain `.txt` by extension.
-- `--output` must be absent or empty; the command refuses to overwrite.
-- Non-zero exit codes: `1` (usage/refusal), `2` (refusal/zero pages/missing inputs).
+- `--output` must be absent or an empty directory. Existing files, nonempty
+  directories and symlinks (including dangling symlinks) are refused.
+- Exit codes: `0` (published export), `1` (occupied/unsupported destination),
+  `2` (invalid configuration, missing inputs, export error or zero pages).
 
 ### Page geometry flags
 
@@ -131,9 +133,46 @@ Unsafe crops raise `InputValidationError` (CLI exit 2) before that page image or
 annotation record is written. A crop must retain complete transformed canvas
 polygons, including blank line padding, all optional geometry, and every raster
 pixel that differs from white in any channel, including interpolation fringes.
-Earlier valid pages can remain if a later page fails: such an export is
-incomplete and must not be consumed as a complete dataset. The command does not
-provide transactional output rollback.
+The entire export is transactional: pages and annotations are written into a
+hidden temporary sibling directory, then published with one directory rename
+only after all writes close successfully. A later-page crop, rendering, image,
+annotation or promotion error removes the staging directory. An absent output
+stays absent; a preexisting empty output directory stays empty and retains its
+identity on failure. The Python API enforces the same destination rules as the
+CLI, and `LayoutResult.output_dir` always names the requested final destination.
+
+Zero-page runs return their rejection statistics from the Python API, publish
+nothing and leave the destination untouched; the CLI exits 2 without advertising
+output artifacts. Nonempty destinations are never merged into or overwritten,
+including content created by another process during generation or immediately
+before promotion. On success an existing empty directory may be replaced by the
+completed export. The operational destination is made absolute and lexically
+normalized (`.` and `x/..` are supported) without following a destination symlink;
+`LayoutResult.output_dir` keeps the requested path spelling. Replacing the current
+working directory leaves an API caller's cwd referring to the old directory inode;
+change to the absolute output path before using relative paths afterward.
+
+A fresh output uses normal `mkdir` permissions, process umask, inherited group and
+default ACLs; the library does not change the process umask. For an existing empty
+destination, Linux exports copy and verify owner, group, permission/special bits,
+and all readable extended attributes (including access/default POSIX ACLs) before
+creating children, preserving group and ACL inheritance. Failure to read, copy or
+verify this metadata aborts export. Platforms without this Linux metadata support
+reject replacement of existing directories; absent destinations remain supported.
+Directory identity and timestamps are not retained on success. Filesystem flags
+and access rules outside these Linux attributes are not replicated. Concurrent
+changes to destination identity or access metadata detected before promotion abort
+export; callers must serialize access-metadata changes through publication.
+
+The parent must be writable/searchable for sibling staging and rename, even when
+the existing output directory itself is writable. Mountpoint replacement and
+cross-device rename may be rejected by the filesystem; such errors abort export
+without falling back to non-atomic writes. Output parent directories created for
+staging may remain after a failed or zero-page run.
+
+Cleanup covers normal Python exceptions. Forced process termination or a system
+crash can leave a hidden staging directory; crash recovery and power-loss durability
+are outside this contract.
 
 ### Optional per-line geometry
 
