@@ -43,6 +43,7 @@ from .augmentation import write_output_image
 from .corpus import load_corpus_with_stats
 from .errors import InputValidationError
 from .fonts import FontManager
+from .layout_transform import plan_page_transform
 from .rendering import ImageRenderer
 
 if TYPE_CHECKING:
@@ -78,6 +79,11 @@ class LayoutConfig:
     include_polygon: bool = False
     hierarchy: bool = False
 
+    # Fixed page transforms; independent of line augmentation and its RNG.
+    page_scale: float = 1.0
+    page_rotation: float = 0.0
+    page_crop: tuple[int, int, int, int] | None = None
+
     def __post_init__(self) -> None:
         if self.page_width <= 0 or self.page_height <= 0:
             raise InputValidationError("page width and height must be positive")
@@ -109,6 +115,19 @@ class LayoutConfig:
                 )
         if not self.output_format:
             raise InputValidationError("output format must be non-empty")
+        if self.transform_enabled:
+            plan_page_transform(
+                self.page_width,
+                self.page_height,
+                self.page_scale,
+                self.page_rotation,
+                self.page_crop,
+            )
+
+    @property
+    def transform_enabled(self) -> bool:
+        """Keep historical output for identity defaults, including full turns."""
+        return self.page_scale != 1.0 or self.page_rotation % 360 != 0 or self.page_crop is not None
 
     @property
     def content_width(self) -> int:
@@ -395,11 +414,27 @@ def _write_page(
             if layout.include_baseline:
                 mask = _ink_mask(placement.image)
                 baseline = _baseline_offset(mask)
-                record["baseline"] = y + (baseline if baseline is not None else h // 2)
+                if layout.transform_enabled:
+                    if baseline is not None:
+                        record["baseline"] = {
+                            "kind": "ink_projection_peak",
+                            "points": [
+                                [x + 0.5, y + baseline + 0.5],
+                                [x + w - 0.5, y + baseline + 0.5],
+                            ],
+                        }
+                else:
+                    record["baseline"] = y + (baseline if baseline is not None else h // 2)
             if layout.include_polygon:
                 mask = _ink_mask(placement.image)
                 polygon = _polygon_from_mask(mask)
                 if polygon is not None:
+                    if layout.transform_enabled:
+                        # v3 uses ink pixel CELL edges; v2 retains last-pixel indices.
+                        polygon[1][0] += 1
+                        polygon[2][0] += 1
+                        polygon[2][1] += 1
+                        polygon[3][1] += 1
                     record["polygon"] = [[x + px, y + py] for px, py in polygon]
             if placement.line.source_id is not None:
                 record["source_id"] = placement.line.source_id
@@ -420,6 +455,19 @@ def _write_page(
             order += 1
         block_line_orders.append(column_orders)
 
+    transform = None
+    if layout.transform_enabled:
+        transform = plan_page_transform(
+            layout.page_width,
+            layout.page_height,
+            layout.page_scale,
+            layout.page_rotation,
+            layout.page_crop,
+        )
+        # Reject unsafe geometry and raster crops before writing either artifact.
+        transform.annotations(line_records, span_records)
+        canvas = transform.raster(canvas)
+
     page_id = f"page_{page_index:06d}"
     image_rel = f"pages/{page_id}.{layout.output_format}"
     write_ok = write_output_image(
@@ -428,17 +476,21 @@ def _write_page(
         fmt=layout.output_format,
     )
     if not write_ok:
-        raise RuntimeError(f"failed to write page image: {pages_dir / f'{page_id}.{layout.output_format}'}")
+        raise RuntimeError(
+            f"failed to write page image: {pages_dir / f'{page_id}.{layout.output_format}'}"
+        )
 
     record: dict[str, Any] = {
-        "schema_version": 2 if layout.geometry_extended else SCHEMA_VERSION,
+        "schema_version": 3 if transform else (2 if layout.geometry_extended else SCHEMA_VERSION),
         "page_id": page_id,
         "image": image_rel,
-        "width": layout.page_width,
-        "height": layout.page_height,
+        "width": canvas.shape[1],
+        "height": canvas.shape[0],
         "document_id": document_id,
         "lines": line_records,
     }
+    if transform:
+        record["transform"] = transform.provenance()
     if layout.hierarchy:
         record["blocks"] = [
             {"id": f"block_{b:03d}", "line_orders": orders}

@@ -10,7 +10,7 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`verify`](#khocr-gen-verify) | Visual verification of augmentation methods at fixed MIN/MAX intensity |
 | [`view`](#khocr-gen-view) | Preview and extract images from an LMDB database |
 | [`combine`](#khocr-gen-combine) | Merge multiple generated datasets into one merged LMDB dataset |
-| [`layout`](#khocr-gen-layout) | Compose corpus lines into single-column page images with line annotations |
+| [`layout`](#khocr-gen-layout) | Compose pages with columns, line geometry and optional page transforms |
 
 Global flags: `-h, --help`, `-v, --version`. The additive `ocr-foundry` executable
 accepts the same commands; distribution/import/Rust/environment identities remain unchanged.
@@ -33,6 +33,22 @@ Every `generate` and `combine` invocation also accepts `-c, --config FILE` (YAML
 **[Configuration](Configuration)** for precedence rules.
 
 ---
+
+## `khocr-gen layout`
+
+Compose document-disjoint pages with optional columns, RTL column flow and line
+hierarchy. `--page-scale FACTOR` (default 1, positive finite),
+`--page-rotation DEGREES` (default 0, finite, positive visually counterclockwise),
+and `--page-crop X Y W H` (optional integer rectangle) run in that order after
+composition. Scale/rotation use one linear resampling with white borders. Pixels
+and all geometry move together; reading order and labels stay fixed.
+
+Transforms select schema v3, with float canvas polygons, outward integer boxes
+and matrix provenance. No-transform v1/v2 output bytes are unchanged. Unsafe
+crops (including removal of blank line padding or any nonwhite raster pixel)
+exit 2 before writing that page. Earlier pages may remain in an incomplete
+export. These fixed options have no YAML path. See **[Page Layout](Page-Layout)**
+for full geometry and schema details.
 
 ## `khocr-gen generate`
 

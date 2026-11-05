@@ -13,6 +13,7 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--width PX] [--line-height PX] [--color-mode {1,3}]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
+    [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
     [--min-length N] [--max-length N] [--lines N]
     [--multilingual] [--language TAG] [--font-pool DIR]
     [--direction {auto,ltr,rtl}] [--shaping-language TAG]
@@ -34,13 +35,47 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
 | `--include-polygon` | off | Add a heuristic per-line ink bounding-box polygon to each line annotation. |
 | `--hierarchy` | off | Add page-level `blocks`/`spans` hierarchy (blocks group spans by column via `line_orders` indices). |
 
-All new flags default to values that keep single-column LTR output byte-identical
-to the previous implementation.
+With page transforms disabled, existing v1/v2 output bytes are unchanged.
+
+### Fixed page transforms (v3)
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--page-scale FACTOR` | `1` | Positive finite scale. Round scaled page dimensions with Python `round` (ties to even); use the actual width/height ratios. Reject dimensions below one pixel. |
+| `--page-rotation DEGREES` | `0` | Finite signed degrees; positive rotates visually counterclockwise. Expand the canvas to contain the rotated page. |
+| `--page-crop X Y W H` | absent | Positive integer rectangle inside the expanded output; retain all line canvases, optional geometry and nonwhite raster pixels. |
+
+Order is resize → expanded rotation → crop. Scale and rotation are rasterized
+once using OpenCV linear interpolation with a constant white border (255 in
+every channel); crop is an exact integer slice. Parameters are fixed and consume
+no random draws. These options belong to `layout`, with no YAML configuration
+path. They are independent of line augmentation and optional Rust acceleration.
+Nonlinear warps, flips, photometric changes and sampling ranges are outside this
+contract. Transformed canvases are limited to 32,766 pixels per dimension and
+64 million pixels; impossible sizes fail before allocation.
+
+A nondefault scale, an effective rotation (not a multiple of 360°), or any
+explicit crop selects schema v3. Defaults (including explicit scale 1/rotation 0)
+keep v1/v2, with no resampling, additional fields or random draws.
 
 ## Coordinate space
 
-Page pixel grid, origin top-left, y down. Boxes are post-scale final pixel boxes
-around the full clean-rendered line canvas. Coordinates are integers.
+Origin top-left, x right, y down. Historical v1/v2 integer geometry is unchanged.
+In v3, continuous pixel-edge coordinates span `[0,W] × [0,H]`; pixel `(i,j)` has
+center `(i+0.5,j+0.5)`. One float64 homogeneous 3×3 source-to-output matrix `M`
+maps every annotation. Scaled dimensions use actual ratios; rotation is about
+the scaled page center, then translated so transformed page minima are zero.
+Expanded dimensions are the ceiling of the rotated extents. Crop contributes a
+final translation `(-X,-Y)`. For OpenCV integer centers only, the raster matrix
+is `T(-0.5,-0.5) M_expanded T(0.5,0.5)`, where `M_expanded` excludes the crop
+translation; the raster is then cropped exactly once. Annotation coordinates keep
+float precision; values within `1e-9` pixels of an integer snap to that integer
+solely to correct floating-point error before bounds checks and outward rounding.
+
+Each v3 line gains `canvas_polygon`, the four transformed full line-canvas
+corners in original corner order. `box` is their outward-rounded integer AABB.
+Neither geometry nor labels are clipped, and reading order is never recomputed
+from transformed position.
 
 ## Output
 
@@ -75,11 +110,30 @@ Each `annotations.jsonl` record:
 }
 ```
 
-`schema_version` stays `1` when all new geometry flags are at defaults, and bumps
-to `2` when any flag is set (`columns>1`, `page-direction=rtl`,
-`--include-baseline`, `--include-polygon`, `--hierarchy`).
+With page transforms off, `schema_version` stays `1` when existing geometry flags
+are at defaults, and bumps to `2` when any is set (`columns>1`,
+`page-direction=rtl`, `--include-baseline`, `--include-polygon`, `--hierarchy`).
+Page transforms select `3` as described above.
 
 `source_id`/`source_group`/`language` are omitted when absent.
+
+Schema v3 adds a page-level `transform` object: `contract_version: 1`,
+`coordinate_convention`, the full `matrix`, `source_size` and `output_size`
+(`[width,height]`), ordered `operations`, `interpolation: "linear"`, and
+`border: {"mode": "constant", "value": 255}`. Resize records requested `scale`,
+actual `size` and `actual_scale`; rotation records requested `degrees` and
+`expanded_size`; an optional crop records `rectangle: [X,Y,W,H]`. Source text,
+reading order, document/page/source IDs, language, font and `font_size` are
+preserved (`font_size` describes the source rendering). Page dimensions describe
+the final image. Counts and document grouping are unchanged.
+
+Unsafe crops raise `InputValidationError` (CLI exit 2) before that page image or
+annotation record is written. A crop must retain complete transformed canvas
+polygons, including blank line padding, all optional geometry, and every raster
+pixel that differs from white in any channel, including interpolation fringes.
+Earlier valid pages can remain if a later page fails: such an export is
+incomplete and must not be consumed as a complete dataset. The command does not
+provide transactional output rollback.
 
 ### Optional per-line geometry
 
@@ -95,6 +149,14 @@ Baseline and polygon are computed from the rendered line's ink mask (dark pixels
 below threshold 128 on the clean canvas) and shifted by the line's box origin.
 They are omitted entirely when their flags are off.
 
+In v3, the optional `polygon` transforms the source ink bounding pixel **cell
+edges** (last pixel index + 1), unlike the v2 last-pixel-index convention. The
+optional `baseline` becomes `{"kind": "ink_projection_peak", "points": [[x0,y0],
+[x1,y1]]}`: transformed endpoints at the first/last source canvas pixel centers
+and the heaviest-ink row center. It is a source ink heuristic, not a typographic
+baseline, and is never recalculated after rotation. Both optional heuristics are
+omitted for a line with no dark ink. The existing v2 scalar baseline is unchanged.
+
 ### Optional page-level hierarchy
 
 When `--hierarchy` is set, the page record gains `blocks` and `spans`:
@@ -104,7 +166,9 @@ When `--hierarchy` is set, the page record gains `blocks` and `spans`:
   `line_orders` listing the span `reading_order` indices in that column
   (top-to-bottom). This expresses block > span via stable `line_orders` indices.
 
-`blocks`/`spans` are omitted entirely when `--hierarchy` is off.
+`blocks`/`spans` are omitted entirely when `--hierarchy` is off. In v3, each span
+copies its matching line's transformed `box` and `canvas_polygon`. Spans remain
+one per line, not word geometry; block IDs and `line_orders` remain unchanged.
 
 ## Invariants (tested)
 
@@ -132,7 +196,6 @@ documents exceeding the cap (reported as rejections) rather than truncating.
 
 ## Rendering
 
-Rendering is always clean (no geometric augmentation). Augmentation would
-invalidate the box-to-pixels relationship, so it must stay disabled for geometry
-validity. Augmentation-only generation settings have no effect here; use
-`generate` for augmented training images.
+Line rendering is always clean. Supported page affine transforms run after
+composition and move pixels and all annotations together. Augmentation-only
+`generate` settings have no effect here; use `generate` for line augmentations.
