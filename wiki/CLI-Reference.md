@@ -77,6 +77,12 @@ absent or empty. `--output` must be absent or an empty directory. A crash can le
 hidden staging directory. These fixed options have no YAML path. See **[Page Layout](Page-Layout)**
 for full geometry and schema details.
 
+`--page-perspective` (eight corner offsets), `--page-elastic-amplitude PX`,
+`--page-contrast FACTOR` (`0.75` to `1`) and `--page-noise N` (`0` to `8`) add a
+perspective, seeded piecewise-affine mesh and pointwise photometric stage (schema
+v4). Defaults are no-ops; any effective option selects v4 and affine-only stays
+v3.
+
 ## `khocr-gen generate`
 
 Generate a synthetic OCR dataset from a text corpus.

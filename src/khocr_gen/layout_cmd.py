@@ -81,6 +81,36 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         help="Integer crop inside the expanded rotated page; must retain all line canvases and ink",
     )
     g_page.add_argument(
+        "--page-perspective",
+        type=float,
+        nargs=8,
+        metavar=("TLX", "TLY", "TRX", "TRY", "BRX", "BRY", "BLX", "BLY"),
+        help="Eight corner offsets (px) of the expanded rotated page, TL TR BR BL; each within 10%% of "
+        "the smaller expanded page dimension; absent or all zeros is a no-op",
+    )
+    g_page.add_argument(
+        "--page-elastic-amplitude",
+        type=float,
+        default=0.0,
+        metavar="PX",
+        help="Seeded 5x5 piecewise-affine mesh displacement bound in px (default: 0 = off; "
+        "at most 10%% of the smaller mesh cell)",
+    )
+    g_page.add_argument(
+        "--page-contrast",
+        type=float,
+        default=1.0,
+        metavar="FACTOR",
+        help="Photometric contrast 255-FACTOR*(255-pixel), within [0.75, 1] (default: 1 = off)",
+    )
+    g_page.add_argument(
+        "--page-noise",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Seeded per-pixel uniform integer noise in [-N, N], N within 0..8 (default: 0 = off)",
+    )
+    g_page.add_argument(
         "--margin",
         type=int,
         default=40,
@@ -250,6 +280,12 @@ def run(args: argparse.Namespace) -> int:
             page_scale=args.page_scale,
             page_rotation=args.page_rotation,
             page_crop=tuple(args.page_crop) if args.page_crop is not None else None,
+            page_perspective=tuple(args.page_perspective)
+            if args.page_perspective is not None
+            else None,
+            page_elastic_amplitude=args.page_elastic_amplitude,
+            page_contrast=args.page_contrast,
+            page_noise=args.page_noise,
         )
     except (TypeError, ValueError, InputValidationError) as exc:
         print(f"error: {exc}")

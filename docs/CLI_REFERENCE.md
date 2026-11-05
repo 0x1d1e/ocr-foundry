@@ -69,8 +69,7 @@ counterclockwise when positive. `--page-crop X Y W H` optionally crops the
 expanded rotated output at integer coordinates. Order: resize → expanded
 rotation → crop. All annotations move with pixels; labels, source metadata and
 logical reading order stay fixed. A crop that removes any line canvas (including
-padding), geometry or nonwhite raster pixel fails with exit 2 before that page
-is written. The export is transactional: pages and annotations are staged in a hidden
+padding), geometry or nonwhite raster pixel fails with exit 2. The export is transactional: pages and annotations are staged in a hidden
 sibling directory and published with one rename only after every write succeeds,
 so a failed or zero-page run leaves the destination absent or empty. `--output`
 must be absent or an empty directory. Forced termination can leave a hidden
@@ -80,6 +79,19 @@ and crash limits.
 Page transforms select schema v3 with float canvas polygons and transform
 provenance. With transforms disabled, historical v1/v2 bytes stay unchanged.
 These are fixed CLI options, with no YAML path or augmentation sampling.
+
+`--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY` (corner offsets, each within
+10% of the smaller expanded page dimension; absent or all zeros is a no-op),
+`--page-elastic-amplitude PX` (default 0; seeded 5x5 piecewise-affine mesh, at
+most 10% of the smaller mesh cell), `--page-contrast FACTOR` (default 1, within
+`[0.75, 1]`) and `--page-noise N` (default 0, integer `0..8`) select the v4
+contract. Geometry runs resize → rotation → perspective → elastic mesh → crop;
+contrast and noise are pointwise and run after the crop. Any effective v4 option
+selects schema v4 (affine-only stays v3); neutral values keep earlier bytes.
+Unsafe perspective, mesh folds, oversize pages and crops that would drop
+geometry or nonwhite pixels exit 2 and, like any later-page failure, roll back
+the whole transactional export (no partial destination remains). Seeded
+streams make output reproducible, with or without the Rust extension.
 See [page geometry, coordinate conventions and output schema](PAGE_LAYOUT.md).
 
 ## `khocr-gen generate`
