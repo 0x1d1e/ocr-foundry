@@ -1,10 +1,11 @@
-# Documentation
+# OCR Foundry documentation
 
 `src/khocr_gen/` and the tests define current behavior. These guides help you use and change the
 project.
 
 ## In-repository references
 
+- [Branding and compatibility](BRANDING.md) — OCR Foundry commands and unchanged installation/import contracts.
 - [Multilingual whole-line generation](MULTILINGUAL.md) — shaping, normalization, fonts and capability limits.
 - [Multilingual migration roadmap](MULTILINGUAL_ROADMAP.md) — provenance, real-document evaluation and staged geometry.
 - [Offline OCR evaluation](EVALUATION.md) — ID-keyed CER, exact-line accuracy, raw/NFC scores and heldout protocol.

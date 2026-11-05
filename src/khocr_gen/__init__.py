@@ -1,4 +1,4 @@
-"""khocr-gen - Synthetic OCR training data generator for mixed Khmer/English text."""
+"""OCR Foundry - synthetic OCR training data, distributed as `khocr-gen`."""
 
 from importlib.metadata import PackageNotFoundError, version
 

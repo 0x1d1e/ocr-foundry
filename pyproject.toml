@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "khocr-gen"
 version = "0.1.13"
-description = "Synthetic OCR training data generator for mixed Khmer/English text"
+description = "OCR Foundry - synthetic OCR training data with Khmer/English and opt-in multilingual rendering"
 readme = "README.pypi.md"
 license = "MIT"
 license-files = ["LICENSE"]

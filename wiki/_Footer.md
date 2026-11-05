@@ -1,4 +1,4 @@
-khocr-gen — synthetic OCR training data generator for mixed Khmer/English text · MIT ·
+OCR Foundry — synthetic OCR training data with Khmer/English and opt-in multilingual rendering · MIT ·
 [Repository](https://github.com/LazyGreed/khocr-gen) ·
 [Issues](https://github.com/LazyGreed/khocr-gen/issues) ·
 [PyPI](https://pypi.org/project/khocr-gen/) ·

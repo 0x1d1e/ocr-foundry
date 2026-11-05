@@ -1,11 +1,14 @@
-# khocr-gen
+# OCR Foundry
 
 [![PyPI](https://img.shields.io/pypi/v/khocr-gen.svg)](https://pypi.org/project/khocr-gen/)
 
 Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
-multilingual whole-line rendering. **OCR Foundry** is the working product name;
-`khocr-gen` remains the package and executable, with an additive `ocr-foundry` alias.
-No package rename or new publication is implied.
+multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
+`khocr-gen` commands keep working through the same CLI. Install the `khocr-gen`
+distribution and keep using `khocr_gen` in Python.
+
+See [branding and compatibility](docs/BRANDING.md) for the name transition,
+version output, and unchanged package, Rust, environment, and repository identities.
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 
@@ -57,7 +60,7 @@ Hello World
 Then run:
 
 ```bash
-khocr-gen generate \
+ocr-foundry generate \
   --corpus corpus/corpus.txt \
   --fonts fonts \
   --output data \
@@ -67,7 +70,7 @@ khocr-gen generate \
 For reproducible runs, start from the included config:
 
 ```bash
-khocr-gen generate --config configs/generate.yml
+ocr-foundry generate --config configs/generate.yml
 ```
 
 CLI flags override values loaded from YAML.
@@ -75,7 +78,7 @@ CLI flags override values loaded from YAML.
 ## Multilingual generation and real evaluation
 
 ```bash
-khocr-gen generate --config configs/multilingual-realistic.yml \
+ocr-foundry generate --config configs/multilingual-realistic.yml \
   --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
 ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
   --normalization NFC
@@ -96,14 +99,14 @@ not universal language quality. See the [capability matrix](docs/MULTILINGUAL.md
 ## Commands
 
 ```bash
-khocr-gen evaluate   # score supplied OCR predictions offline
-khocr-gen generate   # generate a dataset
-khocr-gen combine    # merge generated datasets
-khocr-gen verify     # render augmentation samples
-khocr-gen view       # inspect or extract LMDB data
+ocr-foundry evaluate   # score supplied OCR predictions offline
+ocr-foundry generate   # generate a dataset
+ocr-foundry combine    # merge generated datasets
+ocr-foundry verify     # render augmentation samples
+ocr-foundry view       # inspect or extract LMDB data
 ```
 
-Run `khocr-gen <command> --help` for command-specific options.
+Run `ocr-foundry <command> --help` for command-specific options.
 
 ## Development
 

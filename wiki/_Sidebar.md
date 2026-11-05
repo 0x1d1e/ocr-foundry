@@ -1,6 +1,6 @@
 **[Home](Home)**
 
-**Using khocr-gen**
+**Using OCR Foundry**
 - [Getting Started](Getting-Started)
 - [Installation](Installation)
 - [CLI Reference](CLI-Reference)
