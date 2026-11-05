@@ -100,8 +100,10 @@ not universal language quality. See the [capability matrix](docs/MULTILINGUAL.md
 
 ```bash
 ocr-foundry evaluate   # score supplied OCR predictions offline
+ocr-foundry benchmark  # freeze, verify and compare offline benchmark suites
 ocr-foundry generate   # generate a dataset
 ocr-foundry combine    # merge generated datasets
+ocr-foundry layout     # compose document pages with geometry annotations
 ocr-foundry verify     # render augmentation samples
 ocr-foundry view       # inspect or extract LMDB data
 ```

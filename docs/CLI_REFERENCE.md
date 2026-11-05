@@ -1,7 +1,14 @@
 # CLI Reference
 
-The additive `ocr-foundry` executable accepts the same commands. Existing package,
-import, Rust extension and environment variable names remain unchanged.
+OCR Foundry is the display name. `ocr-foundry` is the preferred executable, and the
+legacy `khocr-gen` executable accepts the same commands and flags. Both call
+`khocr_gen.cli:main`; usage and error text use the invoked name, and
+`khocr-gen --version` still prints exactly `khocr-gen <version>`. The distribution,
+import package, Rust extension (`khocr-gen-core`) and `KHOCR_GEN_*` environment
+variable names are unchanged. See [branding and compatibility](BRANDING.md).
+
+Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`.
+Global flags: `-h, --help`, `-v, --version`.
 
 ## `khocr-gen evaluate`
 
@@ -17,6 +24,33 @@ normalized report. `--word-tokenization whitespace` opts into WER with explicit
 limitations for unspaced scripts. JSON goes to stdout; errors go to stderr with
 status 2. No model or fonts are loaded. See [schema, metrics and real-document
 protocol](EVALUATION.md).
+
+## `khocr-gen benchmark`
+
+Offline harness for frozen benchmark suites. It runs no OCR, decodes no images and
+downloads nothing; it hashes the manifest's files and scores supplied prediction
+files with the `evaluate` metrics. No real-document benchmark result ships with the
+repository, and `data_kind: fixture` suites only exercise the harness, so
+real-world OCR quality is not established by it.
+
+```bash
+khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+khocr-gen benchmark verify  --lock suite/benchmark.lock.json \
+  [--expect-dataset-fingerprint HASH] [--expect-suite-fingerprint HASH]
+khocr-gen benchmark compare --lock suite/benchmark.lock.json \
+  [--split {train,dev,test}] [--baseline NAME] [--normalization {none,NFC}] \
+  [--word-tokenization whitespace] [--expect-dataset-fingerprint HASH] \
+  [--expect-suite-fingerprint HASH]
+```
+
+`freeze` validates a manifest and writes a new lock beside it (default
+`benchmark.lock.json`; `--lock` is a bare file name and an existing lock is never
+overwritten). `verify` rebuilds the lock from the files it names and checks
+leakage rules. `compare` verifies first, then scores every named run on the frozen
+references (`--split` is repeatable, default `test`). Run metadata is
+operator-declared and may nest at most 32 JSON container levels; deeper metadata is
+rejected. Errors go to stderr with exit status 2 and nothing on stdout. See
+[manifest, lock and report details](EVALUATION.md#frozen-benchmark-suites).
 
 ## `khocr-gen layout`
 
@@ -36,7 +70,12 @@ expanded rotated output at integer coordinates. Order: resize → expanded
 rotation → crop. All annotations move with pixels; labels, source metadata and
 logical reading order stay fixed. A crop that removes any line canvas (including
 padding), geometry or nonwhite raster pixel fails with exit 2 before that page
-is written. Earlier pages can remain; a failed export is incomplete.
+is written. The export is transactional: pages and annotations are staged in a hidden
+sibling directory and published with one rename only after every write succeeds,
+so a failed or zero-page run leaves the destination absent or empty. `--output`
+must be absent or an empty directory. Forced termination can leave a hidden
+staging directory; see [PAGE_LAYOUT.md](PAGE_LAYOUT.md) for destination, metadata
+and crash limits.
 
 Page transforms select schema v3 with float canvas polygons and transform
 provenance. With transforms disabled, historical v1/v2 bytes stay unchanged.
