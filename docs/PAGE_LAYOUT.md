@@ -14,6 +14,8 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
     [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
+    [--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY]
+    [--page-elastic-amplitude PX] [--page-contrast FACTOR] [--page-noise N]
     [--min-length N] [--max-length N] [--lines N]
     [--multilingual] [--language TAG] [--font-pool DIR]
     [--direction {auto,ltr,rtl}] [--shaping-language TAG]
@@ -52,13 +54,111 @@ once using OpenCV linear interpolation with a constant white border (255 in
 every channel); crop is an exact integer slice. Parameters are fixed and consume
 no random draws. These options belong to `layout`, with no YAML configuration
 path. They are independent of line augmentation and optional Rust acceleration.
-Nonlinear warps, flips, photometric changes and sampling ranges are outside this
-contract. Transformed canvases are limited to 32,766 pixels per dimension and
+Flips and sampling ranges are outside this contract; perspective, a bounded
+elastic mesh and photometric effects belong to the separate v4 contract below.
+Transformed canvases are limited to 32,766 pixels per dimension and
 64 million pixels; impossible sizes fail before allocation.
 
 A nondefault scale, an effective rotation (not a multiple of 360°), or any
 explicit crop selects schema v3. Defaults (including explicit scale 1/rotation 0)
 keep v1/v2, with no resampling, additional fields or random draws.
+
+### Perspective, elastic mesh and photometric degradation (v4)
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--page-perspective` (eight floats) | absent | Pixel offsets of the expanded rotated page's corners in order TL, TR, BR, BL (`x y` each). Each absolute offset is at most 10% of the smaller expanded page dimension. Absent or all zeros is a no-op. |
+| `--page-elastic-amplitude PX` | `0` | Seeded piecewise-affine mesh displacement bound; at most 10% of the smaller mesh cell dimension. `0` disables the mesh. |
+| `--page-contrast FACTOR` | `1` | Finite factor in `[0.75, 1]`: `255 - FACTOR * (255 - pixel)`. `1` is a no-op. |
+| `--page-noise N` | `0` | Integer `0..8`: uniform integer noise in `[-N, N]`, one sample per pixel shared by all channels. `0` is a no-op. |
+
+Any effective v4 option selects schema v4 and transform `contract_version: 2`.
+Affine-only runs stay v3. Neutral values, including explicit ones, keep the
+earlier v1/v2/v3 bytes. These are fixed CLI options with no YAML path, and they
+are independent of line augmentation and optional Rust acceleration.
+
+Order: source → actual resize → expanded rotation → perspective → support
+expansion → elastic mesh → integer crop → photometric degradation. Geometry uses
+float64 pixel-edge coordinates. Resize, rotation, perspective and the support
+translation compose into one homography `H`; division by the third coordinate is
+mandatory. Pixels come from inverse mapping: each destination pixel center
+`(i+.5, j+.5)` goes through the exact inverse mesh, then `H^-1`, then `-0.5` for
+`cv2.remap`, with linear interpolation and a constant white border (255 in every
+channel). Maps are built in strips and cast to float32 only at the OpenCV
+boundary. Crop is an exact slice.
+
+**Perspective.** The four corner offsets define a homography of the expanded
+rotated page. A plan is rejected when offsets exceed the bound, the target
+quadrilateral is not convex and orientation-preserving, the matrix is
+non-finite, singular or ill conditioned, the corners do not reproject, or the
+homogeneous denominator is not positive and well away from zero over the source
+**support** (the bilinear footprint of the source canvas, including its
+half-pixel fringe). The output grows to the outward integer bounds of the
+transformed support; the size guard above runs before allocation. Source
+positions outside the transformed support are never evaluated through the
+inverse homography.
+
+**Elastic mesh.** A fixed 5×5 vertex grid (4×4 cells, each split along the same
+diagonal, 32 triangles) covers the pre-mesh canvas. Boundary vertices are fixed;
+the nine interior vertices each get an independent seeded x and y displacement
+within the amplitude. A draw is rejected, never clamped or redrawn, unless every
+triangle keeps at least 0.25 of its source signed area (positive orientation).
+Forward and inverse maps are exact per triangle.
+
+**Annotations.** Closed canvas-polygon and optional polygon edges, and open
+baseline edges, are split at every source mesh-edge crossing and every resulting
+point is mapped. The stored geometry is therefore the exact image of the
+piecewise-linear shape and may have more than four polygon or two baseline
+points. `box` is the outward integer AABB of all those vertices. Spans copy the
+matching line's complete `box` and `canvas_polygon`. Labels, IDs, blocks and
+reading order are unchanged. Optional `polygon` and `baseline` keep their
+earlier meaning and stay omitted for lines without ink; the baseline object
+keeps `kind: "ink_projection_peak"` with a `points` polyline.
+
+**Crop safety.** A crop must retain every line canvas polygon (with padding),
+all optional geometry and every nonwhite pixel of the clean warped raster in
+every channel, including interpolation fringes. Photometric degradation runs
+after the crop, so noise in discarded margins cannot affect the validation.
+
+**Failures.** An unsafe perspective, a folded mesh draw, an oversize page or an
+unsafe crop raises `InputValidationError` (CLI exit 2). v4 pages are written inside
+the same staged container as every other page, so a failure on any page, including
+a later one, removes the staging directory and publishes nothing: the destination
+stays absent or empty, per the transactional export contract below.
+
+**Photometric degradation.** Pointwise only: no pixel moves, so geometry is
+identical with or without it, and photometric-only pages use identity geometry
+with no resampling. Contrast gives `floor(255 - f * (255 - p) + 0.5)`; one
+integer noise sample per pixel is then added and the result saturates to
+`[0, 255]`.
+
+**Randomness.** Each effect has its own SHAKE-256 stream keyed by
+`(seed, page_id, operation, contract version)`; Python `hash()`, global `random`
+and numpy's global generator are not used. Enabling noise cannot change the
+mesh, and identical seeds reproduce identical bytes, including with the Rust
+extension unavailable. Pages differ because the page id is part of the key.
+
+**Provenance.** Transform `contract_version: 2` records `model`
+(`homography` or `piecewise_affine_mesh`), source and output sizes, ordered
+operations, `interpolation` (`"linear"` when resampled, `"none"` when identity
+or integer crop only), and `raster` (`method` is `"inverse_map_remap"` for
+perspective/mesh warps, `"warp_affine"` for affine-plus-photometric resampling,
+`"crop_slice"` for crop-plus-photometric, or `"identity"` for photometric-only).
+`border` (`{"mode": "constant", "value": 255}`) is recorded whenever resampling
+runs (`interpolation: "linear"`) and omitted when `interpolation: "none"`.
+`support` is recorded on perspective/mesh warps (where support expansion runs)
+and omitted on unwarped v4 pages. A homography model records the full
+source-to-output `matrix`. A mesh model records `pre_mesh_matrix` and an
+`elastic` object (seed, stream key, amplitude, the 25 source and destination
+vertices, the 32 triangles and the crop translation) and has no global
+`matrix`, because none exists. Enabled contrast or noise adds a top-level
+`degradation` object (`contract_version`, `stage: "after_crop"`, `order`,
+`seed`, `rounding` and an `effects` map holding only the enabled effects'
+parameters, including the noise stream key).
+
+These are geometric and photometric page effects with a tested annotation
+contract. They make no claim about recognizer accuracy, readability or script
+coverage.
 
 ## Coordinate space
 
@@ -115,7 +215,8 @@ Each `annotations.jsonl` record:
 With page transforms off, `schema_version` stays `1` when existing geometry flags
 are at defaults, and bumps to `2` when any is set (`columns>1`,
 `page-direction=rtl`, `--include-baseline`, `--include-polygon`, `--hierarchy`).
-Page transforms select `3` as described above.
+Page affine transforms select `3` as described above; perspective, elastic mesh,
+contrast or noise select `4`.
 
 `source_id`/`source_group`/`language` are omitted when absent.
 
@@ -129,9 +230,9 @@ reading order, document/page/source IDs, language, font and `font_size` are
 preserved (`font_size` describes the source rendering). Page dimensions describe
 the final image. Counts and document grouping are unchanged.
 
-Unsafe crops raise `InputValidationError` (CLI exit 2) before that page image or
-annotation record is written. A crop must retain complete transformed canvas
-polygons, including blank line padding, all optional geometry, and every raster
+Unsafe crops raise `InputValidationError` (CLI exit 2); because the export is
+transactional (below), nothing from the failed run is published. A crop must
+retain complete transformed canvas polygons, including blank line padding, all optional geometry, and every raster
 pixel that differs from white in any channel, including interpolation fringes.
 The entire export is transactional: pages and annotations are written into a
 hidden temporary sibling directory, then published with one directory rename
@@ -235,6 +336,7 @@ documents exceeding the cap (reported as rejections) rather than truncating.
 
 ## Rendering
 
-Line rendering is always clean. Supported page affine transforms run after
-composition and move pixels and all annotations together. Augmentation-only
+Line rendering is always clean. Supported page transforms (affine, perspective,
+elastic mesh) run after composition and move pixels and all annotations
+together; photometric degradation then changes only pixel values. Augmentation-only
 `generate` settings have no effect here; use `generate` for line augmentations.

@@ -48,7 +48,10 @@ from .augmentation import write_output_image
 from .corpus import load_corpus_with_stats
 from .errors import InputValidationError
 from .fonts import FontManager
+from .layout_degradation import apply_photometric, validate_photometric
+from .layout_degradation import provenance as degradation_provenance
 from .layout_transform import plan_page_transform
+from .layout_warp import plan_page_warp, validate_elastic_amplitude, validate_perspective
 from .rendering import ImageRenderer
 
 if TYPE_CHECKING:
@@ -89,6 +92,12 @@ class LayoutConfig:
     page_rotation: float = 0.0
     page_crop: tuple[int, int, int, int] | None = None
 
+    # Contract v4: perspective, seeded elastic mesh, pointwise photometric degradation.
+    page_perspective: tuple[float, ...] | None = None
+    page_elastic_amplitude: float = 0.0
+    page_contrast: float = 1.0
+    page_noise: int = 0
+
     def __post_init__(self) -> None:
         if self.page_width <= 0 or self.page_height <= 0:
             raise InputValidationError("page width and height must be positive")
@@ -120,7 +129,13 @@ class LayoutConfig:
                 )
         if not self.output_format:
             raise InputValidationError("output format must be non-empty")
-        if self.transform_enabled:
+        self.page_perspective = validate_perspective(self.page_perspective)
+        self.page_elastic_amplitude = validate_elastic_amplitude(self.page_elastic_amplitude)
+        validate_photometric(self.page_contrast, self.page_noise)
+        if self.v4_enabled:
+            # Fixed-parameter validation (sizes, bounds, crop); mesh draws are per page.
+            self.plan_transform("page_000000")
+        elif self.transform_enabled:
             plan_page_transform(
                 self.page_width,
                 self.page_height,
@@ -130,9 +145,38 @@ class LayoutConfig:
             )
 
     @property
-    def transform_enabled(self) -> bool:
+    def affine_enabled(self) -> bool:
         """Keep historical output for identity defaults, including full turns."""
         return self.page_scale != 1.0 or self.page_rotation % 360 != 0 or self.page_crop is not None
+
+    @property
+    def v4_enabled(self) -> bool:
+        """Any effective v4 option selects contract v4; affine-only output stays v3."""
+        return (
+            self.page_perspective is not None
+            or self.page_elastic_amplitude != 0
+            or self.page_contrast != 1.0
+            or self.page_noise != 0
+        )
+
+    @property
+    def transform_enabled(self) -> bool:
+        """True for the v3 geometry conventions (affine or any v4 option)."""
+        return self.affine_enabled or self.v4_enabled
+
+    def plan_transform(self, page_id: str):
+        """Plan this page's v4 geometry; the page id keys the elastic mesh stream."""
+        return plan_page_warp(
+            self.page_width,
+            self.page_height,
+            self.page_scale,
+            self.page_rotation,
+            self.page_crop,
+            self.page_perspective,
+            self.page_elastic_amplitude,
+            seed=self.seed,
+            page_id=page_id,
+        )
 
     @property
     def content_width(self) -> int:
@@ -460,8 +504,20 @@ def _write_page(
             order += 1
         block_line_orders.append(column_orders)
 
-    transform = None
-    if layout.transform_enabled:
+    page_id = f"page_{page_index:06d}"
+    transform: Any = None
+    if layout.v4_enabled:
+        transform = layout.plan_transform(page_id)
+        transform.annotations(line_records, span_records)
+        canvas = transform.raster(canvas)
+        canvas = apply_photometric(
+            canvas,
+            contrast=layout.page_contrast,
+            noise=layout.page_noise,
+            seed=layout.seed,
+            page_id=page_id,
+        )
+    elif layout.transform_enabled:
         transform = plan_page_transform(
             layout.page_width,
             layout.page_height,
@@ -473,7 +529,6 @@ def _write_page(
         transform.annotations(line_records, span_records)
         canvas = transform.raster(canvas)
 
-    page_id = f"page_{page_index:06d}"
     image_rel = f"pages/{page_id}.{layout.output_format}"
     write_ok = write_output_image(
         pages_dir / f"{page_id}.{layout.output_format}",
@@ -486,7 +541,13 @@ def _write_page(
         )
 
     record: dict[str, Any] = {
-        "schema_version": 3 if transform else (2 if layout.geometry_extended else SCHEMA_VERSION),
+        "schema_version": (
+            4
+            if layout.v4_enabled
+            else 3
+            if transform
+            else (2 if layout.geometry_extended else SCHEMA_VERSION)
+        ),
         "page_id": page_id,
         "image": image_rel,
         "width": canvas.shape[1],
@@ -496,6 +557,13 @@ def _write_page(
     }
     if transform:
         record["transform"] = transform.provenance()
+    if layout.v4_enabled and (layout.page_contrast != 1.0 or layout.page_noise):
+        record["degradation"] = degradation_provenance(
+            contrast=layout.page_contrast,
+            noise=layout.page_noise,
+            seed=layout.seed,
+            page_id=page_id,
+        )
     if layout.hierarchy:
         record["blocks"] = [
             {"id": f"block_{b:03d}", "line_orders": orders}

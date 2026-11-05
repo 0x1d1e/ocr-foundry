@@ -177,6 +177,46 @@ def test_later_failure_rolls_back_cli_export(
 
 
 @pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize(
+    "v4_options",
+    [
+        ["--page-noise", "2"],
+        ["--page-perspective", "1", "0", "0", "0", "0", "0", "0", "0", "--page-noise", "2"],
+        ["--page-elastic-amplitude", "0.5", "--page-contrast", "0.9"],
+    ],
+    ids=["noise", "perspective", "elastic-contrast"],
+)
+def test_v4_failure_on_later_page_leaves_no_destination_or_staging(
+    corpus, tmp_path, monkeypatch, existing, v4_options, capsys
+):
+    output = tmp_path / "out"
+    if existing:
+        output.mkdir()
+    inode = output.stat().st_ino if existing else None
+    written = []
+    original_write = layout_module.write_output_image
+
+    def write_image(path, *args, **kwargs):
+        written.append(path.name)
+        return original_write(path, *args, **kwargs)
+
+    monkeypatch.setattr(layout_module, "write_output_image", write_image)
+    # Page 1 ("Hi", narrow ink) satisfies the crop; page 2 ("A longer line") does not.
+    # No geometry-only option is used, so this is the v4 path (schema 4) on both pages.
+    crop = ["--page-crop", "0", "0", "20", "60"]
+    with pytest.raises(SystemExit) as exc:
+        main(_argv(corpus, output, *v4_options, *crop))
+    assert exc.value.code == 2
+    assert written == ["page_000000.png"], "page 1 must be written (and then rolled back)"
+    _unchanged(output, existing, inode)
+    assert not list(tmp_path.glob(".out.staging-*"))
+    assert list(tmp_path.iterdir()).count(output) == (1 if existing else 0)
+    log = capsys.readouterr().out
+    assert "error:" in log
+    assert "  Annotations:" not in log
+
+
+@pytest.mark.parametrize("existing", [False, True])
 @pytest.mark.parametrize("reason", ["empty", "document_cap"])
 def test_zero_pages_preserve_destination_and_statistics(corpus, tmp_path, existing, reason):
     output = tmp_path / "out"

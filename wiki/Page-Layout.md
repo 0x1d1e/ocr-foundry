@@ -14,6 +14,8 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
     [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
+    [--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY]
+    [--page-elastic-amplitude PX] [--page-contrast FACTOR] [--page-noise N]
     [--min-length N] [--max-length N] [--lines N]
     [--multilingual] [--language TAG] [--font-pool DIR]
     [--direction {auto,ltr,rtl}] [--shaping-language TAG]
@@ -48,6 +50,38 @@ Order: resize → expanded rotation → crop. Scale and rotation use one linear
 OpenCV resampling with white borders; crop is an exact slice. No random draws,
 YAML options, line augmentation registry or Rust dependency are added. Limits:
 32,766 pixels per dimension and 64 million pixels for transformed canvases.
+
+### Perspective, elastic mesh and photometric degradation (v4)
+
+- `--page-perspective` (eight floats: TL, TR, BR, BL `x y` offsets): each at
+  most 10% of the smaller expanded page dimension; absent or all zeros is a no-op.
+- `--page-elastic-amplitude PX` (default 0): seeded 5x5 piecewise-affine mesh, at
+  most 10% of the smaller mesh cell; folds are rejected, never clamped.
+- `--page-contrast FACTOR` (default 1, within `0.75` to `1`) and
+  `--page-noise N` (default 0, integer `0` to `8`): pointwise effects applied
+  after the crop. They never move pixels, so annotations are identical with or
+  without them.
+
+Order: resize, expanded rotation, perspective, support expansion, elastic mesh,
+integer crop, photometric degradation. Pixels use inverse mapping with linear
+interpolation and a white border. Annotation edges are split at every mesh edge
+and mapped exactly, so canvas polygons and baselines can gain vertices and `box`
+is the AABB of all of them. Spans copy the full line geometry; labels, IDs,
+blocks and reading order are unchanged. Any effective option selects schema v4
+and `transform.contract_version: 2`; `model` is `homography` (full `matrix`) or
+`piecewise_affine_mesh` (`pre_mesh_matrix` plus mesh vertices and triangles, with
+no global `matrix`). `interpolation` is `"linear"` (with `border`) when resampled
+and `"none"` (no `border`) for photometric-only or crop-plus-photometric pages;
+`support` appears on perspective/mesh warps and `raster.method` names the exact
+execution path (`inverse_map_remap`, `warp_affine`, `crop_slice` or `identity`).
+Enabled contrast or noise add a `degradation` object.
+Separate seeded SHAKE-256 streams are keyed by seed, page id, operation and
+version, so noise cannot change the mesh. The crop must keep all line canvas
+geometry and every nonwhite warped pixel in every channel. A v4 failure (unsafe
+perspective, folded mesh, oversize page or crop) exits 2; on any page, including a
+later one, it rolls back the whole transactional export and leaves no partial
+output. No claim is made
+about recognizer accuracy or readability; see `docs/PAGE_LAYOUT.md`.
 
 Nondefault scale, effective rotation or explicit crop selects schema v3. With
 transforms off, historical v1/v2 bytes stay unchanged. v3 coordinates use pixel

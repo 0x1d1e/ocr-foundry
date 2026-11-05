@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lock, exact-hash leakage checks and scoring through the `evaluate` metrics. It runs
   no OCR and no real-document result ships with it; run metadata is limited to 32
   nesting levels ([EVALUATION.md](docs/EVALUATION.md#frozen-benchmark-suites)).
+- `layout` page schema v4 with fixed CLI options `--page-perspective` (eight corner
+  offsets), `--page-elastic-amplitude` (seeded bounded 5x5 piecewise-affine mesh),
+  `--page-contrast` and `--page-noise` (pointwise, after the crop). Annotations move
+  with the pixels, any effective option selects schema v4 (affine-only stays v3), and
+  neutral values keep earlier bytes. Unsafe geometry fails with exit 2 and, like any
+  later-page failure, rolls back the transactional export. These are tested geometric
+  and photometric effects: nothing is validated on real documents or across
+  languages, and no real OCR benchmark results exist
+  ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
 
 ### Changed
 - `layout` exports are transactional: pages and annotations are staged in a hidden
