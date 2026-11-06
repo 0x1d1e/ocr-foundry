@@ -13,7 +13,7 @@ No. Generation is CPU-bound image work, parallelised across processes.
 ### Do I need Rust?
 
 No. The Rust extension is an optional accelerator; every accelerated path has a pure-Python
-fallback, so `pip install khocr-gen` works anywhere.
+fallback, so `pip install ocr-foundry` (or legacy `khocr-gen`) works anywhere.
 
 ### Does the PyPI wheel include the Rust extension?
 
@@ -161,6 +161,6 @@ interface is the CLI. See **[Architecture](Architecture)** for the module map.
 
 ### How do I report a bug?
 
-Open an issue at <https://github.com/LazyGreed/khocr-gen/issues>. Include the exact command, the
+Open an issue at <https://github.com/LazyGreed/ocr-foundry/issues>. Include the exact command, the
 config file if you used one, the observed output, and the `khocr-gen --version` value. If images
 look wrong, attach a sample and the `verify_output` render for the method involved.

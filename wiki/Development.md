@@ -3,8 +3,8 @@
 ## Setup
 
 ```bash
-git clone https://github.com/LazyGreed/khocr-gen.git
-cd khocr-gen
+git clone https://github.com/LazyGreed/ocr-foundry.git
+cd ocr-foundry
 
 uv sync --extra dev      # installs dev deps AND builds the Rust extension via maturin
 ```
@@ -118,12 +118,12 @@ Publishing is automated by `.github/workflows/publish.yml`:
 
 Release checklist:
 
-1. Move the `[Unreleased]` entries in [CHANGELOG.md](https://github.com/LazyGreed/khocr-gen/blob/main/CHANGELOG.md)
+1. Move the `[Unreleased]` entries in [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md)
    under a new version heading with today's date.
 2. Bump `version` in `pyproject.toml`.
 3. Commit, then create and push a tag that matches the version, such as `vX.Y.Z`.
 4. Confirm the publish workflow ran and the version appears on
-   [PyPI](https://pypi.org/project/khocr-gen/).
+   [PyPI](https://pypi.org/project/ocr-foundry/).
 
 The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

@@ -2,17 +2,20 @@
 
 Synthetic OCR training data generator with legacy Khmer/English behavior and
 opt-in multilingual whole-line rendering. Use `ocr-foundry`; existing `khocr-gen`
-commands run the same CLI. The distribution is still `khocr-gen`, Python imports
+commands run the same CLI. The package distribution is `ocr-foundry` (with `khocr-gen`
+maintained for backwards compatibility), Python imports
 remain `khocr_gen`, and Rust and `KHOCR_GEN_*` environment contracts are unchanged.
 
-See [branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md)
-for migration details. OCR Foundry is the product name; install `khocr-gen` as shown below.
+See [branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md)
+for migration details. OCR Foundry is the product name; install `ocr-foundry` as shown below.
 
 ## Installation
 
 ```bash
-pip install khocr-gen
+pip install ocr-foundry
 ```
+
+For backwards compatibility with existing environments, `pip install khocr-gen` remains supported.
 
 ### Requirements
 
@@ -72,7 +75,7 @@ disables rare oversampling and foreground crops, and enables a measured line-ink
 height guard. Legacy defaults remain available. Decorations/effects, general
 multi-font fallback, vertical text and page geometry are staged in new mode.
 Rendering checks are not a universal language-quality claim; see the
-[multilingual capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md).
+[multilingual capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md).
 
 ```bash
 ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
@@ -80,14 +83,14 @@ ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl
 
 The offline evaluator reports corpus CER, exact-line accuracy and reference-language
 groups from ID-keyed JSONL. It downloads no model. See the
-[schema and frozen real-document protocol](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md)
-and [provenance/migration roadmap](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL_ROADMAP.md).
+[schema and frozen real-document protocol](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md)
+and [provenance/migration roadmap](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md).
 
 ## Configuration
 
 All generation parameters can be specified via CLI flags, a YAML config file, or both (CLI overrides YAML).
-See [CONFIG.md](https://github.com/LazyGreed/khocr-gen/blob/main/docs/CONFIG.md) for details.
-Example: [generate.yml](https://github.com/LazyGreed/khocr-gen/blob/main/configs/generate.yml)
+See [CONFIG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/CONFIG.md) for details.
+Example: [generate.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/generate.yml)
 
 Config loading order (highest priority wins):
 1. argparse built-in defaults
@@ -96,13 +99,13 @@ Config loading order (highest priority wins):
 
 ## CLI Reference
 
-See [CLI_REFERENCE.md](https://github.com/LazyGreed/khocr-gen/blob/main/docs/CLI_REFERENCE.md) for complete command documentation.
+See [CLI_REFERENCE.md](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/CLI_REFERENCE.md) for complete command documentation.
 
 ## Documentation
 
-- [Getting Started](https://github.com/LazyGreed/khocr-gen/wiki/Getting-Started) for a first dataset.
-- [GitHub wiki](https://github.com/LazyGreed/khocr-gen/wiki) for usage guides and troubleshooting.
-- [In-repository references](https://github.com/LazyGreed/khocr-gen/blob/main/docs/README.md) for
+- [Getting Started](https://github.com/LazyGreed/ocr-foundry/wiki/Getting-Started) for a first dataset.
+- [GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki) for usage guides and troubleshooting.
+- [In-repository references](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/README.md) for
   the CLI, configuration, augmentation, and Rust extension.
 
 ## Acknowledgments

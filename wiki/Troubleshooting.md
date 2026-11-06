@@ -23,7 +23,7 @@ so a bare `uv run` there treats `rust/` as a separate project root and creates a
 Fix: pin the environment and build from the repo root:
 
 ```bash
-VIRTUAL_ENV=/path/to/khocr-gen/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
+VIRTUAL_ENV=/path/to/ocr-foundry/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
 ```
 
 Delete any stray `rust/.venv` afterward.
@@ -188,7 +188,7 @@ Fix: expected. Control heights with `--min-line-height` / `--max-line-height`.
 The font face caches are bounded (LRU, 1024 entries) and were specifically fixed to stop unbounded
 growth. If you still see growth, `--workers` multiplies the per-process footprint; lower it, and
 prefer `random` over `all` font mode. See the memory fixes in
-[CHANGELOG.md](https://github.com/LazyGreed/khocr-gen/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md).
 
 ### LMDB packing fails with a map-size error
 
@@ -289,7 +289,7 @@ Fix: drop the flag. The merged vocabulary covers every character across all merg
 
 ## Still stuck?
 
-Open an issue at <https://github.com/LazyGreed/khocr-gen/issues> with:
+Open an issue at <https://github.com/LazyGreed/ocr-foundry/issues> with:
 
 - the exact command you ran,
 - your config file, if you used one,

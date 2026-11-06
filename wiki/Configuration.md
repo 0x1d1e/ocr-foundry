@@ -5,14 +5,14 @@ provides defaults that CLI flags can override.
 
 ## Multilingual recipe
 
-Use the separate [multilingual-realistic.yml](https://github.com/LazyGreed/khocr-gen/blob/main/configs/multilingual-realistic.yml)
+Use the separate [multilingual-realistic.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
 for RAQM horizontal whole-line generation. Flat keys `multilingual`, `language`,
 `font-pool`, `direction`, `shaping-language`, `norm-policy`, `clean-prob` and
 `min-text-height-for-augmentation` follow the same CLI-over-YAML precedence.
 The clean probability and nonnegative integer minimum line-ink height both
 default to 0; zero disables each opt-in feature. The new recipe disables rare
 oversampling and foreground crops and includes clean images. See the
-[multilingual guide](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md)
+[multilingual guide](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
 and **[Augmentation](Augmentation)** for exact semantics and limits.
 
 ## Loading
