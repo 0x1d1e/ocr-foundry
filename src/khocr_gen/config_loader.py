@@ -53,6 +53,12 @@ def load_yaml_config(path: str | Path) -> dict[str, Any]:
     for key, value in raw.items():
         norm_key = str(key).replace("-", "_")
         if isinstance(value, dict):
+            if norm_key in {
+                "script_intensity_scales", "script_intensity_scale",
+                "font_intensity_scales", "font_intensity_scale",
+            }:
+                result[norm_key] = value
+                continue
             _log.warning(
                 "Config key %r is a nested mapping; only flat keys are supported, skipping.",
                 key,
@@ -74,6 +80,8 @@ def _build_dest_aliases(parser: argparse.ArgumentParser) -> dict[str, str]:
         for opt in action.option_strings:
             if opt.startswith("--"):
                 aliases.setdefault(opt[2:].replace("-", "_"), dest)
+    aliases.setdefault("script_intensity_scales", "script_intensity_scale")
+    aliases.setdefault("font_intensity_scales", "font_intensity_scale")
     return aliases
 
 

@@ -5,27 +5,58 @@ line**, either a plain `.txt` file or a JSONL `.jsonl` manifest.
 
 ## JSONL corpus manifests
 
-A `.jsonl` corpus is auto-detected by its file extension.  Each line is a JSON object with a
-required `"text"` key and optional provenance keys:
+A `.jsonl` corpus is auto-detected by its file extension. Each line is a JSON object with a
+required `"text"` key and optional provenance attributes:
 
 | Key | Meaning |
 |-----|---------|
 | `"text"` | The line of text to render (required, string) |
-| `"source_id"` | Optional identifier for the source line/document |
-| `"source_group"` | Optional document/source group; all lines from the same group stay in one split |
-| `"language"` | Optional language/BCP-47 tag for the line |
-
-The `"doc_id"` key is accepted as an alias for `"source_group"`.
+| `"source_id"` | Identifier for the source line/document |
+| `"source_group"` | Document/source group (alias `"doc_id"`); groups lines into the same split |
+| `"language"` | Language or BCP-47 language tag |
+| `"script"` | ISO 15924 script code (e.g. `Khmr`, `Latn`, `Arab`) |
+| `"domain"` | Content domain (e.g. `news`, `letters`, `forms`, `books`) |
+| `"source_uri"` | Source origin URL or repository identifier |
+| `"license"` | License or rights statement |
+| `"retrieved_at"` | Retrieval timestamp or date (`YYYY-MM-DD`) |
+| `"source_sha256"` | SHA-256 digest of the source document |
+| `"normalization_policy"` | Declared normalization policy (e.g. `nfc`, `legacy-khmer`) |
+| `"consent_or_restrictions"` | Usage consent or restriction terms |
+| `"raw_text"` | Original unnormalized text before any pipeline normalization |
 
 ```jsonl
-{"text": "សួស្តី អគ្គនានុវត្ត", "source_id": "col-a/doc-17/line-3", "source_group": "col-a/doc-17", "language": "km"}
+{"text": "សួស្តី អគ្គនានុវត្ត", "source_id": "col-a/doc-17/line-3", "source_group": "col-a/doc-17", "language": "km", "script": "Khmr", "domain": "government", "source_uri": "https://example.org/doc-17", "license": "CC-BY-4.0", "retrieved_at": "2026-01-15", "source_sha256": "e3b0c442...", "normalization_policy": "nfc", "consent_or_restrictions": "open"}
 {"text": "Hello World"}
 ```
-
 The same normalization, length filters, and U+2028/U+2029 line-separator rejection
 apply to the `"text"` field of each record.
 
 Plain `.txt` files continue to work exactly as before and yield plain strings.
+
+### Provenance sidecars and additive metadata
+
+When `--record-metadata` is enabled with a JSONL corpus:
+- `provenance.jsonl` is written per split directory (train, val, test). Each entry maps the
+  generated image filename to all manifest attributes: `source_id`, `source_group`, `language`,
+  `script`, `domain`, `source_uri`, `license`, `retrieved_at`, `source_sha256`,
+  `normalization_policy`, `consent_or_restrictions`, and `original_text`. Plain `.txt` corpora
+  and image-dir mode emit no `provenance.jsonl`.
+- `metadata.jsonl` includes additive fields: `font_sha256` (SHA-256 hash of the selected font file),
+  `used_fonts` (hashes and embedded license claims for every face used in the line),
+  `runtime_version` (package version of the generator), and `original_text` (populated whenever
+  NFC normalization produces a different string than raw input).
+- `run_manifest.jsonl` appends at the dataset root and each split directory, capturing
+  canonical recipe SHA-256, runtime dependency versions, available/used font inventories,
+  observed ingestion counts and generation outcomes.
+
+### Skip tracking
+
+Corpus ingestion tracks skipped lines across categories in `load_corpus_with_stats` and `count_corpus`:
+- `too_short`: lines falling below `--min-length`.
+- `too_long`: lines exceeding `--max-length`.
+- `blank` / `empty`: lines consisting solely of whitespace or empty string values.
+- `separator`: lines containing Unicode line or paragraph separators (U+2028 / U+2029).
+- `passing`: lines accepted for dataset generation.
 
 ## Train / val / test splits
 

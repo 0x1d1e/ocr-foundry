@@ -9,6 +9,24 @@ from typing import Any, ClassVar
 
 from PIL import ImageFont
 
+from .provenance import get_font_info, get_font_sha256
+from .text_support import (
+    check_cluster_fallback_coverage,
+    find_fallback_fonts_for_clusters,
+    get_bidi_levels,
+    resolve_bidi_runs,
+    split_grapheme_clusters,
+)
+
+__all__ = [
+    "FontManager",
+    "check_cluster_fallback_coverage",
+    "find_fallback_fonts_for_clusters",
+    "get_bidi_levels",
+    "resolve_bidi_runs",
+    "split_grapheme_clusters",
+]
+
 try:
     from PIL import Image  # noqa: F401
 
@@ -288,3 +306,11 @@ class FontManager:
             while len(self._dynamic_font_cache) > self._dynamic_font_cache_size:
                 self._dynamic_font_cache.popitem(last=False)
         return font
+
+    def get_font_sha256(self, font_path: Path | str) -> str:
+        """Return the process-cached font digest used by execution metadata."""
+        return get_font_sha256(font_path)
+
+    def get_available_fonts(self) -> list[dict[str, Any]]:
+        """Inventory registered font binaries once, independently of size entries."""
+        return [get_font_info(path) for path in sorted({entry[0] for entry in self.all_fonts})]

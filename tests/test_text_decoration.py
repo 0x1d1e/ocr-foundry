@@ -88,9 +88,14 @@ class TestRenderDecorated:
 
     def _decorated(self, renderer, text, style):
         random.seed(0)
-        return renderer._render_decorated(
+        result = renderer._render_decorated(
             text, style, augment=False, target_height=48, retry_limit=3
         )
+        if result is None:
+            return None
+        image, font, mask = result
+        assert mask.shape == image.shape[:2]
+        return image, font
 
     def _ink_rows(self, img) -> np.ndarray:
         gray = img if img.ndim == 2 else np.min(img, axis=-1)
@@ -237,7 +242,7 @@ class TestDecoratedCleanRender:
 
         monkeypatch.setattr(r, "_render_mixed_font", _boom)
         random.seed(0)
-        img = r.render("Hello សួស្តី", augment=False)
+        img = r.render("ភាសាខ្មែរ", augment=False)
         assert img is not None
 
     def test_decorated_failure_falls_back_to_clean(self, monkeypatch):

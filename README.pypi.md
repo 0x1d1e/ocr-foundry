@@ -65,17 +65,21 @@ ocr-foundry view --lmdb data/train/lmdb --labels-only
 
 ## Multilingual mode and evaluation
 
-`--multilingual` requires Pillow RAQM and renders a complete horizontal logical
-Unicode line using one covering font. It supports arbitrary recursive named font
-pools, explicit NFC/no-normalization, and auto/ltr/rtl direction. Labels stay in
-logical UTF-8 order. Unsupported glyphs and missing RAQM fail explicitly.
+`--multilingual` requires Pillow RAQM and renders horizontal logical Unicode lines using
+one covering font by default, with opt-in cluster-aware font fallback (`--cluster-font-fallback`)
+segmenting grapheme clusters, preserving combining marks and Khmer coeng sequences, and aligning
+multi-run segments to a shared baseline. Labels retain normalized logical text without visual reordering.
+Arbitrary recursive font pools, explicit NFC/no-normalization policies, and auto/ltr/rtl direction are supported.
+JSONL manifests ingest rich metadata, emit `provenance.jsonl` sidecars, and record font hashes in `metadata.jsonl`.
 
-The source recipe `configs/multilingual-realistic.yml` includes clean samples,
-disables rare oversampling and foreground crops, and enables a measured line-ink
-height guard. Legacy defaults remain available. Decorations/effects, general
-multi-font fallback, vertical text and page geometry are staged in new mode.
-Rendering checks are not a universal language-quality claim; see the
-[multilingual capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md).
+The source recipe `configs/multilingual-realistic.yml` includes clean samples, disables rare oversampling
+and foreground crops, and enables a measured line-ink height guard, with opt-in binary glyph-mask guards
+(`--min-glyph-height-for-augmentation`) and script/font intensity scaling. Page layout composition
+(`ocr-foundry layout`) adds opt-in whitespace word annotations, native RAQM vertical writing (words and
+vertical modes requiring shared libraqm with linked FreeType), and paginated table hierarchy. Rendering
+checks are not a universal language-quality claim; see the
+[capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md) and
+[page layout contract](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/PAGE_LAYOUT.md).
 
 ```bash
 ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
@@ -92,7 +96,7 @@ All generation parameters can be specified via CLI flags, a YAML config file, or
 See [CONFIG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/CONFIG.md) for details.
 Example: [generate.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/generate.yml)
 
-Config loading order (highest priority wins):
+Config loading order (lowest to highest priority):
 1. argparse built-in defaults
 2. YAML config file values
 3. Explicit CLI flags

@@ -149,6 +149,7 @@ class PageWarp:
         mesh: mesh_mod.Mesh | None,
         premesh_size: tuple[int, int],
         crop: tuple[int, int, int, int] | None,
+        flip: str = "none",
         operations: list[dict[str, Any]],
         extra: dict[str, Any],
     ) -> None:
@@ -158,6 +159,7 @@ class PageWarp:
         self.mesh = mesh
         self.premesh_size = premesh_size
         self.crop = crop
+        self.flip = flip
         self.operations = operations
         self.extra = extra
         self.warped = h is not None
@@ -184,10 +186,15 @@ class PageWarp:
         else:
             mapped = self.mesh.polyline(pre, closed)
         mapped = mapped + np.asarray(self.crop_translation, np.float64)
+        if self.flip != "none":
+            w, h = (self.crop[2], self.crop[3]) if self.crop is not None else self.premesh_size
+            if self.flip in {"horizontal", "both"}:
+                mapped[:, 0] = float(w) - mapped[:, 0]
+            if self.flip in {"vertical", "both"}:
+                mapped[:, 1] = float(h) - mapped[:, 1]
         if not np.isfinite(mapped).all():
             raise InputValidationError("page transform produced non-finite annotation coordinates")
         return _snap(mapped)
-
     def points(self, points: list[list[float]], *, closed: bool | None = None) -> list[list[float]]:
         result = self._forward(np.asarray(points, np.float64), closed=closed)
         width, height = self.output_size
@@ -198,7 +205,8 @@ class PageWarp:
             )
         return result.tolist()
 
-    def annotations(self, lines: list[dict[str, Any]], spans: list[dict[str, Any]]) -> None:
+    def annotations(self, lines: list[dict[str, Any]], spans: list[dict[str, Any]],
+                    tables: list[dict[str, Any]] | None = None) -> None:
         for line, span in zip(lines, spans, strict=True):
             box = line["box"]
             polygon = self.points(_corners(box["x"], box["y"], box["w"], box["h"]), closed=True)
@@ -218,6 +226,8 @@ class PageWarp:
                 line["baseline"]["points"] = self.points(line["baseline"]["points"], closed=False)
             span["box"] = line["box"].copy()
             span["canvas_polygon"] = [point.copy() for point in polygon]
+        from .layout_transform import _transform_regions
+        _transform_regions(lines, tables, lambda polygon: self.points(polygon, closed=True))
 
     # ----- pixels ---------------------------------------------------------------------------
     def _in_support(self, q: np.ndarray) -> np.ndarray:
@@ -266,15 +276,23 @@ class PageWarp:
         if not self.warped:
             return self.affine.raster(canvas)
         full = self._warp(canvas)
-        if self.crop is None:
-            return full
-        x, y, w, h = self.crop
-        if any(
-            np.any(part != 255)
-            for part in (full[:y], full[y + h :], full[y : y + h, :x], full[y : y + h, x + w :])
-        ):
-            raise InputValidationError("page crop would remove nonwhite raster pixels")
-        return full[y : y + h, x : x + w].copy()
+        if self.crop is not None:
+            x, y, w, h = self.crop
+            if any(
+                np.any(part != 255)
+                for part in (full[:y], full[y + h :], full[y : y + h, :x], full[y : y + h, x + w :])
+            ):
+                raise InputValidationError("page crop would remove nonwhite raster pixels")
+            cropped = full[y : y + h, x : x + w].copy()
+        else:
+            cropped = full
+        if self.flip == "horizontal":
+            return cv2.flip(cropped, 1)
+        if self.flip == "vertical":
+            return cv2.flip(cropped, 0)
+        if self.flip == "both":
+            return cv2.flip(cropped, -1)
+        return cropped
 
     # ----- provenance -----------------------------------------------------------------------
     def provenance(self) -> dict[str, Any]:
@@ -338,6 +356,7 @@ def plan_page_warp(
     crop: tuple[int, int, int, int] | None,
     perspective: Sequence[float] | None,
     elastic_amplitude: float,
+    flip: str = "none",
     *,
     seed: int,
     page_id: str,
@@ -345,8 +364,10 @@ def plan_page_warp(
     """Plan a v4 geometry; every option may be a no-op (photometric-only identity)."""
     offsets = validate_perspective(perspective)
     amplitude = validate_elastic_amplitude(elastic_amplitude)
+    if flip not in {"none", "horizontal", "vertical", "both"}:
+        raise InputValidationError(f"invalid flip mode {flip!r}; must be 'none', 'horizontal', 'vertical', or 'both'")
     if offsets is None and amplitude == 0.0:
-        affine = plan_page_transform(width, height, scale, rotation, crop)
+        affine = plan_page_transform(width, height, scale, rotation, crop, flip=flip)
         return PageWarp(
             affine=affine,
             h=None,
@@ -354,11 +375,12 @@ def plan_page_warp(
             mesh=None,
             premesh_size=affine.output_size,
             crop=crop,
+            flip=flip,
             operations=list(affine.operations),
             extra={},
         )
 
-    affine = plan_page_transform(width, height, scale, rotation, None)
+    affine = plan_page_transform(width, height, scale, rotation, None, flip="none")
     ew, eh = affine.expanded_size
     operations = list(affine.operations)
     corners = np.asarray(_corners(0, 0, ew, eh), np.float64)
@@ -436,6 +458,8 @@ def plan_page_warp(
         if x < 0 or y < 0 or w <= 0 or hh <= 0 or x + w > width2 or y + hh > height2:
             raise InputValidationError("page crop must be positive and inside the warped page")
         operations.append({"operation": "crop", "rectangle": list(crop)})
+    if flip != "none":
+        operations.append({"operation": "flip", "mode": flip})
     return PageWarp(
         affine=affine,
         h=h,
@@ -443,6 +467,7 @@ def plan_page_warp(
         mesh=mesh,
         premesh_size=(width2, height2),
         crop=crop,
+        flip=flip,
         operations=operations,
         extra=extra,
     )

@@ -196,7 +196,11 @@ class TestWorkerMainGuard:
     def test_generation_refuses_unguarded_script_and_runs_guarded_one(self, tmp_path):
         from PIL import features
 
-        font = Path("/usr/share/fonts/noto/NotoSans-Regular.ttf")
+        font_cands = [
+            Path("/usr/share/fonts/noto/NotoSans-Regular.ttf"),
+            Path("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
+        ]
+        font = next((p for p in font_cands if p.is_file()), font_cands[0])
         if not font.is_file() or not features.check_feature("raqm"):
             pytest.skip("Noto Sans or RAQM unavailable")
         fonts = tmp_path / "fonts" / "custom"

@@ -1,8 +1,9 @@
 # OCR Foundry working recipe: horizontal whole-line multilingual text.
 # Supply licensed fonts and a deployment-representative UTF-8 corpus.
 # Run: khocr-gen generate -c configs/multilingual-realistic.yml --corpus ... --fonts ...
-# No downloads, translation, page layout, or automatic multi-font fallback.
+# No downloads, translation, or page layout; multi-font fallback is opt-in via cluster-font-fallback.
 multilingual: true
+cluster-font-fallback: false     # opt-in cluster-aware font fallback; default single font covering line
 language: und                  # set the corpus language tag; no language detection
 # font-pool: arabic             # optional top-level fonts subdirectory
 norm-policy: nfc                # preserves accents, width, URLs, shaping/bidi controls
@@ -26,13 +27,16 @@ min-length: 1
 max-length: 4096                # filter longer lines; never truncate or split a line
 lines: 0
 oversample-rare-chars: false     # retain natural frequency in every split
-split-ratios: [80, 10, 10]       # text-disjoint; curate document/source splits separately
+split-ratios: [80, 10, 10]       # source_group document-disjoint when JSONL, otherwise exact text-disjoint
 seed: 42
 record-metadata: true
 output-format: png
 storage: raw
 clean-prob: 0.25                # absolute clean probability, before weighted method choice
 min-text-height-for-augmentation: 24  # line-ink pixels after resize, not canvas/font height
+min-glyph-height-for-augmentation: 0  # glyph-mask ink height guard; 0 disables
+script-intensity-scale: {}      # optional per-script degradation multipliers (e.g. Khmr: 0.8)
+font-intensity-scale: {}        # optional per-font degradation multipliers (e.g. Moul.ttf: 0.8)
 # Mild appearance changes; weights are relative for the remaining 75% of samples.
 sauvola-prob: 0.0
 geo-warp-prob: 0.0

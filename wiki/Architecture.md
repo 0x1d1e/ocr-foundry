@@ -124,10 +124,9 @@ switch to multiprocessing.
 
 `ImageRenderer` is the most intricate module. Things worth knowing before changing it:
 
-- **Font face caching**: `_font_face_cache` (Rust `FontFace` per font path) and
-  `FontManager._dynamic_font_cache` (bounded LRU, 1024 entries) exist to avoid pinning every
-  FreeType face a long run touches. See the memory-fix history in
-  [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md).
+- **Font face caching**: `FontManager._dynamic_font_cache` is a bounded LRU with
+  1024 entries. File hashes and embedded license records are cached per process in
+  `provenance.py`; multilingual cmap coverage is cached in `text_support.py`.
 - **`_RGB_PREFERRED_METHODS`**: the renderer may hand RGB arrays to augmentation methods; that set
   is why `gradient_illumination` is excluded from Rust acceleration.
 - **Effects are single-select**: `TEXT_EFFECT_NAMES` is ordered, and sampling walks it taking the
@@ -140,14 +139,12 @@ switch to multiprocessing.
 `_rust_accel.py` is the only place Python touches native code. It exposes:
 
 - `HAS_RUST_ACCEL`: the import-time capability flag,
-- `FontFace`: cmap glyph lookup,
 - `split_text_spans`: mixed-script span splitting,
-- `estimate_bg`, `image_is_blank`, `write_image`: utilities,
-- `RustFontManager`: built but unused by the pipeline,
+- `estimate_bg`: utilities,
 - the accelerated `apply_*` augmentation kernels.
 
-Everything is optional: `augmentation.AUG_METHODS` swaps in native implementations when the flag is
-set, and `rendering.py` falls back to the pure-Python span splitter and tofu-diff glyph check.
+Everything is optional: `augmentation.AUG_METHODS` selects native implementations
+when available, and `rendering.py` keeps its Python span splitter. Python owns font coverage.
 Details in **[Rust Acceleration](Rust-Acceleration)**.
 
 ## Testing

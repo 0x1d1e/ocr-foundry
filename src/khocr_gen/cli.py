@@ -94,7 +94,7 @@ _LEAF_HELP: dict[str, str] = {
 }
 
 # Commands that support -c / --config YAML loading
-_CONFIG_COMMANDS: frozenset[str] = frozenset({"generate", "combine"})
+_CONFIG_COMMANDS: frozenset[str] = frozenset({"generate", "combine", "layout"})
 
 
 def _first_positional(tokens: list[str]) -> tuple[str | None, bool]:
@@ -159,6 +159,9 @@ def _apply_config_defaults(
         return
 
     explicit_config = _pre_config(argv)
+    # Layout historically has no automatic recipe; explicit YAML is opt-in.
+    if command == "layout" and explicit_config is None:
+        return
     config_path = resolve_config_path(explicit_config, command)
     if config_path is None:
         return

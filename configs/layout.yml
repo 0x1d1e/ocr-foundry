@@ -1,0 +1,22 @@
+# Explicit config: khocr-gen layout --config configs/layout.yml
+corpus: corpus/corpus.txt
+fonts: fonts/
+output: layout
+page_width: 1000
+page_height: 1400
+margin: 40
+line_height: 48
+seed: 42
+multilingual: true
+include_words: true
+include_polygon: true
+include_baseline: true
+hierarchy: true
+# horizontal-tb, vertical-rl, or vertical-lr; vertical modes need covering fonts.
+writing_mode: horizontal-tb
+enable_tables: false
+table_rows: 3
+table_columns: 3
+table_border_width: 1
+table_padding: 6
+cluster_font_fallback: false

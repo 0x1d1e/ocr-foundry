@@ -1,14 +1,14 @@
 """Rust acceleration backend for khocr-gen.
 
 This module wraps the native `_rust_accel` extension (built via maturin/PyO3).
-If the native extension is not available, pure-Python fallbacks from the augmentation, fonts, and rendering modules are used instead.
+If the native extension is unavailable, Python augmentation and text splitting fallbacks are used.
 
 Usage::
 
     from khocr_gen._rust_accel import (
         apply_sauvola, apply_blur,
-        RustFontManager, FontFace, split_text_spans,
-        estimate_bg, image_is_blank, write_image,
+        split_text_spans,
+        estimate_bg,
         HAS_RUST_ACCEL,
     )
 """
@@ -170,65 +170,7 @@ _export_aug_functions()
 del _export_aug_functions
 
 
-# Font management
-
-if HAS_RUST_ACCEL:
-    assert _native is not None
-    RustFontManager = _native.RustFontManager  # type: ignore[misc]
-else:
-    # Fallback: thin wrapper that delegates to the pure-Python FontManager
-    class RustFontManager:  # type: ignore[no-redef]
-        """Thin wrapper around the pure-Python `FontManager` for drop-in use."""
-
-        def __init__(self) -> None:
-            from khocr_gen.fonts import FontManager
-
-            self._py = FontManager()
-
-        def load(self, fonts_dir: str) -> None:
-            # The Python FontManager loads in __init__, so this is a no-op
-            pass
-
-        def glyph_supported(self, font_path: str, ch: str) -> bool:
-            font = self._py.get_font_by_path_and_size(font_path, 28)
-            if font is None:
-                return True
-            try:
-                mask = font.getmask(ch)
-                return mask is not None and mask.getbbox() is not None
-            except Exception:
-                return True
-
-        def text_supported(self, font_path: str, text: str) -> bool:
-            for c in text:
-                if c.isspace() or ord(c) < 32:
-                    continue
-                if not self.glyph_supported(font_path, c):
-                    return False
-            return True
-
-        def text_has_khmer(self, text: str) -> bool:
-            return self._py._text_has_khmer(text)
-
-        def __len__(self) -> int:
-            return len(self._py.all_fonts)
-
-        def __repr__(self) -> str:
-            return (
-                f"RustFontManager(khmer={len(self._py.khmer_fonts)}, "
-                f"english={len(self._py.english_fonts)}, "
-                f"total={len(self._py.all_fonts)})"
-            )
-
-
 # Text span splitting
-
-if HAS_RUST_ACCEL:
-    assert _native is not None
-    FontFace = _native.FontFace  # type: ignore[assignment]
-else:
-    FontFace = None  # type: ignore[assignment]
-
 
 if HAS_RUST_ACCEL:
     assert _native is not None
@@ -247,8 +189,6 @@ else:
 if HAS_RUST_ACCEL:
     assert _native is not None
     estimate_bg = _native.estimate_bg_rust  # type: ignore[assignment]
-    image_is_blank = _native.image_is_blank_rust  # type: ignore[assignment]
-    write_image = _native.write_image_rust  # type: ignore[assignment]
 else:
 
     def estimate_bg(img: np.ndarray) -> int:  # type: ignore[no-redef]
@@ -256,25 +196,6 @@ else:
         from khocr_gen.augmentation import _estimate_bg
 
         return int(_estimate_bg(img))
-
-    def image_is_blank(  # type: ignore[no-redef]
-        img: np.ndarray, threshold: int = 150, min_ratio: float = 0.002
-    ) -> bool:
-        """Check if image has too few dark pixels (pure-Python fallback)."""
-        if img is None or img.size == 0:
-            return True
-        dark_pixels = int(np.sum(img < threshold))
-        return (dark_pixels / img.size) < min_ratio
-
-    def write_image(  # type: ignore[no-redef]
-        img: np.ndarray, path: str, fmt: str = "jpg", quality: int = 90
-    ) -> bool:
-        """Write a numpy image to disk (pure-Python fallback)."""
-        from pathlib import Path
-
-        from khocr_gen.augmentation import write_output_image as _write
-
-        return _write(Path(path), img, fmt=fmt, jpeg_quality=quality)
 
 
 # Module-level init

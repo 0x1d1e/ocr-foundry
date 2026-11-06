@@ -3,15 +3,35 @@
 `khocr-gen` supports YAML configuration files for reproducible generation recipes. A config file
 provides defaults that CLI flags can override.
 
+`layout --config configs/layout.yml` also accepts flat layout options, including
+`include_words`, `writing_mode`, `enable_tables`, `table_rows`, `table_columns`,
+`table_border_width` and `table_padding`. CLI flags override YAML. Layout loads
+only explicit recipes, preserving historical defaults when `--config` is absent.
+Word and vertical modes require shared libraqm with linked FreeType and
+RAQM-enabled Pillow; see [Page Layout](Page-Layout) for geometry and offset contracts.
+
 ## Multilingual recipe
 
 Use the separate [multilingual-realistic.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
-for RAQM horizontal whole-line generation. Flat keys `multilingual`, `language`,
-`font-pool`, `direction`, `shaping-language`, `norm-policy`, `clean-prob` and
-`min-text-height-for-augmentation` follow the same CLI-over-YAML precedence.
-The clean probability and nonnegative integer minimum line-ink height both
-default to 0; zero disables each opt-in feature. The new recipe disables rare
-oversampling and foreground crops and includes clean images. See the
+for RAQM horizontal whole-line generation. Flat keys `multilingual`, `cluster-font-fallback`,
+`language`, `font-pool`, `direction`, `shaping-language`, `norm-policy`, `clean-prob`,
+`min-text-height-for-augmentation`, `min-glyph-height-for-augmentation`, and
+`script-intensity-scale` (or mapping `script-intensity-scales`) follow the standard
+CLI-over-YAML precedence (CLI flags override YAML; YAML overrides defaults).
+
+`cluster-font-fallback: true` enables grapheme cluster segmentation (`split_grapheme_clusters`)
+preserving combining marks and Khmer coeng sequences, with multi-run RAQM baseline alignment.
+Logical labels equal normalized text without visual reordering; raw input text stays in provenance and metadata sidecars.
+
+`min-glyph-height-for-augmentation: INT` checks the line's glyph-ink extent using a binary glyph
+mask generated during rendering, preventing text decorations (underlines, halos, highlight boxes)
+from inflating measured ink and bypassing the size guard. It does not measure individual glyphs.
+
+`script-intensity-scale: "Khmr=0.7,Latn=0.9"` scales augmentation intensity deterministically
+for lines matching detected ISO 15924 scripts.
+
+The clean probability and minimum height thresholds default to 0 (disabled). The realistic
+recipe disables rare oversampling and foreground crops and includes clean images. See the
 [multilingual guide](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
 and **[Augmentation](Augmentation)** for exact semantics and limits.
 
@@ -132,8 +152,8 @@ lmdb-map-size-gb: 256
 workers: 0             # 0 = auto
 worker-timeout: 300
 
-# DPI
-dpi-mode: native
+# Per-font factors combine with script factors; use exact paths or unique filenames.
+font-intensity-scale: {}  # e.g. {Moul.ttf: 0.8}; finite, non-negative factors
 
 # Rendering style
 bg-color-mode: random  # default | paper_tones | colored | dark_mode | gradient | random

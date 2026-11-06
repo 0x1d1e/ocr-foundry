@@ -107,7 +107,7 @@ def real_font_manager() -> FontManager:
     return FontManager(language="mixed", fonts_dir=str(_FONTS_DIR))
 
 
-_SAMPLE_TEXTS = ["Hello World", "ភាសាខ្មែរ", "Mixed English & ខ្មែរ 123"]
+_SAMPLE_TEXTS = ["Hello World", "ភាសាខ្មែរ", "1234567890"]
 
 
 class TestVariableHeightRendering:

@@ -18,9 +18,15 @@ import cv2
 from tqdm import tqdm
 
 from .augmentation import write_output_image
-from .corpus import CorpusItem, char_frequencies, load_corpus, rare_chars_from_frequencies
+from .corpus import (
+    CorpusItem,
+    char_frequencies,
+    load_corpus_with_stats,
+    rare_chars_from_frequencies,
+)
 from .errors import InputValidationError
 from .fonts import FontManager
+from .normalizer import NormalizerConfig, normalize
 from .parallel import (
     _init_render_worker,
     _render_sample_batch,
@@ -29,8 +35,9 @@ from .parallel import (
     resolve_mp_context,
     resolve_worker_count,
 )
+from .provenance import build_sample_records, record_run_manifest
 from .rendering import ImageRenderer
-from .text_support import line_separator_error
+from .text_support import detect_script, line_separator_error
 
 if TYPE_CHECKING:
     from .config import GenerationConfig
@@ -54,6 +61,9 @@ class DatasetGenerator:
             font_pool=cfg.font_pool,
         )
         self.renderer = ImageRenderer(self.font_manager, cfg)
+        self._run_ingestion_stats: dict[str, Any] = {}
+        self._run_used_fonts: dict[str, set[str]] = {}
+        self._used_font_paths: set[str] = set()
 
     # Helpers
 
@@ -91,7 +101,10 @@ class DatasetGenerator:
 
     @staticmethod
     def _read_non_empty_lines(
-        text_file: str | Path, image_dir: str | None = None
+        text_file: str | Path,
+        image_dir: str | None = None,
+        normalizer: NormalizerConfig | None = None,
+        stats: dict[str, int] | None = None,
     ) -> list[str | CorpusItem | tuple[str, str]]:
         """Read lines from *text_file*, optionally parsing (filename, text) pairs.
 
@@ -102,13 +115,18 @@ class DatasetGenerator:
 
         text_file = Path(text_file)
         lines: list[str | CorpusItem | tuple[str, str]] = []
+        if stats is None:
+            stats = {}
+        stats.update(total=0, passing=0, blank=0, empty=0, malformed=0)
 
         if _is_jsonl(text_file) and not image_dir:
             with open(text_file, encoding="utf-8-sig") as f:
                 for line_number, raw in enumerate(f, start=1):
                     record = _parse_jsonl_record(raw, line_number, strict=True)
                     if record is None:
+                        stats["blank"] += 1
                         continue
+                    stats["total"] += 1
                     text = record["text"]
                     # Mirror load_corpus/_classify_raw_line: reject line
                     # separators before strip() hides leading/trailing ones,
@@ -120,30 +138,55 @@ class DatasetGenerator:
                         )
                     text = text.strip()
                     if not text:
+                        stats["empty"] += 1
                         continue
-                    text = DatasetGenerator._sanitize_label_text(text)
-                    if not text:
+                    raw_val = record.get("raw_text", text)
+                    if "normalization_policy" in record and record.get("normalization_policy") is not None:
+                        norm_text = text
+                    elif normalizer is not None:
+                        norm_text = normalize(text, normalizer)
+                    else:
+                        norm_text = text
+                    norm_text = DatasetGenerator._sanitize_label_text(norm_text)
+                    if not norm_text:
+                        stats["empty"] += 1
                         continue
                     item = CorpusItem(
-                        text,
+                        norm_text,
                         source_id=record.get("source_id"),
                         source_group=record.get("source_group"),
                         language=record.get("language"),
+                        script=record.get("script"),
+                        domain=record.get("domain"),
+                        source_uri=record.get("source_uri"),
+                        license=record.get("license"),
+                        retrieved_at=record.get("retrieved_at"),
+                        source_sha256=record.get("source_sha256"),
+                        normalization_policy=record.get("normalization_policy"),
+                        consent_or_restrictions=record.get("consent_or_restrictions"),
+                        raw_text=raw_val,
                     )
                     lines.append(item)
+                    stats["passing"] += 1
             return lines
 
         with open(text_file, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line:
+                    stats["blank"] += 1
                     continue
+                stats["total"] += 1
                 if image_dir:
                     parts = line.split("\t", 1)
                     if len(parts) == 2:
                         lines.append((parts[0], DatasetGenerator._sanitize_label_text(parts[1])))
+                        stats["passing"] += 1
+                    else:
+                        stats["malformed"] += 1
                 else:
                     lines.append(DatasetGenerator._sanitize_label_text(line))
+                    stats["passing"] += 1
         return lines
 
     @staticmethod
@@ -249,12 +292,23 @@ class DatasetGenerator:
             for line in lines:
                 if isinstance(line, CorpusItem):
                     record: dict[str, Any] = {"text": str(line)}
-                    if line.source_id is not None:
-                        record["source_id"] = line.source_id
-                    if line.source_group is not None:
-                        record["source_group"] = line.source_group
-                    if line.language is not None:
-                        record["language"] = line.language
+                    for attr in (
+                        "source_id",
+                        "source_group",
+                        "language",
+                        "script",
+                        "domain",
+                        "source_uri",
+                        "license",
+                        "retrieved_at",
+                        "source_sha256",
+                        "normalization_policy",
+                        "consent_or_restrictions",
+                        "raw_text",
+                    ):
+                        val = getattr(line, attr, None)
+                        if val is not None:
+                            record[attr] = val
                     f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 elif isinstance(line, tuple):
                     f.write(f"{line[0]}\t{line[1]}\n")
@@ -383,7 +437,9 @@ class DatasetGenerator:
                             if img_array.ndim == 3 and img_array.shape[2] == 3:
                                 img_array = cv2.cvtColor(img_array, cv2.COLOR_BGR2RGB)
 
-                            aug_results = self.renderer.augment_image(img_array, enabled_methods)
+                            aug_results = self.renderer.augment_image(
+                                img_array, enabled_methods, script=detect_script(text)
+                            )
                             if not aug_results:
                                 continue
                             _, img = aug_results[0]
@@ -415,37 +471,21 @@ class DatasetGenerator:
 
                         labels_file.write(f"{img_filename}\t{text}\n")
                         heights.append(int(img.shape[0]))
+                        self._used_font_paths.update(
+                            path for path in meta.get("fonts", [meta.get("font")]) if path
+                        )
                         if meta_file is not None:
-                            record = {
-                                "image": img_filename,
-                                "text": text,
-                                "width": int(img.shape[1]),
-                                "height": int(img.shape[0]),
-                                "font": meta.get("font"),
-                                "font_size": meta.get("font_size"),
-                                "decorations": meta.get("decorations"),
-                                "language": self._cfg.language,
-                                "augmentation": meta.get("augmentation"),
-                                "augmentation_intensity": meta.get("augmentation_intensity"),
-                                "augmentation_reason": meta.get("augmentation_reason"),
-                                "text_height": meta.get("text_height"),
-                            }
-                            # Provenance from JSONL manifest (additive sidecar,
-                            # metadata.jsonl record above is unchanged)
-                            if isinstance(text, CorpusItem):
-                                if text.source_id is not None:
-                                    record["source_id"] = text.source_id
-                                if text.source_group is not None:
-                                    record["source_group"] = text.source_group
-                                prov_rows.append(
-                                    {
-                                        "image": img_filename,
-                                        "source_id": text.source_id,
-                                        "source_group": text.source_group,
-                                        "language": text.language,
-                                        "split": split_name,
-                                    }
-                                )
+                            record, prov_row = build_sample_records(
+                                img_filename=img_filename,
+                                text=text,
+                                width=img.shape[1],
+                                height=img.shape[0],
+                                split_name=split_name,
+                                meta=meta,
+                                default_language=self._cfg.language,
+                            )
+                            if prov_row is not None:
+                                prov_rows.append(prov_row)
                             meta_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                         success_count += 1
 
@@ -579,6 +619,9 @@ class DatasetGenerator:
                             labels_file.writelines(labels)
                         if meta_file is not None and meta_lines:
                             meta_file.writelines(meta_lines)
+                        for meta_line in meta_lines:
+                            worker_meta = json.loads(meta_line)
+                            self._used_font_paths.update(worker_meta.get("fonts", []))
                         if prov_file is not None and prov_lines:
                             prov_file.writelines(prov_lines)
                         success_count += batch_success
@@ -630,22 +673,42 @@ class DatasetGenerator:
         (e.g. val/test).
         """
         output_dir = Path(output_dir)
+        overrides = {
+            "text_file": str(text_file), "font_mode": font_mode, "copies": copies,
+            "retry_limit": retry_limit, "workers": workers, "append": append,
+            "image_dir": image_dir, "rare_chars": sorted(rare_chars or ()),
+            "rare_char_multiplier": rare_char_multiplier,
+        }
 
         if self._cfg.multilingual and not image_dir:
             self._reject_multilingual_line_separators(text_file)
 
-        lines = self._read_non_empty_lines(text_file, image_dir=image_dir)
+        ingestion_stats: dict[str, int] = {}
+        lines = self._read_non_empty_lines(
+            text_file, image_dir=image_dir, normalizer=self._cfg.normalizer, stats=ingestion_stats
+        )
+        self._run_ingestion_stats[split_name] = {
+            "path": str(text_file),
+            "counts": ingestion_stats,
+            "length_filters_applied": False,
+        }
+        self._used_font_paths = set()
         print(f"  Loaded {len(lines)} lines from {text_file}")
 
         if self._cfg.multilingual and not image_dir:
             rejected: list[str] = []
             for line in cast("list[str]", lines):
-                if not self.renderer.eligible_font_paths(line):
+                if not self.renderer.is_line_eligible(line):
                     rejected.append(f"{line[:60]!r}: {self.renderer.last_rejection}")
             if rejected:
+                req_desc = (
+                    "provide fonts covering all grapheme clusters or select another --font-pool"
+                    if self._cfg.cluster_font_fallback
+                    else "provide a font covering each whole line or select another --font-pool"
+                )
                 raise ValueError(
                     f"Multilingual font preflight rejected {len(rejected)} / {len(lines)} lines; "
-                    "provide a font covering each whole line or select another --font-pool. "
+                    f"{req_desc}. "
                     + "; ".join(rejected[:5])
                 )
 
@@ -665,11 +728,16 @@ class DatasetGenerator:
             print(f"  Iterating {len(fonts_list)} fonts per line...")
             # image_dir is falsy here, so _read_non_empty_lines only produced plain str lines.
             for line in cast("list[str]", lines):
-                eligible = (
-                    set(self.renderer.eligible_font_paths(line)) if self._cfg.multilingual else None
-                )
-                for font_tuple in fonts_list:
-                    if eligible is None or font_tuple[0] in eligible:
+                if self._cfg.multilingual:
+                    eligible = set(self.renderer.eligible_font_paths(line))
+                    if eligible:
+                        for font_tuple in fonts_list:
+                            if font_tuple[0] in eligible:
+                                samples.append((line, (font_tuple[0], font_tuple[1])))
+                    elif self._cfg.cluster_font_fallback and self.renderer.is_line_eligible(line):
+                        samples.append((line, None))
+                else:
+                    for font_tuple in fonts_list:
                         samples.append((line, (font_tuple[0], font_tuple[1])))
         else:
             print(f"  Using RANDOM fonts mode (retry limit: {retry_limit} attempts per sample)")
@@ -685,6 +753,7 @@ class DatasetGenerator:
 
         if not samples:
             print("  Generating 0 images...")
+            self._record_split_run(output_dir, split_name, overrides, attempted=0, generated=0)
             return 0
 
         random.shuffle(samples)
@@ -704,6 +773,9 @@ class DatasetGenerator:
             image_dir=image_dir,
         )
 
+        self._record_split_run(
+            output_dir, split_name, overrides, attempted=len(samples), generated=success_count,
+        )
         print(f"  Generated {success_count} / {len(samples)} images")
         if self._cfg.multilingual:
             print(f"  Failed/skipped: {len(samples) - success_count}")
@@ -714,6 +786,22 @@ class DatasetGenerator:
         self._print_height_summary(heights)
         print()
         return success_count
+
+    def _record_split_run(
+        self, output_dir: Path, split_name: str, overrides: dict[str, Any],
+        *, attempted: int, generated: int,
+    ) -> None:
+        self._run_used_fonts[split_name] = set(self._used_font_paths)
+        record_run_manifest(
+            output_dir,
+            config=self._cfg,
+            split_name=split_name,
+            invocation_overrides=overrides,
+            available_fonts=self.font_manager.get_available_fonts(),
+            used_font_paths=sorted(self._used_font_paths),
+            ingestion={split_name: self._run_ingestion_stats[split_name]},
+            outcomes={"attempted": attempted, "generated": generated, "failed_or_skipped": attempted - generated},
+        )
 
     def _print_height_summary(self, heights: list[int]) -> None:
         """Print observed line-height distribution for QA (variable-height modes)."""
@@ -818,6 +906,8 @@ class DatasetGenerator:
             (output_dir / "test" / "images").mkdir(parents=True, exist_ok=True)
 
         counts: dict[str, int] = {}
+        self._run_ingestion_stats = {}
+        self._run_used_fonts = {}
 
         rare_chars: set[str] | None = None
         if oversample_rare_chars:
@@ -888,13 +978,21 @@ class DatasetGenerator:
             # Filter the corpus straight into a single in-memory list (one
             # materialization) instead of round-tripping through a temp file
             # and re-reading it back into a second list.
-            filtered_lines = load_corpus(
+            filtered_lines, corpus_stats = load_corpus_with_stats(
                 corpus_path,
                 min_length=min_length,
                 max_length=max_length,
                 max_lines=max_lines,
                 normalizer=self._cfg.normalizer,
+                strict_jsonl=True,
             )
+            self._run_ingestion_stats["corpus"] = {
+                "path": str(corpus_path),
+                "counts": corpus_stats,
+                "length_filters_applied": True,
+                "min_length": min_length, "max_length": max_length, "max_lines": max_lines,
+                "count_scope": "records inspected until the passing-record cap; unread remainder is not counted",
+            }
             all_lines = list(tqdm(filtered_lines, desc="  Filtering corpus", unit="line"))
             train_lines, val_lines, test_lines = self._split_lines_without_text_overlap(
                 all_lines, val_ratio=val_ratio, test_ratio=test_ratio, seed=split_seed
@@ -998,6 +1096,27 @@ class DatasetGenerator:
                     with contextlib.suppress(FileNotFoundError):
                         tmp_path.unlink()
 
+        record_run_manifest(
+            output_dir,
+            config=self._cfg,
+            invocation_overrides={
+                "corpus_path": str(corpus_path),
+                "val_file": str(val_file) if val_file else None,
+                "test_file": str(test_file) if test_file else None,
+                "copies": copies, "font_mode": font_mode, "retry_limit": retry_limit,
+                "existing_mode": existing_mode, "workers": workers, "split_seed": split_seed,
+                "val_ratio": val_ratio, "test_ratio": test_ratio, "image_dir": image_dir,
+                "min_length": min_length, "max_length": max_length, "max_lines": max_lines,
+                "oversample_rare_chars": oversample_rare_chars,
+                "rare_char_percentile": rare_char_percentile,
+                "rare_char_multiplier": rare_char_multiplier,
+                "split_grouping": "explicit_files" if val_file else "source_group_or_exact_text",
+            },
+            available_fonts=self.font_manager.get_available_fonts(),
+            used_font_paths=sorted(set().union(*self._run_used_fonts.values())),
+            ingestion=self._run_ingestion_stats,
+            outcomes={"generated_by_split": counts},
+        )
         print("\n" + "=" * 70)
         print("  Dataset Generation Complete!")
         print("=" * 70)

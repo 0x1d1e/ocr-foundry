@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 
 def add_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("-c", "--config", default=None, metavar="FILE", help="Layout YAML configuration")
     g_corpus = parser.add_argument_group("Corpus")
     g_corpus.add_argument(
         "--corpus",
@@ -72,6 +73,28 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         default=0.0,
         metavar="DEGREES",
         help="Finite signed page rotation; positive is visually counterclockwise (default: 0)",
+    )
+    g_page.add_argument(
+        "--page-flip",
+        choices=["none", "horizontal", "vertical", "both"],
+        default="none",
+        help="Page flip mode applied after rotation and crop (default: none)",
+    )
+    g_page.add_argument(
+        "--page-scale-range",
+        type=float,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        default=None,
+        help="Sample page scale uniformly in [MIN, MAX] per page",
+    )
+    g_page.add_argument(
+        "--page-rotation-range",
+        type=float,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        default=None,
+        help="Sample page rotation uniformly in [MIN, MAX] degrees per page",
     )
     g_page.add_argument(
         "--page-crop",
@@ -144,6 +167,15 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         default="ltr",
         help="Physical column emission order: left-to-right or right-to-left; reading order always follows logical columns (default: ltr)",
     )
+    g_page.add_argument("--include-words", action="store_true",
+                        help="Annotate explicit Unicode-whitespace tokens from positioned RAQM glyphs")
+    g_page.add_argument("--writing-mode", choices=["horizontal-tb", "vertical-rl", "vertical-lr"],
+                        default="horizontal-tb", help="Native text shaping and line flow direction")
+    g_page.add_argument("--enable-tables", action="store_true", help="Fill a table with corpus lines")
+    g_page.add_argument("--table-rows", type=int, default=3, help="Maximum rows per table page")
+    g_page.add_argument("--table-columns", "--table-cols", dest="table_columns", type=int, default=3)
+    g_page.add_argument("--table-border-width", type=int, default=1)
+    g_page.add_argument("--table-padding", type=int, default=6)
     g_page.add_argument(
         "--include-baseline",
         action="store_true",
@@ -222,6 +254,8 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         default=None,
         help="Optional BCP-47 shaping language in multilingual mode",
     )
+    g_render.add_argument("--cluster-font-fallback", action="store_true",
+                          help="Shape with font ranges when no single font covers the line")
 
     NormalizerConfig.add_args(parser)
 
@@ -238,6 +272,7 @@ def _build_generation_config(args: argparse.Namespace) -> GenerationConfig:
         font_pool=args.font_pool,
         direction=args.direction,
         shaping_language=args.shaping_language,
+        cluster_font_fallback=args.cluster_font_fallback,
         normalizer=NormalizerConfig.from_args(args),
         mixed_font_prob=0.0,
         clean_prob=0.0,
@@ -277,8 +312,18 @@ def run(args: argparse.Namespace) -> int:
             include_baseline=args.include_baseline,
             include_polygon=args.include_polygon,
             hierarchy=args.hierarchy,
+            include_words=args.include_words,
+            writing_mode=args.writing_mode,
+            enable_tables=args.enable_tables,
+            table_rows=args.table_rows,
+            table_columns=args.table_columns,
+            table_border_width=args.table_border_width,
+            table_padding=args.table_padding,
             page_scale=args.page_scale,
             page_rotation=args.page_rotation,
+            page_flip=args.page_flip,
+            page_scale_range=tuple(args.page_scale_range) if args.page_scale_range is not None else None,
+            page_rotation_range=tuple(args.page_rotation_range) if args.page_rotation_range is not None else None,
             page_crop=tuple(args.page_crop) if args.page_crop is not None else None,
             page_perspective=tuple(args.page_perspective)
             if args.page_perspective is not None

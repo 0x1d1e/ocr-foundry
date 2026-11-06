@@ -22,6 +22,20 @@ _MAX_DIMENSION = 32766
 _MAX_PIXELS = 64_000_000
 
 
+def _transform_regions(lines: list[dict[str, Any]], tables: list[dict[str, Any]] | None, mapper: Any) -> None:
+    regions = [word for line in lines for word in line.get("words", [])]
+    for table in tables or []:
+        regions.append(table)
+        regions.extend(table["cells"])
+    for region in regions:
+        polygon = mapper(region["polygon"])
+        bounds = np.asarray(polygon)
+        low, high = np.floor(bounds.min(axis=0)).astype(int), np.ceil(bounds.max(axis=0)).astype(int)
+        region["polygon"] = polygon
+        region["box"] = {"x": int(low[0]), "y": int(low[1]),
+                         "w": int(high[0]-low[0]), "h": int(high[1]-low[1])}
+
+
 def _snap(values: np.ndarray) -> np.ndarray:
     nearest = np.rint(values)
     return np.where(np.abs(values - nearest) <= _SNAP_TOLERANCE, nearest, values)
@@ -64,7 +78,7 @@ class PageTransform:
     output_size: tuple[int, int]
     crop: tuple[int, int, int, int] | None
     operations: list[dict[str, Any]]
-
+    flip: str = "none"
     def provenance(self) -> dict[str, Any]:
         return {
             "contract_version": 1,
@@ -88,7 +102,8 @@ class PageTransform:
             )
         return result.tolist()
 
-    def annotations(self, lines: list[dict[str, Any]], spans: list[dict[str, Any]]) -> None:
+    def annotations(self, lines: list[dict[str, Any]], spans: list[dict[str, Any]],
+                    tables: list[dict[str, Any]] | None = None) -> None:
         """Move existing logical lines and matching one-per-line hierarchy spans."""
         for line, span in zip(lines, spans, strict=True):
             box = line["box"]
@@ -109,6 +124,7 @@ class PageTransform:
                 line["baseline"]["points"] = self.points(line["baseline"]["points"])
             span["box"] = line["box"].copy()
             span["canvas_polygon"] = [point.copy() for point in polygon]
+        _transform_regions(lines, tables, self.points)
 
     def raster(self, canvas: np.ndarray) -> np.ndarray:
         """Resample scale/rotation once, then crop without resampling or ink loss."""
@@ -124,21 +140,30 @@ class PageTransform:
                 borderMode=cv2.BORDER_CONSTANT,
                 borderValue=255 if canvas.ndim == 2 else (255, 255, 255),
             )
-        if self.crop is None:
-            return expanded
-        x, y, w, h = self.crop
-        # Check every channel, including antialiased fringes outside canvas bounds.
-        if any(
-            np.any(part != 255)
-            for part in (
-                expanded[:y],
-                expanded[y + h :],
-                expanded[y : y + h, :x],
-                expanded[y : y + h, x + w :],
-            )
-        ):
-            raise InputValidationError("page crop would remove nonwhite raster pixels")
-        return expanded[y : y + h, x : x + w].copy()
+        if self.crop is not None:
+            x, y, w, h = self.crop
+            # Check every channel, including antialiased fringes outside canvas bounds.
+            if any(
+                np.any(part != 255)
+                for part in (
+                    expanded[:y],
+                    expanded[y + h :],
+                    expanded[y : y + h, :x],
+                    expanded[y : y + h, x + w :],
+                )
+            ):
+                raise InputValidationError("page crop would remove nonwhite raster pixels")
+            cropped = expanded[y : y + h, x : x + w].copy()
+        else:
+            cropped = expanded
+
+        if self.flip == "horizontal":
+            return cv2.flip(cropped, 1)
+        if self.flip == "vertical":
+            return cv2.flip(cropped, 0)
+        if self.flip == "both":
+            return cv2.flip(cropped, -1)
+        return cropped
 
 
 def plan_page_transform(
@@ -147,8 +172,9 @@ def plan_page_transform(
     scale: float,
     rotation: float,
     crop: tuple[int, int, int, int] | None,
+    flip: str = "none",
 ) -> PageTransform:
-    """Validate fixed parameters and plan resize -> expanded CCW rotation -> crop."""
+    """Validate fixed parameters and plan resize -> expanded CCW rotation -> crop -> flip."""
     if not math.isfinite(scale) or scale <= 0:
         raise InputValidationError("page scale must be a positive finite number")
     if not math.isfinite(rotation):
@@ -196,6 +222,17 @@ def plan_page_transform(
         matrix = _translation(-x, -y) @ matrix
         output_size = (w, h)
         operations.append({"operation": "crop", "rectangle": list(crop)})
+    if flip not in {"none", "horizontal", "vertical", "both"}:
+        raise InputValidationError(f"invalid flip mode {flip!r}; must be 'none', 'horizontal', 'vertical', or 'both'")
+    if flip != "none":
+        ow, oh = output_size
+        sx = -1.0 if flip in {"horizontal", "both"} else 1.0
+        sy = -1.0 if flip in {"vertical", "both"} else 1.0
+        tx = float(ow) if flip in {"horizontal", "both"} else 0.0
+        ty = float(oh) if flip in {"vertical", "both"} else 0.0
+        flip_mat = np.array([[sx, 0.0, tx], [0.0, sy, ty], [0.0, 0.0, 1.0]], dtype=np.float64)
+        matrix = flip_mat @ matrix
+        operations.append({"operation": "flip", "mode": flip})
     return PageTransform(
-        matrix, expanded_matrix, (width, height), (ew, eh), output_size, crop, operations
+        matrix, expanded_matrix, (width, height), (ew, eh), output_size, crop, operations, flip
     )

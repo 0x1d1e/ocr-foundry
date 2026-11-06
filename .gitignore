@@ -13,3 +13,6 @@
 
 __pycache__/
 uv.lock
+.coverage
+.coverage.*
+htmlcov/

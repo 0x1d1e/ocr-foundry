@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -343,3 +344,137 @@ class TestGenerateDatasetPerSplitProvenance:
             split_dir = output_dir / split
             assert (split_dir / "labels.txt").exists()
             assert not (split_dir / "provenance.jsonl").exists(), f"{split}: unexpected provenance.jsonl"
+
+
+@pytest.mark.skipif(not _HAS_REAL_FONTS, reason="real fonts not available")
+class TestMilestone2ProvenanceAndMetadata:
+    """Milestone 2 tests:
+    - All supplied manifest attributes propagate to metadata.jsonl and provenance.jsonl
+    - metadata.jsonl contains font_sha256 and runtime_version
+    - original_text is captured when input text normalizes differently under NFC
+    """
+
+    def test_jsonl_manifest_all_fields_propagate(self, tmp_path: Path) -> None:
+        full_record = {
+            "text": "Full metadata text sample",
+            "source_id": "doc-001/line-001",
+            "source_group": "doc-001",
+            "language": "en",
+            "script": "Latn",
+            "domain": "general",
+            "source_uri": "https://example.org/corpus/doc-001",
+            "license": "CC-BY-4.0",
+            "retrieved_at": "2026-11-06",
+            "source_sha256": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+            "normalization_policy": "nfc",
+            "consent_or_restrictions": "open access research",
+        }
+        text_file = tmp_path / "manifest.jsonl"
+        _write_jsonl(text_file, [full_record])
+        output_dir = tmp_path / "out"
+        (output_dir / "images").mkdir(parents=True)
+
+        generator = _make_generator(tmp_path)
+        count = generator.generate_split(
+            text_file=text_file,
+            output_dir=output_dir,
+            split_name="train",
+            copies=1,
+            workers=1,
+        )
+        assert count == 1
+
+        # Check provenance.jsonl
+        rows = _read_provenance(output_dir)
+        assert rows is not None and len(rows) == 1
+        p_row = rows[0]
+        assert p_row["image"] == "train_000000.jpg"
+        assert p_row["split"] == "train"
+        assert p_row["source_id"] == full_record["source_id"]
+        assert p_row["source_group"] == full_record["source_group"]
+        assert p_row["language"] == full_record["language"]
+        assert p_row["script"] == full_record["script"]
+        assert p_row["domain"] == full_record["domain"]
+        assert p_row["source_uri"] == full_record["source_uri"]
+        assert p_row["license"] == full_record["license"]
+        assert p_row["retrieved_at"] == full_record["retrieved_at"]
+        assert p_row["source_sha256"] == full_record["source_sha256"]
+        assert p_row["normalization_policy"] == full_record["normalization_policy"]
+        assert p_row["consent_or_restrictions"] == full_record["consent_or_restrictions"]
+
+        # Technical execution metadata belongs in metadata.jsonl, NOT in provenance.jsonl
+        assert "font_sha256" not in p_row
+        assert "runtime_version" not in p_row
+        assert "original_text" not in p_row
+
+        # Check metadata.jsonl
+        meta_lines = (output_dir / "metadata.jsonl").read_text(encoding="utf-8").splitlines()
+        assert len(meta_lines) == 1
+        m_rec = json.loads(meta_lines[0])
+        assert m_rec["image"] == "train_000000.jpg"
+        assert m_rec["text"] == full_record["text"]
+        assert m_rec["source_id"] == full_record["source_id"]
+        assert m_rec["source_group"] == full_record["source_group"]
+        assert m_rec["language"] == full_record["language"]
+        assert m_rec["script"] == full_record["script"]
+        assert m_rec["domain"] == full_record["domain"]
+        assert m_rec["source_uri"] == full_record["source_uri"]
+        assert m_rec["license"] == full_record["license"]
+        assert m_rec["retrieved_at"] == full_record["retrieved_at"]
+        assert m_rec["source_sha256"] == full_record["source_sha256"]
+        assert m_rec["normalization_policy"] == full_record["normalization_policy"]
+        assert m_rec["consent_or_restrictions"] == full_record["consent_or_restrictions"]
+
+        # Verify metadata.jsonl contains execution metadata font_sha256 and runtime_version
+        assert "font_sha256" in m_rec
+        assert isinstance(m_rec["font_sha256"], str) and len(m_rec["font_sha256"]) == 64
+        assert "runtime_version" in m_rec
+        assert isinstance(m_rec["runtime_version"], str) and len(m_rec["runtime_version"]) > 0
+
+    def test_original_text_captured_when_normalizing_under_nfc(self, tmp_path: Path) -> None:
+        # Decomposed NFD string: 'e' + combining acute accent U+0301
+        nfd_text = "Cafe\u0301 au lait"
+        nfc_text = unicodedata.normalize("NFC", nfd_text)
+        assert nfd_text != nfc_text
+
+        text_file = tmp_path / "nfd_manifest.jsonl"
+        _write_jsonl(text_file, [
+            {"text": nfd_text, "source_id": "line-nfd", "language": "fr"},
+            {"text": "Already NFC text", "source_id": "line-nfc", "language": "en"},
+        ])
+        output_dir = tmp_path / "out_nfc"
+        (output_dir / "images").mkdir(parents=True)
+
+        from khocr_gen.normalizer import NormalizerConfig
+
+        generator = _make_generator(tmp_path, normalizer=NormalizerConfig(policy="nfc"))
+        count = generator.generate_split(
+            text_file=text_file,
+            output_dir=output_dir,
+            split_name="train",
+            copies=1,
+            workers=1,
+        )
+        assert count == 2
+
+        meta_records = [
+            json.loads(line)
+            for line in (output_dir / "metadata.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        meta_by_id = {rec["source_id"]: rec for rec in meta_records}
+
+        # NFD sample: normalized to NFC in text, original un-normalized string in original_text
+        rec_nfd = meta_by_id["line-nfd"]
+        assert rec_nfd["text"] == nfc_text
+        assert rec_nfd["original_text"] == nfd_text
+
+        # NFC sample: already NFC, original_text is omitted
+        rec_nfc = meta_by_id["line-nfc"]
+        assert rec_nfc["text"] == "Already NFC text"
+        assert "original_text" not in rec_nfc
+
+        # Neither row in provenance.jsonl contains original_text
+        prov_rows = _read_provenance(output_dir)
+        assert prov_rows is not None
+        for prow in prov_rows:
+            assert "original_text" not in prow

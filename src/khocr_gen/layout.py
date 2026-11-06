@@ -31,6 +31,7 @@ from __future__ import annotations
 import errno
 import json
 import logging
+import math
 import os
 import random
 import stat
@@ -48,7 +49,12 @@ from .augmentation import write_output_image
 from .corpus import load_corpus_with_stats
 from .errors import InputValidationError
 from .fonts import FontManager
-from .layout_degradation import apply_photometric, validate_photometric
+from .layout_degradation import (
+    apply_photometric,
+    stream_bytes,
+    stream_key,
+    validate_photometric,
+)
 from .layout_degradation import provenance as degradation_provenance
 from .layout_transform import plan_page_transform
 from .layout_warp import plan_page_warp, validate_elastic_amplitude, validate_perspective
@@ -86,19 +92,47 @@ class LayoutConfig:
     include_baseline: bool = False
     include_polygon: bool = False
     hierarchy: bool = False
+    include_words: bool = False
+    writing_mode: str = "horizontal-tb"
+    enable_tables: bool = False
+    table_rows: int = 3
+    table_columns: int = 3
+    table_border_width: int = 1
+    table_padding: int = 6
 
     # Fixed page transforms; independent of line augmentation and its RNG.
     page_scale: float = 1.0
     page_rotation: float = 0.0
     page_crop: tuple[int, int, int, int] | None = None
+    page_flip: str = "none"
+
+    # Transform sampling ranges (sampled deterministically per page).
+    page_scale_range: tuple[float, float] | None = None
+    page_rotation_range: tuple[float, float] | None = None
 
     # Contract v4: perspective, seeded elastic mesh, pointwise photometric degradation.
     page_perspective: tuple[float, ...] | None = None
     page_elastic_amplitude: float = 0.0
     page_contrast: float = 1.0
     page_noise: int = 0
-
     def __post_init__(self) -> None:
+        if self.writing_mode not in {"horizontal-tb", "vertical-rl", "vertical-lr"}:
+            raise InputValidationError("invalid writing_mode; use horizontal-tb, vertical-rl, or vertical-lr")
+        for name in ("table_rows", "table_columns"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise InputValidationError(f"{name} must be a positive integer")
+        for name in ("table_border_width", "table_padding"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise InputValidationError(f"{name} must be a non-negative integer")
+        if self.enable_tables:
+            inset = 2 * (self.table_padding + self.table_border_width)
+            if self.content_width // self.table_columns <= inset or self.content_height <= inset:
+                raise InputValidationError("table borders/padding must leave positive cell content area")
+        if self.include_words or self.writing_mode != "horizontal-tb":
+            from .layout_shaping import require_layout_shaper
+            require_layout_shaper()
         if self.page_width <= 0 or self.page_height <= 0:
             raise InputValidationError("page width and height must be positive")
         if self.margin < 0:
@@ -129,6 +163,22 @@ class LayoutConfig:
                 )
         if not self.output_format:
             raise InputValidationError("output format must be non-empty")
+        if self.page_flip not in {"none", "horizontal", "vertical", "both"}:
+            raise InputValidationError(
+                f"invalid page_flip {self.page_flip!r}; must be 'none', 'horizontal', 'vertical', or 'both'"
+            )
+        if self.page_scale_range is not None:
+            if len(self.page_scale_range) != 2:
+                raise InputValidationError("page_scale_range must be a tuple of (min, max)")
+            s_min, s_max = self.page_scale_range
+            if not (math.isfinite(s_min) and math.isfinite(s_max) and s_min > 0 and s_max >= s_min):
+                raise InputValidationError("page_scale_range values must be positive, finite, and min <= max")
+        if self.page_rotation_range is not None:
+            if len(self.page_rotation_range) != 2:
+                raise InputValidationError("page_rotation_range must be a tuple of (min, max)")
+            r_min, r_max = self.page_rotation_range
+            if not (math.isfinite(r_min) and math.isfinite(r_max) and r_max >= r_min):
+                raise InputValidationError("page_rotation_range values must be finite and min <= max")
         self.page_perspective = validate_perspective(self.page_perspective)
         self.page_elastic_amplitude = validate_elastic_amplitude(self.page_elastic_amplitude)
         validate_photometric(self.page_contrast, self.page_noise)
@@ -136,18 +186,44 @@ class LayoutConfig:
             # Fixed-parameter validation (sizes, bounds, crop); mesh draws are per page.
             self.plan_transform("page_000000")
         elif self.transform_enabled:
+            scale, rot = self.resolve_transform_params("page_000000")
             plan_page_transform(
                 self.page_width,
                 self.page_height,
-                self.page_scale,
-                self.page_rotation,
+                scale,
+                rot,
                 self.page_crop,
+                flip=self.page_flip,
             )
+    def resolve_transform_params(self, page_id: str) -> tuple[float, float]:
+        """Resolve (scale, rotation) for a page, sampling uniformly if ranges are configured."""
+        scale = self.page_scale
+        rotation = self.page_rotation
+        if self.page_scale_range is not None or self.page_rotation_range is not None:
+            key = stream_key(self.seed, page_id, "transform_sampling")
+            data = stream_bytes(key, 16)
+            u1, u2 = np.frombuffer(data, "<u8")
+            f1 = float(u1) / float(2**64 - 1)
+            f2 = float(u2) / float(2**64 - 1)
+            if self.page_scale_range is not None:
+                s_min, s_max = self.page_scale_range
+                scale = s_min + f1 * (s_max - s_min)
+            if self.page_rotation_range is not None:
+                r_min, r_max = self.page_rotation_range
+                rotation = r_min + f2 * (r_max - r_min)
+        return scale, rotation
 
     @property
     def affine_enabled(self) -> bool:
         """Keep historical output for identity defaults, including full turns."""
-        return self.page_scale != 1.0 or self.page_rotation % 360 != 0 or self.page_crop is not None
+        return (
+            self.page_scale != 1.0
+            or self.page_rotation % 360 != 0
+            or self.page_crop is not None
+            or self.page_flip != "none"
+            or self.page_scale_range is not None
+            or self.page_rotation_range is not None
+        )
 
     @property
     def v4_enabled(self) -> bool:
@@ -166,18 +242,19 @@ class LayoutConfig:
 
     def plan_transform(self, page_id: str):
         """Plan this page's v4 geometry; the page id keys the elastic mesh stream."""
+        scale, rotation = self.resolve_transform_params(page_id)
         return plan_page_warp(
             self.page_width,
             self.page_height,
-            self.page_scale,
-            self.page_rotation,
+            scale,
+            rotation,
             self.page_crop,
             self.page_perspective,
             self.page_elastic_amplitude,
+            flip=self.page_flip,
             seed=self.seed,
             page_id=page_id,
         )
-
     @property
     def content_width(self) -> int:
         return self.page_width - 2 * self.margin
@@ -202,6 +279,9 @@ class LayoutConfig:
             or self.include_baseline
             or self.include_polygon
             or self.hierarchy
+            or self.include_words
+            or self.writing_mode != "horizontal-tb"
+            or self.enable_tables
         )
 
 
@@ -216,6 +296,7 @@ class _RenderedLine:
     language: str | None = None
     font: str | None = None
     font_size: int | None = None
+    words: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -226,6 +307,8 @@ class _Placement:
     y: int
     w: int
     h: int
+    table: dict[str, Any] | None = None
+    cell: dict[str, Any] | None = None
 
 
 @dataclass
@@ -263,6 +346,7 @@ def _render_document(
     *,
     multilingual: bool,
     retry_limit: int,
+    layout: LayoutConfig | None = None,
 ) -> tuple[list[_RenderedLine], Counter[str]]:
     """Render every line in a document cleanly.
 
@@ -276,10 +360,14 @@ def _render_document(
         if not text:
             reasons["empty_text"] += 1
             continue
-        if multilingual and not renderer.eligible_font_paths(text):
+        if multilingual and not renderer.is_line_eligible(text):
             reasons["no_eligible_font"] += 1
             continue
-        result = renderer.render_clean_with_meta(text, retry_limit=retry_limit)
+        if layout is not None and (layout.include_words or layout.writing_mode != "horizontal-tb"):
+            from .layout_shaping import render_positioned
+            result = render_positioned(renderer, text, layout.writing_mode, layout.include_words, retry_limit)
+        else:
+            result = renderer.render_clean_with_meta(text, retry_limit=retry_limit)
         if result is None:
             reasons["render_failed"] += 1
             continue
@@ -293,6 +381,7 @@ def _render_document(
                 language=getattr(item, "language", None),
                 font=meta.get("font"),
                 font_size=meta.get("font_size"),
+                words=meta.get("words", []),
             )
         )
     return rendered, reasons
@@ -337,6 +426,85 @@ def _polygon_from_mask(mask: np.ndarray) -> list[list[int]] | None:
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
 
+def _fit_image(image: np.ndarray, width: int, height: int) -> np.ndarray:
+    h, w = image.shape[:2]
+    scale = min(1.0, width / w, height / h)
+    if scale == 1:
+        return image
+    return cv2.resize(image, (max(1, min(width, round(w * scale))),
+                              max(1, min(height, round(h * scale)))), interpolation=cv2.INTER_AREA)
+
+
+def _rect(x: float, y: float, w: float, h: float) -> list[list[float]]:
+    return [[x, y], [x+w, y], [x+w, y+h], [x, y+h]]
+
+
+def _box(polygon: list[list[float]]) -> dict[str, int]:
+    x0, y0 = (math.floor(min(p[i] for p in polygon)) for i in (0, 1))
+    x1, y1 = (math.ceil(max(p[i] for p in polygon)) for i in (0, 1))
+    return {"x": x0, "y": y0, "w": x1-x0, "h": y1-y0}
+
+
+def _paginate_vertical(rendered: list[_RenderedLine], layout: LayoutConfig) -> list[list[list[_Placement]]]:
+    pages = []
+    current = []
+    used = 0
+    for line in rendered:
+        image = _fit_image(line.image, layout.content_width, layout.content_height)
+        h, w = image.shape[:2]
+        if current and used + w > layout.content_width:
+            pages.append([current])
+            current, used = [], 0
+        x = (layout.page_width-layout.margin-used-w if layout.writing_mode == "vertical-rl"
+             else layout.margin+used)
+        current.append(_Placement(line, image, x, layout.margin, w, h))
+        used += w + layout.line_spacing
+    if current:
+        pages.append([current])
+    return pages
+
+
+def _paginate_tables(rendered: list[_RenderedLine], layout: LayoutConfig) -> list[list[list[_Placement]]]:
+    pages = []
+    cursor = 0
+    inset = layout.table_padding + layout.table_border_width
+    edges = [layout.margin + c * layout.content_width // layout.table_columns
+             for c in range(layout.table_columns + 1)]
+    while cursor < len(rendered):
+        table: dict[str, Any] = {"cells": [], "line_orders": []}
+        placements = []
+        y = layout.margin
+        for row in range(layout.table_rows):
+            chunk = rendered[cursor:cursor+layout.table_columns]
+            if not chunk:
+                break
+            fitted = []
+            for index, line in enumerate(chunk):
+                col = layout.table_columns-1-index if layout.page_direction == "rtl" else index
+                image = _fit_image(line.image, edges[col+1]-edges[col]-2*inset,
+                                   layout.content_height-2*inset)
+                fitted.append((col, line, image))
+            row_h = max(image.shape[0] for _, _, image in fitted) + 2*inset
+            if placements and y + row_h > layout.page_height-layout.margin:
+                break
+            for col in range(layout.table_columns):
+                cell = {"row": row, "col": col, "row_span": 1, "col_span": 1,
+                        "polygon": _rect(edges[col], y, edges[col+1]-edges[col], row_h),
+                        "line_orders": []}
+                cell["box"] = _box(cell["polygon"])
+                table["cells"].append(cell)
+            for col, line, image in fitted:
+                cell = table["cells"][-layout.table_columns+col]
+                h, w = image.shape[:2]
+                placements.append(_Placement(line, image, edges[col]+inset, y+inset, w, h, table, cell))
+            cursor += len(chunk)
+            y += row_h
+        table["polygon"] = _rect(layout.margin, layout.margin, layout.content_width, y-layout.margin)
+        table["box"] = _box(table["polygon"])
+        pages.append([placements])
+    return pages
+
+
 def _paginate(
     rendered: list[_RenderedLine],
     layout: LayoutConfig,
@@ -354,6 +522,10 @@ def _paginate(
     ``(pages, reason_counts)`` where each page is a list of columns and each
     column is a list of placements in logical fill order.
     """
+    if layout.enable_tables:
+        return _paginate_tables(rendered, layout), Counter()
+    if layout.writing_mode != "horizontal-tb":
+        return _paginate_vertical(rendered, layout), Counter()
     content_h = layout.content_height
     bottom = layout.page_height - layout.margin
     col_w = layout.column_width
@@ -446,6 +618,35 @@ def _write_page(
     order = 0
     span_records: list[dict[str, Any]] = []
     block_line_orders: list[list[int]] = []
+    page_id = f"page_{page_index:06d}"
+    tables: list[dict[str, Any]] = []
+    word_order = 0
+    for column in page:
+        for placement in column:
+            table = placement.table
+            if table is None or any(table is other for other in tables):
+                continue
+            table["id"] = f"{page_id}_table_{len(tables):03d}"
+            table["reading_order"] = len(tables)
+            cells = sorted(table["cells"], key=lambda cell: (cell["row"],
+                           -cell["col"] if layout.page_direction == "rtl" else cell["col"]))
+            table["cell_ids"] = []
+            for cell_order, cell in enumerate(cells):
+                cell["id"] = f"{table['id']}_r{cell['row']:03d}_c{cell['col']:03d}"
+                cell["table_id"] = table["id"]
+                cell["reading_order"] = cell_order
+                cell["line_ids"] = []
+                table["cell_ids"].append(cell["id"])
+                if layout.table_border_width:
+                    box = cell["box"]
+                    left, top = box["x"], box["y"]
+                    right, bottom = left+box["w"], top+box["h"]
+                    thickness = layout.table_border_width
+                    canvas[top:top+thickness, left:right] = 0
+                    canvas[bottom-thickness:bottom, left:right] = 0
+                    canvas[top:bottom, left:left+thickness] = 0
+                    canvas[top:bottom, right-thickness:right] = 0
+            tables.append(table)
 
     for column in page:
         column_orders: list[int] = []
@@ -460,10 +661,36 @@ def _write_page(
                 "font": placement.line.font,
                 "font_size": placement.line.font_size,
             }
+            if layout.include_words or layout.writing_mode != "horizontal-tb" or layout.enable_tables:
+                record["id"] = f"{page_id}_line_{order:03d}"
+                record["writing_mode"] = layout.writing_mode
+            if layout.include_words:
+                words = []
+                source_h, source_w = placement.line.image.shape[:2]
+                for index, source_word in enumerate(placement.line.words):
+                    word = dict(source_word)
+                    word["polygon"] = [[x+px*w/source_w, y+py*h/source_h]
+                                       for px, py in source_word["polygon"]]
+                    word["box"] = _box(word["polygon"])
+                    word["id"] = f"{record['id']}_word_{index:03d}"
+                    word["line_id"] = record["id"]
+                    word["reading_order"] = word_order
+                    word_order += 1
+                    words.append(word)
+                record["words"] = words
+            if placement.table is not None and placement.cell is not None:
+                record["table_id"] = placement.table["id"]
+                record["cell_id"] = placement.cell["id"]
+                placement.table["line_orders"].append(order)
+                placement.cell["line_orders"].append(order)
+                placement.cell["line_ids"].append(record["id"])
             if layout.include_baseline:
                 mask = _ink_mask(placement.image)
                 baseline = _baseline_offset(mask)
-                if layout.transform_enabled:
+                if layout.writing_mode != "horizontal-tb":
+                    record["baseline"] = {"kind": "vertical_canvas_centerline", "points":
+                                          [[x+w/2, y+0.5], [x+w/2, y+h-0.5]]}
+                elif layout.transform_enabled or layout.include_words or layout.enable_tables:
                     if baseline is not None:
                         record["baseline"] = {
                             "kind": "ink_projection_peak",
@@ -478,8 +705,8 @@ def _write_page(
                 mask = _ink_mask(placement.image)
                 polygon = _polygon_from_mask(mask)
                 if polygon is not None:
-                    if layout.transform_enabled:
-                        # v3 uses ink pixel CELL edges; v2 retains last-pixel indices.
+                    if layout.transform_enabled or layout.include_words or layout.enable_tables or layout.writing_mode != "horizontal-tb":
+                        # Pixel cell edges for v3-v5; v2 retains last-pixel indices.
                         polygon[1][0] += 1
                         polygon[2][0] += 1
                         polygon[2][1] += 1
@@ -504,11 +731,10 @@ def _write_page(
             order += 1
         block_line_orders.append(column_orders)
 
-    page_id = f"page_{page_index:06d}"
     transform: Any = None
     if layout.v4_enabled:
         transform = layout.plan_transform(page_id)
-        transform.annotations(line_records, span_records)
+        transform.annotations(line_records, span_records, tables)
         canvas = transform.raster(canvas)
         canvas = apply_photometric(
             canvas,
@@ -518,15 +744,17 @@ def _write_page(
             page_id=page_id,
         )
     elif layout.transform_enabled:
+        scale, rot = layout.resolve_transform_params(page_id)
         transform = plan_page_transform(
             layout.page_width,
             layout.page_height,
-            layout.page_scale,
-            layout.page_rotation,
+            scale,
+            rot,
             layout.page_crop,
+            flip=layout.page_flip,
         )
         # Reject unsafe geometry and raster crops before writing either artifact.
-        transform.annotations(line_records, span_records)
+        transform.annotations(line_records, span_records, tables)
         canvas = transform.raster(canvas)
 
     image_rel = f"pages/{page_id}.{layout.output_format}"
@@ -555,6 +783,11 @@ def _write_page(
         "document_id": document_id,
         "lines": line_records,
     }
+    if layout.include_words or layout.writing_mode != "horizontal-tb" or layout.enable_tables:
+        record["schema_version"] = 5
+        record["writing_mode"] = layout.writing_mode
+    if tables:
+        record["tables"] = tables
     if transform:
         record["transform"] = transform.provenance()
     if layout.v4_enabled and (layout.page_contrast != 1.0 or layout.page_noise):
@@ -569,6 +802,10 @@ def _write_page(
             {"id": f"block_{b:03d}", "line_orders": orders}
             for b, orders in enumerate(block_line_orders)
         ]
+        if tables:
+            record["blocks"] = [{"id": f"{table['id']}_block", "kind": "table",
+                                 "table_id": table["id"], "cell_ids": table["cell_ids"],
+                                 "line_orders": table["line_orders"]} for table in tables]
         record["spans"] = span_records
 
     annotations.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -714,6 +951,7 @@ def generate_layout(
                     renderer,
                     multilingual=gen_cfg.multilingual,
                     retry_limit=retry_limit,
+                    layout=layout,
                 )
                 reasons.update(render_reasons)
 
