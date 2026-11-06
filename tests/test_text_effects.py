@@ -48,18 +48,23 @@ class TestRenderDecoratedEffects:
 
     def _render(self, renderer, text, effect, augment=False, target_height=48):
         random.seed(0)
-        return renderer._render_decorated(
+        result = renderer._render_decorated(
             text,
             DecorStyle(effect=effect),
             augment=augment,
             target_height=target_height,
             retry_limit=5,
         )
+        if result is None:
+            return None
+        image, font, mask = result
+        assert mask.shape == image.shape[:2]
+        return image, font
 
     @pytest.mark.parametrize("effect", TEXT_EFFECT_NAMES)
     def test_every_effect_renders_without_error(self, effect):
         r = self._renderer()
-        result = self._render(r, "Hello សួស្តី", effect)
+        result = self._render(r, "ភាសាខ្មែរ", effect)
         assert result is not None
         img, font = result
         assert img.ndim == 3

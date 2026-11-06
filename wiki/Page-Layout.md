@@ -1,8 +1,8 @@
-# `khocr-gen layout` — page composition with line annotations
+# `khocr-gen layout`: page, word and table annotations
 
-Composes cleanly rendered corpus lines into page images with versioned
-line-level annotations. It reuses the existing line rasterizer and normalizer so
-annotation text matches the pixels that were drawn.
+Composes corpus lines into document-disjoint pages. Logical labels reflect the
+configured normalization and tab-to-space cleanup. Word and vertical modes use
+one RAQM paragraph and rasterize its positioned FreeType glyphs.
 
 ## Command
 
@@ -13,7 +13,12 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--width PX] [--line-height PX] [--color-mode {1,3}]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
+    [--include-words] [--writing-mode {horizontal-tb,vertical-rl,vertical-lr}]
+    [--enable-tables] [--table-rows N] [--table-columns N]
+    [--table-border-width PX] [--table-padding PX] [--config FILE]
     [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
+    [--page-flip {none,horizontal,vertical,both}]
+    [--page-scale-range MIN MAX] [--page-rotation-range MIN MAX]
     [--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY]
     [--page-elastic-amplitude PX] [--page-contrast FACTOR] [--page-noise N]
     [--min-length N] [--max-length N] [--lines N]
@@ -27,6 +32,43 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
 symlinks (including dangling symlinks) are refused.
 Exit codes: `0` published export, `1` occupied/unsupported destination,
 `2` invalid configuration, missing inputs, export error or zero pages.
+
+## Word, vertical and table contract (v5)
+
+`--include-words` adds logical whitespace tokens with stable IDs, line links,
+reading order, polygons, boxes and `start`/`end` offsets. Offsets count Unicode
+code points, zero-based and half-open, into the exported line `text`, after any
+normalization: `line.text[start:end] == word.text`. English `Hello world` gives
+two tokens; unspaced Khmer gives one. U+200B is not Unicode whitespace and stays
+inside a token. This does not perform linguistic word segmentation. Word bounds
+come from the same shaped glyphs and resize/pad placement as the image.
+
+`--writing-mode vertical-rl` and `vertical-lr` use true RAQM `ttb` shaping. Complete
+top-to-bottom lines advance through right-to-left or left-to-right columns and
+paginate without clipping. `line_height` controls vertical column thickness;
+`width` sets a horizontal-mode fixed canvas width. The vertical baseline is
+named `vertical_canvas_centerline`, a heuristic rather than a glyph baseline.
+Word/vertical modes require shared libraqm with its linked FreeType API and RAQM-enabled Pillow;
+the Rust extension is optional. Install your OS libraqm package when the startup
+check reports a missing shared library. Covering fonts are required.
+
+`--enable-tables` fills cells row-major following `--page-direction`. Defaults:
+`--table-rows 3`, `--table-columns 3` (`--table-cols` alias),
+`--table-border-width 1`, `--table-padding 6`. Rows/columns must be positive;
+border/padding must be nonnegative and leave content space. Rows expand to fit;
+oversized content scales uniformly. Overflow starts another page; partial final
+rows retain empty cells. Tables and cells export stable IDs, polygons, boxes,
+row/column indices, spans of 1 and links to their lines. `--hierarchy` exports
+table blocks. Vertical text works in cells. Table mode supplies the grid rather
+than ordinary multi-column flow; source document groups remain separate.
+
+These features select schema v5. Word, table and cell polygons share all page
+transforms and conservative crop validation. Mesh intersections add polygon
+vertices before outward AABB calculation. Failures publish no partial export.
+Defaults preserve earlier output. All layout options accept an explicit YAML
+`--config FILE` with CLI precedence; no recipe auto-loads. See
+[`configs/layout.yml`](../configs/layout.yml) and the
+[complete coordinate contract](../docs/PAGE_LAYOUT.md#words-vertical-writing-and-tables-v5).
 
 ### Geometry flags
 
@@ -45,11 +87,18 @@ Exit codes: `0` published export, `1` occupied/unsupported destination,
 - `--page-rotation DEGREES` (default 0): finite signed rotation, visually
   counterclockwise when positive; expand to contain the rotated page.
 - `--page-crop X Y W H`: optional integer crop within the expanded page.
+- `--page-flip {none,horizontal,vertical,both}` (default `none`): flip raster and
+  coordinates horizontally, vertically, or both after rotation and crop.
+- `--page-scale-range MIN MAX`: positive finite range `(min, max)`; samples scale
+  uniformly per page using deterministic page-seeded pseudorandomness.
+- `--page-rotation-range MIN MAX`: finite range `(min, max)`; samples rotation
+  uniformly per page using deterministic page-seeded pseudorandomness.
 
-Order: resize → expanded rotation → crop. Scale and rotation use one linear
-OpenCV resampling with white borders; crop is an exact slice. No random draws,
-YAML options, line augmentation registry or Rust dependency are added. Limits:
-32,766 pixels per dimension and 64 million pixels for transformed canvases.
+Order: resize → expanded rotation → crop → flip. Scale and rotation use one linear
+OpenCV resampling with white borders; crop is an exact slice; flip reflects raster
+and all polygon/baseline coordinates. Parameter sampling consumes deterministic
+SHAKE-256 streams keyed by page ID. Limits: 32,766 pixels per dimension and
+64 million pixels for transformed canvases.
 
 ### Perspective, elastic mesh and photometric degradation (v4)
 

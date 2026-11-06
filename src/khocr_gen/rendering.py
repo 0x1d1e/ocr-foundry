@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import cv2
@@ -15,11 +16,26 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from . import _rust_accel as _ra
-from .augmentation import _RGB_PREFERRED_METHODS, AUG_METHODS, TEXT_HEIGHT_GUARDED_METHODS
+from .augmentation import (
+    _RGB_PREFERRED_METHODS,
+    AUG_METHODS,
+    TEXT_HEIGHT_GUARDED_METHODS,
+    scale_intensity_for_script,
+)
 from .config import TEXT_EFFECT_NAMES
+from .errors import InputValidationError
 from .line_height import sample_font_scale, sample_line_height, sample_vertical_padding_ratio
 from .logging import get_logger
-from .text_support import coverage_error, invalid_control, needs_glyph
+from .text_support import (
+    check_cluster_fallback_coverage,
+    coverage_error,
+    detect_script,
+    find_fallback_fonts_for_clusters,
+    invalid_control,
+    needs_glyph,
+    resolve_bidi_runs,
+    split_grapheme_clusters,
+)
 
 if TYPE_CHECKING:
     from .config import AugMethodConfig, GenerationConfig, TextEffectConfig
@@ -119,11 +135,18 @@ class ImageRenderer:
     def __init__(self, font_manager: FontManager, cfg: GenerationConfig) -> None:
         self._cfg = cfg
         self.font_manager = font_manager
+        if cfg.font_intensity_scales:
+            paths = {str(Path(entry[0]).resolve()) for entry in font_manager.all_fonts}
+            for key in cfg.font_intensity_scales:
+                if Path(key).name == key and sum(Path(path).name == key for path in paths) > 1:
+                    raise InputValidationError(
+                        f"Ambiguous font intensity key {key!r}; specify an exact font path",
+                        code="ambiguous_font_scale",
+                    )
         self.image_height = cfg.image_height
         self.image_width = cfg.image_width
         self.color_mode = int(cfg.color_mode)
         self.random_align_when_padded = bool(cfg.random_align_when_padded)
-        self.dpi_mode = cfg.dpi_mode
         self.mixed_font_prob = float(max(0.0, min(1.0, cfg.mixed_font_prob)))
         self.font_size_mode = getattr(cfg, "font_size_mode", "fixed")
         self.vertical_padding_mode = getattr(cfg, "vertical_padding_mode", "fixed")
@@ -152,7 +175,6 @@ class ImageRenderer:
                 self._shaping_kwargs["direction"] = cfg.direction
             if cfg.shaping_language:
                 self._shaping_kwargs["language"] = cfg.shaping_language
-        self._font_face_cache: dict[str, Any] = {}
 
     # Font caching helpers
 
@@ -163,23 +185,6 @@ class ImageRenderer:
         if font_path is not None and font_size is not None:
             return (str(font_path), int(font_size), int(getattr(font, "index", 0)))
         return id(font)
-
-    def _get_font_face(self, font_path: str) -> Any | None:
-        """Get a cached Rust `FontFace` for O(1) cmap-based glyph queries.
-
-        Returns `None` when Rust acceleration is unavailable or the font file fails to parse,
-        in which case callers should fall back to the PIL rasterization-based glyph check.
-        """
-        if not _ra.HAS_RUST_ACCEL or _ra.FontFace is None:
-            return None
-        if font_path in self._font_face_cache:
-            return self._font_face_cache[font_path]
-        try:
-            face = _ra.FontFace.from_file(str(font_path))
-        except Exception:
-            face = None
-        self._font_face_cache[font_path] = face
-        return face
 
     def _get_reference_glyph_signature(self, font: Any) -> tuple[Any, Any]:
         """Get cached signature of the font's undefined (tofu) glyph."""
@@ -269,7 +274,7 @@ class ImageRenderer:
         if img_array is None or img_array.size == 0:
             return True
         dark_pixels = np.sum(img_array < threshold)
-        return (dark_pixels / img_array.size) < min_ratio
+        return bool((dark_pixels / img_array.size) < min_ratio)
 
     # Background/text colour sampling
 
@@ -571,7 +576,7 @@ class ImageRenderer:
             small_w = max(1, round(w / factor))
             small_h = max(1, round(h / factor))
             crop = mask.crop(bbox)
-            blocky = crop.resize((small_w, small_h), Image.NEAREST).resize((w, h), Image.NEAREST)
+            blocky = crop.resize((small_w, small_h), Image.Resampling.NEAREST).resize((w, h), Image.Resampling.NEAREST)
             mask = mask.copy()
             mask.paste(blocky, (x0, y0))
             img.paste(fill, (0, 0), mask)
@@ -622,14 +627,14 @@ class ImageRenderer:
         style: DecorStyle,
         augment: bool,
         target_height: int,
-        retry_limit: int,
-    ) -> tuple[np.ndarray, Any] | None:
+        retry_limit: int = 10,
+    ) -> tuple[np.ndarray, Any, np.ndarray] | None:
         """Render a single line with decorations on the single-font path.
 
         Bold/italic are applied only when a matching variant font exists; if none
         does, the flag is cleared and the line renders with a regular font (other
-        decorations still apply). Returns ``(image, base_font)`` or ``None`` on
-        failure. Never raises.
+        decorations still apply). Returns ``(image, base_font, glyph_mask)``
+        or ``None`` on failure. Never raises.
         """
         try:
             return self._render_decorated_impl(text, style, augment, target_height, retry_limit)
@@ -644,7 +649,7 @@ class ImageRenderer:
         augment: bool,
         target_height: int,
         retry_limit: int,
-    ) -> tuple[np.ndarray, Any] | None:
+    ) -> tuple[np.ndarray, Any, np.ndarray] | None:
         # 1. Base font (variant when bold/italic requested and available).
         if style.bold or style.italic:
             desired: set[str] = set()
@@ -744,7 +749,7 @@ class ImageRenderer:
         baseline_y = padding_y - rel_top + (random.randint(-2, 2) if augment else 0)
         start_x = padding_x + (random.randint(-3, 3) if augment else 0)
 
-        run_positions: list[tuple[str, Any, tuple[int, int]]] = []
+        run_positions: list[tuple[str, Any, tuple[int | float, int]]] = []
         cursor_x = start_x
         for (seg, fnt, dy), w in zip(runs, widths, strict=True):
             try:
@@ -798,11 +803,18 @@ class ImageRenderer:
             for seg, fnt, pos in run_positions:
                 draw.text(pos, seg, font=fnt, fill=fill)
 
+        # Generate glyph_mask for decorated text (ink = 255, background = 0, no underlines/background boxes)
+        glyph_mask_img = Image.new("L", (img_w, img_h), 0)
+        glyph_mask_draw = ImageDraw.Draw(glyph_mask_img)
+        for seg, fnt, pos in run_positions:
+            glyph_mask_draw.text(pos, seg, font=fnt, fill=255)
+        glyph_mask = np.array(glyph_mask_img)
+
         if style.underline:
             y_ul = baseline_y + descent + 2
             draw.line([(start_x, y_ul), (start_x + total_w, y_ul)], fill=fill, width=underline_th)
 
-        return np.array(img), font
+        return np.array(img), font, glyph_mask
 
     def _render_clean_canvas(
         self,
@@ -811,7 +823,7 @@ class ImageRenderer:
         augment: bool,
         has_khmer: bool = False,
         target_height: int | None = None,
-    ) -> tuple[np.ndarray, int] | None:
+    ) -> tuple[np.ndarray, int, np.ndarray] | None:
         """Render text on a clean canvas (no augmentation)."""
         try:
             bbox = font.getbbox(text, **self._shaping_kwargs)
@@ -838,16 +850,21 @@ class ImageRenderer:
 
         img = Image.new(self._pil_mode, (img_w, img_h), color=bg_color)
         draw = ImageDraw.Draw(img)
+        mask_img = Image.new("L", (img_w, img_h), color=0)
+        mask_draw = ImageDraw.Draw(mask_img)
+
         x = padding_x + (random.randint(-3, 3) if augment else 0)
         y = padding_y + offset_y + (random.randint(-2, 2) if augment else 0)
         if self._cfg.multilingual:
             x -= bbox[0]
         draw.text((x, y), text, font=font, fill=text_color, **self._shaping_kwargs)
+        mask_draw.text((x, y), text, font=font, fill=255, **self._shaping_kwargs)
 
         img_array = np.array(img)
+        mask_array = np.array(mask_img)
         # Return bg as a scalar for compatibility; use 0th channel for RGB
         bg_scalar = bg_color if isinstance(bg_color, int) else bg_color[0]
-        return img_array, bg_scalar
+        return img_array, bg_scalar, mask_array
 
     # Mixed-font rendering
 
@@ -881,7 +898,7 @@ class ImageRenderer:
 
     def _render_mixed_font(
         self, text: str, augment: bool, has_khmer: bool
-    ) -> tuple[np.ndarray, Any] | None:
+    ) -> tuple[np.ndarray, Any, list[str]] | None:
         """Render with per-span font selection for mixed Khmer/English text."""
         spans = (
             _ra.split_text_spans(text) if _ra.HAS_RUST_ACCEL else self._split_text_into_spans(text)
@@ -979,7 +996,8 @@ class ImageRenderer:
             draw.text((x, baseline_y - ascent), span_text, font=font, fill=text_color)
             x += bbox[2] - bbox[0]
 
-        return np.array(img), base_font
+        paths = list(dict.fromkeys(str(f.path) for f in span_fonts if getattr(f, "path", None)))
+        return np.array(img), base_font, paths
 
     # Font selection
 
@@ -996,6 +1014,14 @@ class ImageRenderer:
                 reason = error
         self.last_rejection = None if eligible else reason
         return eligible
+
+    def is_line_eligible(self, text: str) -> bool:
+        """Check the coverage policy used by the configured rendering path."""
+        if not self._cfg.cluster_font_fallback:
+            return bool(self.eligible_font_paths(text))
+        paths = sorted({entry[0] for entry in self.font_manager._pool_for(text)})
+        self.last_rejection = check_cluster_fallback_coverage(text, paths)
+        return self.last_rejection is None
 
     def _select_font(self, text: str, target_height: int, retry_limit: int) -> Any | None:
         """Pick a font for *text*, sized proportionally to *target_height* when configured."""
@@ -1088,17 +1114,113 @@ class ImageRenderer:
         else:
             style = self._sample_decorations(text)
             if style.active:
-                decorated = self._render_decorated(text, style, augment, target_height, retry_limit)
-                if decorated is not None:
-                    deco_img, deco_font = decorated
-                    img = self._resize_to_target(deco_img, target_height)
+                dec_res = self._render_decorated(text, style, augment, target_height, retry_limit)
+                if dec_res is not None:
+                    deco_img, deco_font, deco_mask = dec_res
+                    img, mask = self._resize_image_and_mask(deco_img, deco_mask, target_height)
                     meta = {
                         "font": getattr(deco_font, "path", None),
                         "font_size": getattr(deco_font, "size", None),
                         "decorations": self._deco_names(style),
+                        "glyph_mask": mask,
                     }
+                    meta["fonts"] = [meta["font"]] if meta["font"] else []
                     return img, target_height, meta
-            font = self._select_font(text, target_height, retry_limit)
+            # Cluster-aware font fallback
+            if self._cfg.cluster_font_fallback:
+                clusters = split_grapheme_clusters(text)
+                size = (
+                    max(8, round(target_height * sample_font_scale(self._cfg)))
+                    if self.font_size_mode == "proportional"
+                    else random.choice(self.font_manager._STANDARD_SIZES)
+                )
+                pool_paths = sorted({entry[0] for entry in self.font_manager._pool_for(text)})
+                random.shuffle(pool_paths)
+                primary_font = None
+                fallback_fonts = []
+                for p in pool_paths:
+                    f = self.font_manager.get_font_by_path_and_size(p, size)
+                    if f is not None:
+                        if primary_font is None:
+                            primary_font = f
+                        else:
+                            fallback_fonts.append(f)
+                if primary_font is not None:
+                    cluster_runs = find_fallback_fonts_for_clusters(clusters, primary_font, fallback_fonts)
+                    if not cluster_runs:
+                        self.last_rejection = "font pool cannot cover every grapheme cluster"
+                        return None
+                    if len(cluster_runs) == 1:
+                        font = cluster_runs[0][1]
+                    else:
+                        visual_runs = resolve_bidi_runs(text, cluster_runs, self._cfg.direction)
+                        run_bboxes: list[tuple[int, int, int, int]] = []
+                        run_ascents: list[int] = []
+                        for run_text, run_font, run_direction in visual_runs:
+                            try:
+                                bbox = run_font.getbbox(run_text, **{**self._shaping_kwargs, "direction": run_direction})
+                            except Exception:
+                                bbox = (0, 0, run_font.getmask(run_text).size[0], run_font.getmask(run_text).size[1])
+                            try:
+                                ascent, _ = run_font.getmetrics()
+                            except Exception:
+                                ascent = bbox[3]
+                            run_bboxes.append(bbox)
+                            run_ascents.append(ascent)
+
+                        above = [ascent - bbox[1] for ascent, bbox in zip(run_ascents, run_bboxes, strict=True)]
+                        below = [bbox[3] - ascent for ascent, bbox in zip(run_ascents, run_bboxes, strict=True)]
+                        max_above = max(above) if above else 0
+                        max_below = max(below) if below else 0
+                        total_text_w = sum(bbox[2] - bbox[0] for bbox in run_bboxes)
+                        if total_text_w <= 0:
+                            self.last_rejection = "font runs have no visible width"
+                            return None
+                        if total_text_w > 0:
+                            padding_x = random.randint(10, 30) if augment else 20
+                            if self.vertical_padding_mode == "random" and target_height:
+                                ratio = sample_vertical_padding_ratio(self._cfg)
+                                padding_y = max(1, round(target_height * ratio))
+                            else:
+                                padding_y = random.randint(5, 15) if augment else 10
+
+                            img_w = max(1, total_text_w + padding_x * 2)
+                            img_h = max(1, max_above + max_below + padding_y * 2)
+
+                            bg_color, text_color = self._sample_bg_and_text_colors(augment)
+                            img_pil = Image.new(self._pil_mode, (img_w, img_h), color=bg_color)
+                            draw_pil = ImageDraw.Draw(img_pil)
+                            mask_pil = Image.new("L", (img_w, img_h), color=0)
+                            mask_draw_pil = ImageDraw.Draw(mask_pil)
+
+                            cur_x = padding_x + (random.randint(-3, 3) if augment else 0)
+                            baseline_y = padding_y + max_above + (random.randint(-2, 2) if augment else 0)
+
+                            for (run_text, run_font, run_direction), bbox, ascent in zip(
+                                visual_runs, run_bboxes, run_ascents, strict=True
+                            ):
+                                pos = (cur_x - bbox[0], baseline_y - ascent)
+                                kwargs: dict[str, Any] = {**self._shaping_kwargs, "direction": run_direction}
+                                draw_pil.text(pos, run_text, font=run_font, fill=text_color, **kwargs)
+                                mask_draw_pil.text(pos, run_text, font=run_font, fill=255, **kwargs)
+                                cur_x += bbox[2] - bbox[0]
+
+                            img, mask = self._resize_image_and_mask(
+                                np.array(img_pil), np.array(mask_pil), target_height
+                            )
+                            meta = {
+                                "font": getattr(primary_font, "path", None),
+                                "font_size": getattr(primary_font, "size", None),
+                                "fonts": list(dict.fromkeys(getattr(f, "path", None) for _, f in cluster_runs)),
+                                "glyph_mask": mask,
+                            }
+                            return img, target_height, meta
+
+                else:
+                    self.last_rejection = "selected font pool has no loadable fonts"
+                    return None
+            else:
+                font = self._select_font(text, target_height, retry_limit)
         if font is None:
             return None
 
@@ -1112,24 +1234,27 @@ class ImageRenderer:
         ):
             mixed_result = self._render_mixed_font(text, augment, has_khmer)
             if mixed_result is not None:
-                mixed_img, mixed_font = mixed_result
+                mixed_img, mixed_font, mixed_paths = mixed_result
                 img = self._resize_to_target(mixed_img, target_height)
                 meta = {
                     "font": getattr(mixed_font, "path", None),
                     "font_size": getattr(mixed_font, "size", None),
+                    "fonts": mixed_paths,
                 }
                 return img, target_height, meta
 
         result = self._render_clean_canvas(text, font, augment, has_khmer, target_height)
         if result is None:
             return None
-        img_array, _ = result
+        img_array, _, mask_array = result
 
-        img = self._resize_to_target(img_array, target_height)
+        img, mask = self._resize_image_and_mask(img_array, mask_array, target_height)
         meta = {
             "font": getattr(font, "path", None),
             "font_size": getattr(font, "size", None),
+            "glyph_mask": mask,
         }
+        meta["fonts"] = [meta["font"]] if meta["font"] else []
         return img, target_height, meta
 
     @staticmethod
@@ -1146,7 +1271,10 @@ class ImageRenderer:
         return int(rows[-1] - rows[0] + 1) if rows.size else 0
 
     def _augmentation_allowed(self, method_name: str, text_height: int | None) -> bool:
-        minimum = self._cfg.min_text_height_for_augmentation
+        minimum = max(
+            self._cfg.min_text_height_for_augmentation,
+            self._cfg.min_glyph_height_for_augmentation,
+        )
         return (
             minimum == 0
             or method_name not in TEXT_HEIGHT_GUARDED_METHODS
@@ -1154,12 +1282,23 @@ class ImageRenderer:
         )
 
     def _augmentation_text_height(self, clean: np.ndarray, meta: dict[str, Any]) -> int | None:
+        min_guard = max(
+            self._cfg.min_text_height_for_augmentation,
+            self._cfg.min_glyph_height_for_augmentation,
+        )
+        if min_guard == 0:
+            return None
+
+        glyph_mask = meta.get("glyph_mask")
+        if glyph_mask is not None and isinstance(glyph_mask, np.ndarray):
+            active_rows = np.flatnonzero(np.any(glyph_mask > 0, axis=1))
+            return int(active_rows[-1] - active_rows[0] + 1) if active_rows.size else 0
+
         # Effects/underlines can inflate image ink independently of glyph size.
         # Until those paths carry a glyph mask, conservatively treat as unknown.
-        if self._cfg.min_text_height_for_augmentation == 0 or "decorations" in meta:
+        if "decorations" in meta:
             return None
         return self._measure_line_ink_height(clean)
-
     def render_with_one_augmentation(
         self,
         text: str,
@@ -1199,7 +1338,11 @@ class ImageRenderer:
             if c.enabled and self._augmentation_allowed(n, text_height)
         ]
         if not methods:
-            if self._cfg.min_text_height_for_augmentation > 0 or self._cfg.multilingual:
+            if (
+                self._cfg.min_text_height_for_augmentation > 0
+                or self._cfg.min_glyph_height_for_augmentation > 0
+                or self._cfg.multilingual
+            ):
                 meta = {
                     **meta,
                     "width": int(clean.shape[1]),
@@ -1231,6 +1374,11 @@ class ImageRenderer:
                 break
 
         intensity = chosen_cfg.sample_intensity()
+        detected_script = detect_script(text)
+        intensity = scale_intensity_for_script(
+            intensity, detected_script, self._cfg.script_intensity_scales, chosen_name,
+            font=meta.get("font"), font_scales=self._cfg.font_intensity_scales,
+        )
         aug_img = self._apply_augmentation(
             clean, chosen_name, intensity, target_height, text_height=text_height
         )
@@ -1271,6 +1419,11 @@ class ImageRenderer:
                 continue
 
             intensity = method_cfg.sample_intensity()
+            detected_script = detect_script(text)
+            intensity = scale_intensity_for_script(
+                intensity, detected_script, self._cfg.script_intensity_scales, method_name,
+                font=meta.get("font"), font_scales=self._cfg.font_intensity_scales,
+            )
             aug_img = self._apply_augmentation(
                 clean, method_name, intensity, target_height, text_height=text_height
             )
@@ -1335,28 +1488,45 @@ class ImageRenderer:
         self,
         img_array: np.ndarray,
         enabled_methods: list[tuple[str, AugMethodConfig]],
+        mask: np.ndarray | None = None,
+        script: str | None = None,
+        font: str | None = None,
     ) -> list[tuple[str, np.ndarray]]:
         """Apply isolated augmentations to an existing image.
 
-        Existing images have unknown glyph height, so an enabled size guard
-        excludes destructive methods without estimating glyphs from backgrounds.
+        Existing images have unknown glyph height unless an explicit binary *mask*
+        is provided. If *mask* is supplied, glyph height is computed from the mask.
         Returns one image per eligible method, or clean when none are eligible.
         """
+        text_height: int | None = None
+        if mask is not None and isinstance(mask, np.ndarray):
+            active_rows = np.flatnonzero(np.any(mask > 0, axis=1))
+            text_height = int(active_rows[-1] - active_rows[0] + 1) if active_rows.size else 0
+
+        min_guard = max(
+            self._cfg.min_text_height_for_augmentation,
+            self._cfg.min_glyph_height_for_augmentation,
+        )
+
         results: list[tuple[str, np.ndarray]] = []
         for method_name, method_cfg in enabled_methods:
-            if not method_cfg.enabled or not self._augmentation_allowed(method_name, None):
+            if not method_cfg.enabled or not self._augmentation_allowed(method_name, text_height):
                 continue
 
             intensity = method_cfg.sample_intensity()
-            aug_img = self._apply_augmentation(img_array, method_name, intensity)
+            intensity = scale_intensity_for_script(
+                intensity, script, self._cfg.script_intensity_scales, method_name,
+                font=font, font_scales=self._cfg.font_intensity_scales,
+            )
+            aug_img = self._apply_augmentation(img_array, method_name, intensity, text_height=text_height)
             if aug_img is not None:
                 results.append((method_name, aug_img))
 
         if (
             not results
-            and self._cfg.min_text_height_for_augmentation > 0
+            and min_guard > 0
             and not any(
-                c.enabled and self._augmentation_allowed(n, None) for n, c in enabled_methods
+                c.enabled and self._augmentation_allowed(n, text_height) for n, c in enabled_methods
             )
         ):
             results.append(("clean", img_array.copy()))
@@ -1374,17 +1544,25 @@ class ImageRenderer:
         text always fits inside its clean canvas by construction, and a
         uniform resize preserves that.
         """
+        return self._resize_image_and_mask(img, None, target_height)[0]
+
+    def _resize_image_and_mask(
+        self, img: np.ndarray, mask: np.ndarray | None, target_height: int | None = None
+    ) -> tuple[np.ndarray, np.ndarray | None]:
+        """Apply the same resize and sampled placement to pixels and glyph coverage."""
         h, w = img.shape[:2]
         if h <= 0:
-            return img
+            return img, mask
 
         th = target_height if target_height is not None else self.image_height
         scale = th / h
         new_w = max(1, round(w * scale))
         img = cv2.resize(img, (new_w, th), interpolation=cv2.INTER_LINEAR)
+        if mask is not None:
+            mask = cv2.resize(mask, (new_w, th), interpolation=cv2.INTER_NEAREST)
 
         if self.image_width is None:
-            return img
+            return img, mask
 
         if new_w < self.image_width:
             bg_val = self._estimate_bg(img)
@@ -1406,10 +1584,16 @@ class ImageRenderer:
                 borderType=cv2.BORDER_CONSTANT,
                 value=border_val,
             )
+            if mask is not None:
+                mask = cv2.copyMakeBorder(
+                    mask, 0, 0, left_pad, right_pad, cv2.BORDER_CONSTANT, value=0
+                )
         elif new_w > self.image_width:
             img = cv2.resize(img, (self.image_width, th))
+            if mask is not None:
+                mask = cv2.resize(mask, (self.image_width, th), interpolation=cv2.INTER_NEAREST)
 
-        return img
+        return img, mask
 
     @staticmethod
     def _estimate_bg(img: np.ndarray) -> int:

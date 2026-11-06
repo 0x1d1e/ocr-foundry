@@ -108,8 +108,8 @@ lmdb-map-size-gb: 256
 workers: 0             # 0 = auto
 worker-timeout: 300
 
-# DPI
-dpi-mode: native
+# Per-font factors combine with script factors; use exact paths or unique filenames.
+font-intensity-scale: {}  # e.g. {Moul.ttf: 0.8}; finite, non-negative factors
 
 # Text normalization
 norm_unicode_norm: ""  # skipped by default; khmernormalizer normalizes internally

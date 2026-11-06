@@ -9,20 +9,17 @@ All methods follow the signature:
 
 where *img* is a HxW or HxWxC uint8 numpy array and *intensity* is in [0, 1].
 """
-
 from __future__ import annotations
 
 import os
 import random
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
 
 from .logging import get_logger
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 _LOGGER = get_logger("augmentation")
 
@@ -51,6 +48,58 @@ def _normalize_odd_kernel_limit(value: int, minimum: int = 3) -> int:
         limit += 1
     return limit
 
+
+def match_font_scale(font: str | Path | None, font_scales: dict[str, float] | None) -> float:
+    """Resolve an exact font path first, then a unique filename (validated at renderer setup)."""
+    if not font or not font_scales:
+        return 1.0
+    font_path = Path(font)
+    if str(font) in font_scales:
+        return font_scales[str(font)]
+    for key, factor in font_scales.items():
+        if Path(key).name != key and Path(key).resolve() == font_path.resolve():
+            return factor
+    return font_scales.get(font_path.name, 1.0)
+
+
+def scale_intensity_for_script(
+    intensity: float,
+    script: str | None,
+    script_scales: dict[str, float] | None,
+    method_name: str | None = None,
+    is_pixel_height: bool = False,
+    font: str | Path | None = None,
+    font_scales: dict[str, float] | None = None,
+) -> float:
+    """Scale sampled augmentation intensity by script and font multipliers.
+
+    Script and font factors combine multiplicatively (total_scale = script_scale * font_scale).
+    When multiple fonts appear in a mixed or cluster run, the primary font factor determines
+    the line-level font multiplier.
+    For normalized methods (0-1 intensity), clamps to [0.0, 1.0].
+    For pixel-height methods (e.g. extreme_resize), scales absolute pixels
+    without clamping to 1.0 (clamping only to minimum 1.0 px).
+    """
+    script_scale = 1.0
+    if script and script_scales:
+        s = script_scales.get(script)
+        if s is None:
+            for k, v in script_scales.items():
+                if k.lower() == script.lower():
+                    s = v
+                    break
+        if s is not None:
+            script_scale = float(s)
+
+    font_scale = match_font_scale(font, font_scales)
+    total_scale = script_scale * font_scale
+
+    if total_scale == 1.0:
+        return intensity
+
+    if is_pixel_height or method_name == "extreme_resize":
+        return float(max(1.0, intensity * total_scale))
+    return float(max(0.0, min(1.0, intensity * total_scale)))
 
 # Output helpers
 
@@ -977,7 +1026,8 @@ def apply_luminous_halo(img: np.ndarray, intensity: float, **kwargs: Any) -> np.
         # Near-white fill on a 1-channel light page erases the glyph. Keep the ink.
         out = img_f * (1.0 - alpha) + 255.0 * alpha
     else:
-        color = cv2.cvtColor(np.uint8([[[hue, 140, 255]]]), cv2.COLOR_HSV2RGB)[0, 0]
+        hsv_pixel = np.array([[[hue, 140, 255]]], dtype=np.uint8)
+        color = cv2.cvtColor(hsv_pixel, cv2.COLOR_HSV2RGB)[0, 0]
         alpha3 = alpha[..., np.newaxis]
         out = img_f * (1.0 - alpha3) + color.astype(np.float32) * alpha3
         if bg_lum >= 128.0:

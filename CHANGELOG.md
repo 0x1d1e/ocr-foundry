@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Cluster-aware font fallback (`--cluster-font-fallback` CLI flag, `cluster_font_fallback: true` in YAML): segments lines into grapheme clusters via `split_grapheme_clusters` (preserving combining marks and Khmer coeng sequences), resolves fallback fonts across the pool, and renders multi-run RAQM segments aligned to a common baseline.
+- Ground-truth labels preserve normalized logical text without visual reordering; raw source text remains separate when normalization changes it.
+- JSONL corpus manifest ingestion supports source identity, language/script, domain, source URI/license, retrieval time, content hash, normalization policy, restrictions and raw text.
+- Run records persist observed ingestion/filter counts, including explicit external splits; unread records beyond a passing-line cap are not counted.
+- Per-image provenance sidecar: `provenance.jsonl` propagates all manifest attributes per generated image when `record_metadata=True`.
+- Additive `metadata.jsonl` fields: `font_sha256`, `runtime_version`, and `original_text` (recorded when NFC normalization modifies input text).
+- Mask-aware degradation guard: binary `glyph_mask` generated during rendering and resized synchronously with the text canvas.
+- Glyph-mask height guard: `--min-glyph-height-for-augmentation` measures the line's glyph-ink extent after resizing, excluding decorations. It does not measure the smallest individual glyph/component.
+- External mask support in `ImageRenderer.augment_image(img, enabled_methods, mask=...)` for evaluating or augmenting external images.
+- Script-aware intensity scaling: `--script-intensity-scale SCRIPT=FACTOR,...` (YAML `script_intensity_scales: {SCRIPT: FACTOR, ...}`) scales augmentation intensity deterministically based on detected ISO 15924 script codes.
+- Per-font calibration: `--font-intensity-scale` accepts exact paths or unique filenames, combines with script factors, and uses the primary font for mixed/cluster lines. Pixel-height methods retain pixel units.
+- Append-only root/split `run_manifest.jsonl` records canonical configuration SHA-256, effective settings, runtime versions, ingestion counts and font inventories. Font license nameID 13/14 values are embedded claims, with null for absent records.
+- Benchmark strata expansion: added `"resolution"` to benchmark strata alongside language, script, and domain.
+- Opt-in cross-split near-duplicate leakage detection: `benchmark verify --check-near-duplicates` checks character trigram Jaccard similarity (`--near-duplicate-threshold`, default `0.8`).
+- Comparison report formatting: `khocr-gen benchmark compare --format {text,json,markdown}` supports Markdown table output via `format_comparison_markdown`.
+- Note on evaluation tooling: the benchmark suite is an offline comparison harness; real-document evaluation requires user-provided rights-reviewed datasets and external OCR model predictions.
+- Page flips in layout pipeline: `--page-flip {none,horizontal,vertical,both}` transforms raster pixels and all polygon/baseline coordinates together.
+- Page transform sampling ranges: `--page-scale-range MIN MAX` and `--page-rotation-range MIN MAX` sample scale and rotation deterministically per page from uniform ranges.
+- Opt-in layout schema v5: RAQM glyph-positioned Unicode-whitespace word annotations with logical code point offsets; native top-to-bottom vertical writing; paginated tables with cell/line hierarchy and partial final rows. Word/table/cell polygons follow affine, perspective and mesh transforms, with conservative crop validation. Explicit layout YAML and `configs/layout.yml` cover the option surface. Shared libraqm with linked FreeType and RAQM-enabled Pillow are required for word/vertical modes.
+
+### Changed
+- Decoupled `dev` from `rust` optional packaging extras in `pyproject.toml`: `dev` installs pure-Python development and testing tools without requiring a Rust toolchain; `rust` builds and installs native acceleration crate `khocr-gen-core`.
+- Hardened CI workflow on Ubuntu 24.04: expanded test matrix across Python 3.12, 3.13, and 3.14 x Rust acceleration (native vs. pure-Python fallback); converted all linter (`ruff`), type checker (`ty`), formatter (`cargo fmt`), and Clippy checks into strictly enforced required merge gates (no `continue-on-error`); added CLI rendering smoke testing for word boxes, tables, geometric transforms, vertical CJK, and mixed font fallback.
+
+### Fixed
+- Resolved all strict Rust Clippy warnings across `rust/src/utils.rs`, `rust/src/lib.rs`, and `rust/src/augmentation.rs` (slice iterators, integer parity checks, division fallbacks, closure cleanup, and 8x8 matrix elimination).
+- Resolved all Python `ty` type checker diagnostics across `benchmark.py`, `rendering.py`, and `augmentation.py`.
+- Generalized system font path resolution across Ubuntu Noble (`/usr/share/fonts/truetype/noto`, `/usr/share/fonts/opentype/noto`) and Arch (`/usr/share/fonts/noto`, `/usr/share/fonts/noto-cjk`) paths in multilingual, layout, and parallel test suites.
+- Mixed-script font fallback passes generation and layout preflight while rejecting uncovered clusters and invalid controls. Whole-line bidi resolution preserves visual ordering across font boundaries.
+- Decorated images and glyph masks come from one render and share resize/padding geometry without extra random draws.
+- Script scaling preserves pixel-height units for `extreme_resize`; YAML mappings and glyph-height validation match the CLI contract.
+- JSONL rereading preserves explicit normalization policy. Markdown benchmark reports retain fixture evidence disclaimers.
+### Removed
+- Removed unwired prototype `rust/src/rendering.rs`.
+- Removed unused native font manager/face bindings and their `fontdue`/`ttf-parser` dependencies; live native span splitting remains in `utils.rs`.
+- Removed the unused DPI rendering selector; `lowdpi` and `oversample` augmentations remain available.
+- Removed unreferenced Rust acceleration bindings and helpers: `apply_hsv`, `clamp_u8`, `image_is_blank_rust`, and `write_image_rust`.
+
 ## [0.2.0] - 2026-11-06
 
 ### Changed

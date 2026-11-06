@@ -1,11 +1,68 @@
 //! Shared utilities for the khocr-gen Rust acceleration backend.
 //!
-//! Image helpers, border estimation, kernel normalisation, and numpy
-//! array conversions used across augmentation, rendering, and font modules.
+//! Image helpers, border estimation, kernel normalisation, and text span splitting.
 
 use numpy::ndarray::ArrayView2;
 use rayon::prelude::*;
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Script {
+    Khmer,
+    English,
+    Other,
+}
+
+pub struct TextSpan {
+    pub text: String,
+    pub script: Script,
+}
+
+/// Split text into contiguous script spans.
+pub fn split_text_into_spans(text: &str) -> Vec<TextSpan> {
+    if text.is_empty() {
+        return vec![];
+    }
+
+    fn char_script(c: char) -> Script {
+        let cp = c as u32;
+        if (0x1780..=0x17FF).contains(&cp) || (0x19E0..=0x19FF).contains(&cp) {
+            Script::Khmer
+        } else if (0x41..=0x5A).contains(&cp)
+            || (0x61..=0x7A).contains(&cp)
+            || (0x30..=0x39).contains(&cp)
+        {
+            Script::English
+        } else {
+            Script::Other
+        }
+    }
+
+    let mut spans: Vec<TextSpan> = Vec::new();
+    let mut chars = text.chars();
+    let first = chars.next().unwrap();
+    let mut cur_script = char_script(first);
+    let mut cur_buf = String::from(first);
+
+    for ch in chars {
+        let s = char_script(ch);
+        if matches!(s, Script::Other) || s == cur_script {
+            cur_buf.push(ch);
+        } else {
+            spans.push(TextSpan {
+                text: cur_buf,
+                script: cur_script,
+            });
+            cur_script = s;
+            cur_buf = String::from(ch);
+        }
+    }
+    spans.push(TextSpan {
+        text: cur_buf,
+        script: cur_script,
+    });
+
+    spans
+}
 // ── Background estimation ────────────────────────────────────────────────
 
 /// Estimate the background colour from image border pixels (median of edges).
@@ -32,7 +89,7 @@ pub fn estimate_bg_gray(img: ArrayView2<'_, u8>) -> u8 {
 
     samples.sort_unstable();
     let mid = samples.len() / 2;
-    if samples.len() % 2 == 0 {
+    if samples.len().is_multiple_of(2) {
         ((samples[mid - 1] as u16 + samples[mid] as u16) / 2) as u8
     } else {
         samples[mid]
@@ -44,7 +101,7 @@ pub fn estimate_bg_gray(img: ArrayView2<'_, u8>) -> u8 {
 /// Normalise an odd kernel size to the nearest odd value >= `minimum`.
 pub fn normalize_odd_kernel_limit(value: i32, minimum: i32) -> u32 {
     let limit = value.max(minimum) as u32;
-    if limit % 2 == 0 {
+    if limit.is_multiple_of(2) {
         limit + 1
     } else {
         limit
@@ -64,29 +121,6 @@ pub fn clamp_f32_to_u8(v: f32) -> u8 {
     }
 }
 
-#[inline]
-pub fn clamp_u8(v: i32) -> u8 {
-    if v <= 0 {
-        0
-    } else if v >= 255 {
-        255
-    } else {
-        v as u8
-    }
-}
-
-// ── Image blank check ─────────────────────────────────────────────────────
-
-/// Check if an image is blank (too few dark pixels).
-pub fn image_is_blank(img: ArrayView2<'_, u8>, threshold: u8, min_ratio: f32) -> bool {
-    let total = (img.nrows() * img.ncols()) as f32;
-    if total < 1.0 {
-        return true;
-    }
-    let dark_count: usize = img.iter().filter(|&&p| p < threshold).count();
-    (dark_count as f32 / total) < min_ratio
-}
-
 // ── Downscale helper ──────────────────────────────────────────────────────
 
 /// Downscale an 8-bit grayscale image using box (area) filtering.
@@ -101,7 +135,7 @@ pub fn downscale_gray(img: &[u8], w: usize, h: usize, new_w: usize, new_h: usize
         let y_end = ((dy + 1) as f64 * y_ratio).ceil() as usize;
         let y_end = y_end.min(h);
 
-        for dx in 0..new_w {
+        for (dx, pixel) in row.iter_mut().enumerate() {
             let x_start = (dx as f64 * x_ratio) as usize;
             let x_end = ((dx + 1) as f64 * x_ratio).ceil() as usize;
             let x_end = x_end.min(w);
@@ -114,11 +148,7 @@ pub fn downscale_gray(img: &[u8], w: usize, h: usize, new_w: usize, new_h: usize
                     count += 1;
                 }
             }
-            row[dx] = if count > 0 {
-                (sum / count) as u8
-            } else {
-                0
-            };
+            *pixel = sum.checked_div(count).unwrap_or(0) as u8;
         }
     });
     out

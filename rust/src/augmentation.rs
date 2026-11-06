@@ -6,10 +6,10 @@
 //!
 //! The Python-side dispatching is handled in `lib.rs` via PyO3 wrappers.
 
+use crate::utils::{clamp_f32_to_u8, normalize_odd_kernel_limit};
 use rand::Rng;
 use rand_distr::Distribution;
 use rayon::prelude::*;
-use crate::utils::{clamp_f32_to_u8, normalize_odd_kernel_limit};
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Sauvola local-threshold degradation
@@ -23,9 +23,17 @@ pub fn apply_sauvola(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> 
 
     // Determine window size
     let max_win = w.min(h);
-    let max_win = if max_win % 2 == 0 { max_win - 1 } else { max_win };
+    let max_win = if max_win.is_multiple_of(2) {
+        max_win - 1
+    } else {
+        max_win
+    };
     let window = 25usize.min(max_win).max(3);
-    let window = if window % 2 == 0 { window - 1 } else { window };
+    let window = if window.is_multiple_of(2) {
+        window - 1
+    } else {
+        window
+    };
     let half = window / 2;
 
     let k = 0.05 + intensity * 0.45;
@@ -42,8 +50,7 @@ pub fn apply_sauvola(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> 
             let mut row_sum: u64 = 0;
             for x in 0..w {
                 row_sum += img[y * w + x] as u64;
-                integ[(y + 1) * (w + 1) + (x + 1)] =
-                    integ[y * (w + 1) + (x + 1)] + row_sum;
+                integ[(y + 1) * (w + 1) + (x + 1)] = integ[y * (w + 1) + (x + 1)] + row_sum;
             }
         }
         integ
@@ -155,7 +162,11 @@ pub fn apply_vertical_crop(img: &[u8], w: usize, h: usize, intensity: f32) -> Ve
     // Find rows with foreground content (pixels darker than bg-20)
     let fg_threshold = bg.saturating_sub(20);
     let fg_rows: Vec<usize> = (0..h)
-        .filter(|&y| img[y * w..(y + 1) * w].iter().any(|&p| p < fg_threshold.max(1)))
+        .filter(|&y| {
+            img[y * w..(y + 1) * w]
+                .iter()
+                .any(|&p| p < fg_threshold.max(1))
+        })
         .collect();
 
     let mut rng = rand::thread_rng();
@@ -296,7 +307,10 @@ pub fn apply_jpeg_compression(img: &[u8], w: usize, h: usize, intensity: f32) ->
     {
         let cursor = Cursor::new(&mut jpeg_buf);
         let encoder = JpegEncoder::new_with_quality(cursor, quality);
-        if encoder.write_image(img, w as u32, h as u32, image::ExtendedColorType::L8).is_err() {
+        if encoder
+            .write_image(img, w as u32, h as u32, image::ExtendedColorType::L8)
+            .is_err()
+        {
             return img.to_vec();
         }
     }
@@ -344,7 +358,7 @@ pub fn apply_rotation(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8>
 
     let mut result = vec![bg; w * h];
     result.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
-        for x in 0..w {
+        for (x, pixel) in row.iter_mut().enumerate() {
             // Inverse transform: find source pixel
             let ex = x as f32 * scale_x;
             let ey = y as f32 * scale_y;
@@ -366,9 +380,8 @@ pub fn apply_rotation(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8>
                 let b = img[iy * w + ix1] as f32;
                 let c = img[iy1 * w + ix] as f32;
                 let d = img[iy1 * w + ix1] as f32;
-                let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b)
-                    + fy * ((1.0 - fx) * c + fx * d);
-                row[x] = clamp_f32_to_u8(val);
+                let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b) + fy * ((1.0 - fx) * c + fx * d);
+                *pixel = clamp_f32_to_u8(val);
             }
         }
     });
@@ -406,40 +419,43 @@ pub fn apply_rotation_rgb(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec
     let ecy = new_h / 2.0;
 
     let mut result = vec![0u8; w * h * 3];
-    result.par_chunks_mut(w * 3).enumerate().for_each(|(y, row)| {
-        for x in 0..w {
-            let ex = x as f32 * scale_x;
-            let ey = y as f32 * scale_y;
-            let dx = ex - ecx;
-            let dy = ey - ecy;
-            let sx = cos_a * dx + sin_a * dy + cx;
-            let sy = -sin_a * dx + cos_a * dy + cy;
+    result
+        .par_chunks_mut(w * 3)
+        .enumerate()
+        .for_each(|(y, row)| {
+            for x in 0..w {
+                let ex = x as f32 * scale_x;
+                let ey = y as f32 * scale_y;
+                let dx = ex - ecx;
+                let dy = ey - ecy;
+                let sx = cos_a * dx + sin_a * dy + cx;
+                let sy = -sin_a * dx + cos_a * dy + cy;
 
-            let px = x * 3;
-            if sx >= 0.0 && sx < w as f32 - 1.0 && sy >= 0.0 && sy < h as f32 - 1.0 {
-                let fx = sx.fract();
-                let fy = sy.fract();
-                let ix = sx as usize;
-                let iy = sy as usize;
-                let ix1 = (ix + 1).min(w - 1);
-                let iy1 = (iy + 1).min(h - 1);
+                let px = x * 3;
+                if sx >= 0.0 && sx < w as f32 - 1.0 && sy >= 0.0 && sy < h as f32 - 1.0 {
+                    let fx = sx.fract();
+                    let fy = sy.fract();
+                    let ix = sx as usize;
+                    let iy = sy as usize;
+                    let ix1 = (ix + 1).min(w - 1);
+                    let iy1 = (iy + 1).min(h - 1);
 
-                for c in 0..3 {
-                    let a = img[(iy * w + ix) * 3 + c] as f32;
-                    let b = img[(iy * w + ix1) * 3 + c] as f32;
-                    let cc = img[(iy1 * w + ix) * 3 + c] as f32;
-                    let d = img[(iy1 * w + ix1) * 3 + c] as f32;
-                    let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b)
-                        + fy * ((1.0 - fx) * cc + fx * d);
-                    row[px + c] = clamp_f32_to_u8(val);
+                    for c in 0..3 {
+                        let a = img[(iy * w + ix) * 3 + c] as f32;
+                        let b = img[(iy * w + ix1) * 3 + c] as f32;
+                        let cc = img[(iy1 * w + ix) * 3 + c] as f32;
+                        let d = img[(iy1 * w + ix1) * 3 + c] as f32;
+                        let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b)
+                            + fy * ((1.0 - fx) * cc + fx * d);
+                        row[px + c] = clamp_f32_to_u8(val);
+                    }
+                } else {
+                    row[px] = bg[0];
+                    row[px + 1] = bg[1];
+                    row[px + 2] = bg[2];
                 }
-            } else {
-                row[px] = bg[0];
-                row[px + 1] = bg[1];
-                row[px + 2] = bg[2];
             }
-        }
-    });
+        });
 
     result
 }
@@ -461,13 +477,11 @@ pub fn apply_background_texture(img: &[u8], w: usize, h: usize, intensity: f32) 
             let sigma = 1.0 + intensity * 10.0;
             let alpha = 0.05 + intensity * 0.25;
             let dist = rand_distr::Normal::new(0.0, sigma).unwrap();
-            out.par_iter_mut().for_each_init(
-                || rand::thread_rng(),
-                |rng, pixel| {
+            out.par_iter_mut()
+                .for_each_init(rand::thread_rng, |rng, pixel| {
                     let noise: f32 = dist.sample(rng);
                     *pixel += noise * alpha;
-                },
-            );
+                });
         }
         1 => {
             // Coarse texture
@@ -542,11 +556,7 @@ pub fn apply_lowdpi(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> {
 
 pub fn apply_oversample(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> {
     let alpha = 1.0 + intensity * 0.5;
-    let kernel: [f32; 9] = [
-        -0.5, -0.5, -0.5,
-        -0.5, 5.0 * alpha, -0.5,
-        -0.5, -0.5, -0.5,
-    ];
+    let kernel: [f32; 9] = [-0.5, -0.5, -0.5, -0.5, 5.0 * alpha, -0.5, -0.5, -0.5, -0.5];
     convolve_3x3(img, w, h, &kernel)
 }
 
@@ -572,7 +582,10 @@ pub fn apply_perspective(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<
     let dst: [[f32; 2]; 4] = [
         [rng.gen_range(0.0..d), rng.gen_range(0.0..d)],
         [w as f32 - rng.gen_range(0.0..d), rng.gen_range(0.0..d)],
-        [w as f32 - rng.gen_range(0.0..d), h as f32 - rng.gen_range(0.0..d)],
+        [
+            w as f32 - rng.gen_range(0.0..d),
+            h as f32 - rng.gen_range(0.0..d),
+        ],
         [rng.gen_range(0.0..d), h as f32 - rng.gen_range(0.0..d)],
     ];
 
@@ -629,8 +642,7 @@ pub fn apply_elastic(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> 
             let c = img[iy1 * w + ix] as f32;
             let d = img[iy1 * w + ix1] as f32;
 
-            let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b)
-                + fy * ((1.0 - fx) * c + fx * d);
+            let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b) + fy * ((1.0 - fx) * c + fx * d);
             row[x] = val.clamp(0.0, 255.0) as u8;
         }
     });
@@ -679,25 +691,16 @@ pub fn apply_online_noise(img: &[u8], _w: usize, _h: usize, intensity: f32) -> V
     let dist = rand_distr::Normal::new(0.0, sigma).unwrap();
 
     img.par_iter()
-        .map_init(
-            || rand::thread_rng(),
-            |rng, &p| {
-                let noise: f32 = dist.sample(rng);
-                clamp_f32_to_u8(p as f32 + noise)
-            },
-        )
+        .map_init(rand::thread_rng, |rng, &p| {
+            let noise: f32 = dist.sample(rng);
+            clamp_f32_to_u8(p as f32 + noise)
+        })
         .collect()
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
 // HSV color jitter (grayscale images pass through unchanged)
 // ──────────────────────────────────────────────────────────────────────────────
-
-pub fn apply_hsv(img: &[u8], _w: usize, _h: usize, _intensity: f32) -> Vec<u8> {
-    // For grayscale images, HSV jitter is a no-op.
-    // RGB handling is done on the Python side by converting to RGB first.
-    img.to_vec()
-}
 
 pub fn apply_hsv_rgb(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> {
     let total = w * h;
@@ -707,8 +710,16 @@ pub fn apply_hsv_rgb(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> 
     // At intensity == 0.0, factor == upper == 1.0: the range is a single
     // point, which rand's gen_range rejects as empty. Fall back to that
     // point directly rather than sampling.
-    let s_mult = if factor < upper { rng.gen_range(factor..upper) } else { factor };
-    let v_mult = if factor < upper { rng.gen_range(factor..upper) } else { factor };
+    let s_mult = if factor < upper {
+        rng.gen_range(factor..upper)
+    } else {
+        factor
+    };
+    let v_mult = if factor < upper {
+        rng.gen_range(factor..upper)
+    } else {
+        factor
+    };
 
     let mut result = vec![0u8; total * 3];
     result.par_chunks_mut(3).enumerate().for_each(|(i, rgb)| {
@@ -721,19 +732,18 @@ pub fn apply_hsv_rgb(img: &[u8], w: usize, h: usize, intensity: f32) -> Vec<u8> 
         let min_val = r.min(g).min(b);
         let delta = max_val - min_val;
 
-        let h: f32;
         let s = if max_val > 0.0 { delta / max_val } else { 0.0 };
         let v = max_val;
 
-        if delta < 1e-6 {
-            h = 0.0;
+        let h: f32 = if delta < 1e-6 {
+            0.0
         } else if (max_val - r).abs() < 1e-6 {
-            h = (g - b) / delta + if g < b { 6.0 } else { 0.0 };
+            (g - b) / delta + if g < b { 6.0 } else { 0.0 }
         } else if (max_val - g).abs() < 1e-6 {
-            h = (b - r) / delta + 2.0;
+            (b - r) / delta + 2.0
         } else {
-            h = (r - g) / delta + 4.0;
-        }
+            (r - g) / delta + 4.0
+        };
 
         // Modify S and V
         let s_new = (s * s_mult).clamp(0.0, 1.0);
@@ -782,36 +792,34 @@ pub fn apply_reverse(img: &[u8], _w: usize, _h: usize, _intensity: f32) -> Vec<u
 // Brightness/contrast jitter
 // ──────────────────────────────────────────────────────────────────────────────
 
-pub fn apply_brightness_contrast(
-    img: &[u8],
-    _w: usize,
-    _h: usize,
-    intensity: f32,
-) -> Vec<u8> {
+pub fn apply_brightness_contrast(img: &[u8], _w: usize, _h: usize, intensity: f32) -> Vec<u8> {
     let spread = 0.02 + intensity * 0.23;
     let mut rng = rand::thread_rng();
     let alpha = rng.gen_range((1.0 - spread)..(1.0 + spread));
     // At intensity == 0.0 the beta range collapses to a single point (0.0),
     // which rand's gen_range rejects as empty; sample only when non-empty.
     let beta_bound = 30.0 * intensity;
-    let beta = if beta_bound > 0.0 { rng.gen_range(-beta_bound..beta_bound) } else { 0.0 };
+    let beta = if beta_bound > 0.0 {
+        rng.gen_range(-beta_bound..beta_bound)
+    } else {
+        0.0
+    };
 
     img.par_iter()
         .map(|&p| clamp_f32_to_u8(p as f32 * alpha + beta))
         .collect()
 }
 
-pub fn apply_brightness_contrast_rgb(
-    img: &[u8],
-    _w: usize,
-    _h: usize,
-    intensity: f32,
-) -> Vec<u8> {
+pub fn apply_brightness_contrast_rgb(img: &[u8], _w: usize, _h: usize, intensity: f32) -> Vec<u8> {
     let spread = 0.02 + intensity * 0.23;
     let mut rng = rand::thread_rng();
     let alpha = rng.gen_range((1.0 - spread)..(1.0 + spread));
     let beta_bound = 30.0 * intensity;
-    let beta = if beta_bound > 0.0 { rng.gen_range(-beta_bound..beta_bound) } else { 0.0 };
+    let beta = if beta_bound > 0.0 {
+        rng.gen_range(-beta_bound..beta_bound)
+    } else {
+        0.0
+    };
 
     img.par_iter()
         .map(|&p| clamp_f32_to_u8(p as f32 * alpha + beta))
@@ -931,7 +939,7 @@ fn estimate_bg_gray_flat(img: &[u8], w: usize, h: usize) -> u8 {
     }
     samples.sort_unstable();
     let mid = samples.len() / 2;
-    if samples.len() % 2 == 0 {
+    if samples.len().is_multiple_of(2) {
         ((samples[mid - 1] as u16 + samples[mid] as u16) / 2) as u8
     } else {
         samples[mid]
@@ -957,7 +965,7 @@ fn estimate_bg_rgb_flat(img: &[u8], w: usize, h: usize) -> [u8; 3] {
         }
         samples.sort_unstable();
         let mid = samples.len() / 2;
-        result[c] = if samples.len() % 2 == 0 {
+        result[c] = if samples.len().is_multiple_of(2) {
             ((samples[mid - 1] as u16 + samples[mid] as u16) / 2) as u8
         } else {
             samples[mid]
@@ -970,9 +978,10 @@ fn erode_gray(img: &[u8], w: usize, h: usize, ksize: usize) -> Vec<u8> {
     let half = ksize / 2;
     let mut result = vec![255u8; w * h];
     let y_end = h.saturating_sub(half);
+    let x_end = w.saturating_sub(half);
     result.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
         if y >= half && y < y_end {
-            for x in half..w.saturating_sub(half) {
+            for (x, pixel) in row.iter_mut().enumerate().take(x_end).skip(half) {
                 let mut min_val = 255u8;
                 for dy in 0..ksize {
                     for dx in 0..ksize {
@@ -981,7 +990,7 @@ fn erode_gray(img: &[u8], w: usize, h: usize, ksize: usize) -> Vec<u8> {
                         min_val = min_val.min(img[py * w + px]);
                     }
                 }
-                row[x] = min_val;
+                *pixel = min_val;
             }
         }
     });
@@ -992,9 +1001,10 @@ fn dilate_gray(img: &[u8], w: usize, h: usize, ksize: usize) -> Vec<u8> {
     let half = ksize / 2;
     let mut result = vec![0u8; w * h];
     let y_end = h.saturating_sub(half);
+    let x_end = w.saturating_sub(half);
     result.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
         if y >= half && y < y_end {
-            for x in half..w.saturating_sub(half) {
+            for (x, pixel) in row.iter_mut().enumerate().take(x_end).skip(half) {
                 let mut max_val = 0u8;
                 for dy in 0..ksize {
                     for dx in 0..ksize {
@@ -1003,7 +1013,7 @@ fn dilate_gray(img: &[u8], w: usize, h: usize, ksize: usize) -> Vec<u8> {
                         max_val = max_val.max(img[py * w + px]);
                     }
                 }
-                row[x] = max_val;
+                *pixel = max_val;
             }
         }
     });
@@ -1015,13 +1025,13 @@ fn dilate_gray_1d_horizontal(img: &[u8], w: usize, h: usize, ksize: usize) -> Ve
     let x_end = w.saturating_sub(half);
     let mut result = vec![0u8; w * h];
     result.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
-        for x in half..x_end {
+        for (x, pixel) in row.iter_mut().enumerate().take(x_end).skip(half) {
             let mut max_val = 0u8;
             for dx in 0..ksize {
                 let px = x - half + dx;
                 max_val = max_val.max(img[y * w + px]);
             }
-            row[x] = max_val;
+            *pixel = max_val;
         }
     });
     result
@@ -1052,9 +1062,9 @@ fn upscale_nearest_f32(src: &[f32], sw: usize, sh: usize, dw: usize, dh: usize) 
     let y_ratio = sh as f64 / dh as f64;
     dst.par_chunks_mut(dw).enumerate().for_each(|(dy, row)| {
         let sy = ((dy as f64) * y_ratio) as usize;
-        for dx in 0..dw {
+        for (dx, pixel) in row.iter_mut().enumerate() {
             let sx = ((dx as f64) * x_ratio) as usize;
-            row[dx] = src[sy * sw + sx];
+            *pixel = src[sy * sw + sx];
         }
     });
     dst
@@ -1066,9 +1076,9 @@ fn upscale_nearest_u8(src: &[u8], sw: usize, sh: usize, dw: usize, dh: usize) ->
     let y_ratio = sh as f64 / dh as f64;
     dst.par_chunks_mut(dw).enumerate().for_each(|(dy, row)| {
         let sy = ((dy as f64) * y_ratio) as usize;
-        for dx in 0..dw {
+        for (dx, pixel) in row.iter_mut().enumerate() {
             let sx = ((dx as f64) * x_ratio) as usize;
-            row[dx] = src[sy * sw + sx];
+            *pixel = src[sy * sw + sx];
         }
     });
     dst
@@ -1076,7 +1086,11 @@ fn upscale_nearest_u8(src: &[u8], sw: usize, sh: usize, dw: usize, dh: usize) ->
 
 fn gaussian_blur_f32(img: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     let kernel_size = ((sigma * 4.0).ceil() as usize).max(3);
-    let kernel_size = if kernel_size % 2 == 0 { kernel_size + 1 } else { kernel_size };
+    let kernel_size = if kernel_size.is_multiple_of(2) {
+        kernel_size + 1
+    } else {
+        kernel_size
+    };
     let half = kernel_size / 2;
 
     let mut kernel: Vec<f32> = (0..kernel_size)
@@ -1104,7 +1118,11 @@ fn gaussian_blur_f32(img: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
                     weight += kv;
                 }
             }
-            row[x] = if weight > 0.0 { sum / weight } else { img[y * w + x] };
+            row[x] = if weight > 0.0 {
+                sum / weight
+            } else {
+                img[y * w + x]
+            };
         }
     });
 
@@ -1121,7 +1139,11 @@ fn gaussian_blur_f32(img: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
                     weight += kv;
                 }
             }
-            row[x] = if weight > 0.0 { sum / weight } else { tmp[y * w + x] };
+            row[x] = if weight > 0.0 {
+                sum / weight
+            } else {
+                tmp[y * w + x]
+            };
         }
     });
 
@@ -1134,7 +1156,7 @@ fn convolve_3x3(img: &[u8], w: usize, h: usize, kernel: &[f32; 9]) -> Vec<u8> {
     let x_end = w.saturating_sub(1);
     result.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
         if y >= 1 && y < y_end {
-            for x in 1..x_end {
+            for (x, pixel) in row.iter_mut().enumerate().take(x_end).skip(1) {
                 let mut sum = 0.0f32;
                 for dy in 0..3usize {
                     for dx in 0..3usize {
@@ -1143,7 +1165,7 @@ fn convolve_3x3(img: &[u8], w: usize, h: usize, kernel: &[f32; 9]) -> Vec<u8> {
                         sum += img[py * w + px] as f32 * kernel[dy * 3 + dx];
                     }
                 }
-                row[x] = clamp_f32_to_u8(sum);
+                *pixel = clamp_f32_to_u8(sum);
             }
         }
     });
@@ -1202,8 +1224,8 @@ fn solve_8x8(a: &[[f32; 8]; 8], b: &[f32; 8]) -> [f32; 8] {
         // Find pivot
         let mut max_row = col;
         let mut max_val = m[col][col].abs();
-        for row in col + 1..8 {
-            let val = m[row][col].abs();
+        for (row, m_row) in m.iter().enumerate().skip(col + 1) {
+            let val = m_row[col].abs();
             if val > max_val {
                 max_val = val;
                 max_row = row;
@@ -1216,10 +1238,11 @@ fn solve_8x8(a: &[[f32; 8]; 8], b: &[f32; 8]) -> [f32; 8] {
         if pivot.abs() < 1e-10 {
             break;
         }
-        for row in col + 1..8 {
-            let factor = m[row][col] / pivot;
-            for j in col..9 {
-                m[row][j] -= factor * m[col][j];
+        let pivot_row = m[col];
+        for target_row in m.iter_mut().skip(col + 1) {
+            let factor = target_row[col] / pivot;
+            for (val, &p) in target_row[col..9].iter_mut().zip(&pivot_row[col..9]) {
+                *val -= factor * p;
             }
         }
     }
@@ -1249,7 +1272,7 @@ fn warp_perspective_gray(img: &[u8], w: usize, h: usize, mat: &[f32; 9], fill: u
     };
 
     result.par_chunks_mut(w).enumerate().for_each(|(dy, row)| {
-        for dx in 0..w {
+        for (dx, pixel) in row.iter_mut().enumerate() {
             let w_out = inv[6] * dx as f32 + inv[7] * dy as f32 + inv[8];
             if w_out.abs() < 1e-10 {
                 continue;
@@ -1271,9 +1294,8 @@ fn warp_perspective_gray(img: &[u8], w: usize, h: usize, mat: &[f32; 9], fill: u
                 let c = img[iy1 * w + ix] as f32;
                 let d = img[iy1 * w + ix1] as f32;
 
-                let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b)
-                    + fy * ((1.0 - fx) * c + fx * d);
-                row[dx] = clamp_f32_to_u8(val);
+                let val = (1.0 - fy) * ((1.0 - fx) * a + fx * b) + fy * ((1.0 - fx) * c + fx * d);
+                *pixel = clamp_f32_to_u8(val);
             }
         }
     });
@@ -1282,8 +1304,7 @@ fn warp_perspective_gray(img: &[u8], w: usize, h: usize, mat: &[f32; 9], fill: u
 }
 
 fn invert_3x3(m: &[f32; 9]) -> Option<[f32; 9]> {
-    let det = m[0] * (m[4] * m[8] - m[5] * m[7])
-        - m[1] * (m[3] * m[8] - m[5] * m[6])
+    let det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6])
         + m[2] * (m[3] * m[7] - m[4] * m[6]);
 
     if det.abs() < 1e-10 {

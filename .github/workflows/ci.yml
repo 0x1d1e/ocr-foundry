@@ -8,44 +8,136 @@ on:
 
 jobs:
   python:
-    name: python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    name: "python ${{ matrix.python-version }} (rust: ${{ matrix.rust-accel }})"
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ["3.12", "3.13", "3.14"]
+        rust-accel: [true, false]
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install system dependencies (fonts, RAQM, FriBidi, FreeType)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libraqm0 libraqm-dev libfribidi0 libfribidi-dev libfreetype6-dev fonts-noto-core fonts-noto-cjk fonts-dejavu-core fonts-khmeros fonts-khmeros-core || sudo apt-get install -y libraqm0 libraqm-dev libfribidi0 libfribidi-dev libfreetype6-dev fonts-noto-core fonts-noto-cjk fonts-dejavu-core fonts-khmeros
+
+      - name: Set up font directories and compatibility symlinks
+        run: |
+          sudo ln -s /usr/share/fonts/truetype/noto /usr/share/fonts/noto || true
+          sudo ln -s /usr/share/fonts/opentype/noto /usr/share/fonts/noto-cjk || true
+          mkdir -p fonts/english fonts/khmer
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf fonts/english/times.ttf
+          if [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ]; then
+            ln -sf /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fonts/english/ARIAL.TTF
+          else
+            ln -sf /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf fonts/english/ARIAL.TTF
+          fi
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf fonts/english/ARIALBD.TTF
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-Italic.ttf fonts/english/ARIALI.TTF
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-BoldItalic.ttf fonts/english/ARIALBI.TTF
+          ln -sf /usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf fonts/khmer/NotoSansKhmer-Regular.ttf
+          ln -sf /usr/share/fonts/truetype/noto/NotoSansKhmer-Bold.ttf fonts/khmer/NotoSansKhmer-Bold.ttf
+          if [ -f /usr/share/fonts/truetype/ttf-khmeros-core/KhmerOS.ttf ]; then
+            ln -sf /usr/share/fonts/truetype/ttf-khmeros-core/KhmerOS.ttf fonts/khmer/KhmerOS.ttf
+          elif [ -f /usr/share/fonts/truetype/khmeros/KhmerOS.ttf ]; then
+            ln -sf /usr/share/fonts/truetype/khmeros/KhmerOS.ttf fonts/khmer/KhmerOS.ttf
+          fi
+
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        if: matrix.rust-accel
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.0"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v4
         with:
+          version: "0.13.7"
           enable-cache: true
-          # This project intentionally has no uv.lock; key the uv cache from its manifest.
           cache-dependency-glob: pyproject.toml
 
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
 
-      - name: Sync dependencies (builds the Rust extension via maturin)
+      - name: Sync dependencies with native Rust extension
+        if: matrix.rust-accel
+        run: uv sync --extra dev --extra rust --python ${{ matrix.python-version }}
+
+      - name: Sync dependencies pure-Python (no Rust extension)
+        if: ${{ !matrix.rust-accel }}
         run: uv sync --extra dev --python ${{ matrix.python-version }}
 
-      - name: Lint (ruff check)
+      - name: Assert native Rust acceleration is active
+        if: matrix.rust-accel
+        run: |
+          uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert HAS_RUST_ACCEL and _native is not None, 'Native acceleration must be active'"
+
+      - name: Assert native extension is absent and pure-Python fallback is active
+        if: ${{ !matrix.rust-accel }}
+        run: |
+          uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert not HAS_RUST_ACCEL and _native is None, 'Pure-Python fallback must be active without native extension'"
+
+      - name: Lint (ruff)
         run: uv run ruff check .
 
-      - name: Type check (ty, non-blocking)
+      - name: Type check (ty)
         run: uv run ty check
-        continue-on-error: true
 
-      - name: Test
+      - name: Test (pytest with coverage)
         run: uv run pytest --cov=khocr_gen --cov-report=term-missing
+
+      - name: CLI rendering smoke test (words, tables, transforms, vertical, fallback)
+        run: |
+          mkdir -p /tmp/smoke_fonts /tmp/smoke_in /tmp/smoke_out
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /tmp/smoke_fonts/NotoSans-Regular.ttf || ln -sf /usr/share/fonts/noto/NotoSans-Regular.ttf /tmp/smoke_fonts/NotoSans-Regular.ttf
+          ln -sf /usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf /tmp/smoke_fonts/NotoSansKhmer-Regular.ttf || ln -sf /usr/share/fonts/noto/NotoSansKhmer-Regular.ttf /tmp/smoke_fonts/NotoSansKhmer-Regular.ttf
+          ln -sf /usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc /tmp/smoke_fonts/NotoSerifCJK-Regular.ttc || ln -sf /usr/share/fonts/noto-cjk/NotoSerifCJK-Regular.ttc /tmp/smoke_fonts/NotoSerifCJK-Regular.ttc
+
+          cat << 'EOF' > /tmp/smoke_in/corpus_horizontal.txt
+          Hello world 123
+          សួស្តី Hello 123
+          Testing line layout and table cells
+          EOF
+
+          uv run ocr-foundry layout \
+            --corpus /tmp/smoke_in/corpus_horizontal.txt \
+            --output /tmp/smoke_out/horizontal \
+            --fonts /tmp/smoke_fonts \
+            --multilingual \
+            --cluster-font-fallback \
+            --include-words \
+            --enable-tables --table-rows 2 --table-cols 2 \
+            --writing-mode horizontal-tb \
+            --page-width 500 --page-height 400 --margin 20 \
+            --page-scale 1.1 --page-rotation 5 --page-flip both \
+            --page-elastic-amplitude 2 --page-perspective 0 2 -2 0 0 -2 2 0
+
+          test -f /tmp/smoke_out/horizontal/annotations.jsonl
+          test -d /tmp/smoke_out/horizontal/pages
+
+          cat << 'EOF' > /tmp/smoke_in/corpus_vertical.txt
+          日本 語文
+          縦書 文字
+          EOF
+
+          uv run ocr-foundry layout \
+            --corpus /tmp/smoke_in/corpus_vertical.txt \
+            --output /tmp/smoke_out/vertical \
+            --fonts /tmp/smoke_fonts \
+            --multilingual \
+            --include-words \
+            --enable-tables --table-rows 1 --table-cols 2 \
+            --writing-mode vertical-rl \
+            --page-width 500 --page-height 400 --margin 20
+
+          test -f /tmp/smoke_out/vertical/annotations.jsonl
+          test -d /tmp/smoke_out/vertical/pages
 
   rust:
     name: rust (fmt, clippy, build)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: rust
@@ -53,8 +145,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.99.0"
           components: rustfmt, clippy
 
       - name: Cache cargo
@@ -62,15 +155,11 @@ jobs:
         with:
           workspaces: rust
 
-      # Existing code isn't fully cargo-fmt/clippy clean yet; keep these visible
-      # but non-blocking until that cleanup happens separately. Build is the real gate.
-      - name: Format check (non-blocking)
+      - name: Format check
         run: cargo fmt --check
-        continue-on-error: true
 
-      - name: Clippy (non-blocking)
+      - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
-        continue-on-error: true
 
       - name: Build (release)
         run: cargo build --release

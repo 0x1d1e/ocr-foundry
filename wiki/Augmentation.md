@@ -27,25 +27,33 @@ A method with `blur-prob: 0.4` is selected twice as often as one with `sauvola-p
 its `-prob` to `0.0` disables a method entirely. Keys are written `<method>-prob`,
 `<method>-min`, `<method>-max`. See **[Configuration](Configuration)**.
 
-### Clean samples and text-height guard
+### Clean samples and degradation guards
 
 `--clean-prob F` (YAML `clean-prob`, default `0`) is an absolute clean-image
 probability before weighted method selection in one-image text generation.
-`--min-text-height-for-augmentation PX` (YAML spelling identical, default `0`)
-opts into a destructive-method gate. Height is visible line ink after output
-resizing on a known white plain render: inclusive span of rows with any channel
-below 128. It excludes padding; it is not canvas height, font size or the smallest
-glyph height. Lines below the threshold are excluded; equality passes.
 
+`--min-text-height-for-augmentation PX` (YAML spelling identical, default `0`)
+and `--min-glyph-height-for-augmentation PX` (YAML `min_glyph_height_for_augmentation`,
+default `0`) opt into destructive-method size gates. Zero disables them.
+
+During rendering, a binary `glyph_mask` is generated alongside the text canvas and resized
+synchronously with the line. The glyph height guard inspects the active pixel height of
+this mask, measuring the line's glyph-ink extent rather than the whole-line bounding box.
+This prevents text decorations (underlines, halos, highlight boxes) from artificially inflating
+measured ink and bypassing the size guard. It does not measure the height of each individual
+glyph or component. For plain renders without decorations or masks, line-ink height is
+measured as the row span of pixels darker than 128 on white.
 Guarded methods are `geo_warp`, `vertical_crop`, `blur`, `distortion`, `rotation`,
 `lowdpi`, `extreme_resize`, `low_contrast_caption`, `perspective`, `elastic`,
 `random_crop`, `online_blur`, `pixelation`, `morphological`, `anisotropic_dilation`,
 and `luminous_halo`. Filtering occurs before method/intensity sampling and before
 application, including Rust. Color methods remain eligible. Unlisted noise,
-compression and Sauvola operations are not gated. Decorated/effect renders and
-external images currently have unknown glyph height and block these guarded
-methods conservatively. If none remain, the opt-in guard emits the clean image.
-A kernel failure is still a failure. Zero retains legacy behavior.
+compression and Sauvola operations are not gated.
+
+For pre-existing images (image-dir mode), `ImageRenderer.augment_image(img, enabled_methods, mask=...)`
+accepts an optional binary mask. If provided, glyph height is computed directly from the mask;
+otherwise glyph height is treated as unknown and blocks guarded methods conservatively.
+If no enabled method remains eligible, the guard emits the clean image.
 
 The threshold does not certify readability, protect every small glyph inside a
 tall line, or constrain intermediate downsample size. Foreground-cutting crops
@@ -71,9 +79,16 @@ absolute pixel heights. The method maps the normalized value to physical units:
 | `geo_warp` | corner displacement [0.5, 12] px |
 | `lowdpi` | downsample ratio [0.15, 0.80] |
 | `luminous_halo` | blur sigma `0.5 + intensity × 0.10 × min(h, w)` (capped), halo opacity [0.25, 0.80] |
-
 Individual methods' mappings are listed below.
 
+### Script intensity scaling
+
+`--script-intensity-scale SCRIPT=FACTOR,...` (YAML `script_intensity_scales: {SCRIPT: FACTOR, ...}`)
+scales the sampled augmentation intensity deterministically by a per-script multiplier.
+The script of the rendered line is detected automatically matching ISO 15924 script codes
+(e.g. `Khmr=0.7,Latn=0.9`). This combines multiplicatively with `--font-intensity-scale`.
+Normalized methods clamp to `[0,1]`; `extreme_resize` retains pixel units with a minimum
+height of one pixel.
 ---
 
 ## Scanner / camera degradations

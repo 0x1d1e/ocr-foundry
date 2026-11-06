@@ -33,30 +33,28 @@ enabled. Legacy mode with no methods retains its existing no-image behavior
 unless the height guard is enabled. Per-method preview and existing-image APIs
 do not sample `clean-prob`; it controls one-image text generation only.
 
-### Minimum text-height guard
+### Minimum text and glyph height guards
 
-`--min-text-height-for-augmentation PX` (YAML
-`min-text-height-for-augmentation`, integer, default `0`) enables an opt-in gate.
-Zero disables it and retains legacy augmentation selection/application. Negative
-or noninteger values are rejected. A positive threshold excludes the following
-methods **before method and intensity sampling**, and checks again before
-application, including native Rust dispatch:
+`--min-text-height-for-augmentation PX` (YAML `min-text-height-for-augmentation`, default `0`)
+and `--min-glyph-height-for-augmentation PX` (YAML `min-glyph-height-for-augmentation`, default `0`)
+enable opt-in size gates. Zero disables them and retains legacy augmentation behavior.
+Negative or noninteger values are rejected. A positive threshold excludes destructive methods
+**before method and intensity sampling**, and checks again before application:
 
 `geo_warp`, `vertical_crop`, `blur`, `distortion`, `rotation`, `lowdpi`,
 `extreme_resize`, `low_contrast_caption`, `perspective`, `elastic`, `random_crop`,
 `online_blur`, `pixelation`, `morphological`, `anisotropic_dilation`, `luminous_halo`.
 
-For plain and mixed-font clean text renders, height is the inclusive row span
-of visible line ink after output resizing: pixels with any channel below 128
-on the known white background. Padding and faint interpolation fringes are
-excluded. This is a line-ink measurement, **not canvas height, font point size,
-x-height or the minimum height of individual glyphs/spans**. Equality passes:
-a 24-pixel line can receive guarded methods with a threshold of 24, but a
-23-pixel line cannot. Empty ink measures zero. Decorations/effects can inflate
-ink through underlines, boxes or halos, so their height is currently unknown.
-Existing external images also have unknown glyph height; the guard does not
-infer glyphs from their arbitrary backgrounds. Unknown height blocks guarded
-methods conservatively.
+A binary `glyph_mask` is generated during rendering and resized synchronously with the text canvas.
+`--min-glyph-height-for-augmentation` checks the active pixel height of this mask, measuring
+the line's glyph-ink extent rather than the whole-line bounding box. This prevents text decorations
+(such as underlines, shadow boxes, or halos) from artificially inflating the measured ink height
+and bypassing the guard. It does not measure the height of each individual glyph or diacritic component.
+For plain renders without decorations or masks, line-ink height is measured as the inclusive row
+span of pixels darker than 128 on white.
+For pre-existing images, `ImageRenderer.augment_image(img, enabled_methods, mask=...)` accepts an
+explicit binary mask. When provided, glyph height is computed from the mask; otherwise, glyph
+height is treated as unknown and blocks guarded methods conservatively.
 
 Eligible methods keep their relative weights; color operations such as `hsv`,
 `reverse`, `brightness_contrast` and `gradient_illumination` remain available.
@@ -95,8 +93,13 @@ The method maps this to physical units:
 | lowdpi | downsample ratio [0.15, 0.80] |
 | luminous_halo | blur sigma `0.5 + intensity * 0.10 * min(h, w)` (capped), halo opacity [0.25, 0.80] |
 
----
+### Script intensity scaling
 
+`--script-intensity-scale SCRIPT=FACTOR,...` (YAML `script_intensity_scales: {SCRIPT: FACTOR, ...}`)
+scales sampled augmentation intensity deterministically by a per-script multiplier.
+The line's script is detected matching ISO 15924 script codes (e.g. `Khmr=0.7,Latn=0.9`).
+This combines multiplicatively with `--font-intensity-scale`. Normalized methods clamp
+to `[0,1]`; `extreme_resize` keeps pixel units with a minimum of one pixel.
 ## Augmentation Methods (27 methods)
 
 ### `sauvola`: Sauvola Local Threshold Degradation

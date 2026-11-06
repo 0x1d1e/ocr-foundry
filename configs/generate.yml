@@ -83,8 +83,9 @@ lmdb-verbose: false                   # print LMDB packing progress
 workers: 0                            # 0 = auto
 worker-timeout: 300
 
-# DPI
-dpi-mode: native
+# Per-font calibration: exact paths or unique filenames including extension.
+# Multiplies script factors; mixed/cluster lines use the primary font factor.
+font-intensity-scale: {}               # e.g. {Moul.ttf: 0.8}
 
 # Rendering style
 bg-color-mode: random                 # default | paper_tones | colored | dark_mode | gradient | random

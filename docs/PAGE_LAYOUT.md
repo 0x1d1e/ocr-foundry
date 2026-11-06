@@ -1,8 +1,9 @@
 # Page layout composition (`khocr-gen layout`)
 
-Composes cleanly rendered corpus lines into page images with versioned
-line-level annotations. It reuses the existing line rasterizer and normalizer so
-annotation text matches the pixels that were drawn.
+Composes corpus lines into page images with versioned annotations. Defaults use
+the existing clean line rasterizer. Word and vertical modes shape one paragraph
+with RAQM and rasterize its positioned FreeType glyphs. Labels remain logical
+text after the configured corpus normalization and layout tab-to-space cleanup.
 
 ## CLI
 
@@ -13,12 +14,18 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
     [--width PX] [--line-height PX] [--color-mode {1,3}]
     [--columns N] [--column-gap PX] [--page-direction {ltr,rtl}]
     [--include-baseline] [--include-polygon] [--hierarchy]
+    [--include-words] [--writing-mode {horizontal-tb,vertical-rl,vertical-lr}]
+    [--enable-tables] [--table-rows N] [--table-columns N]
+    [--table-border-width PX] [--table-padding PX] [--config FILE]
     [--page-scale FACTOR] [--page-rotation DEGREES] [--page-crop X Y W H]
+    [--page-flip {none,horizontal,vertical,both}]
+    [--page-scale-range MIN MAX] [--page-rotation-range MIN MAX]
     [--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY]
     [--page-elastic-amplitude PX] [--page-contrast FACTOR] [--page-noise N]
     [--min-length N] [--max-length N] [--lines N]
     [--multilingual] [--language TAG] [--font-pool DIR]
     [--direction {auto,ltr,rtl}] [--shaping-language TAG]
+    [--cluster-font-fallback]
     [normalizer flags...]
 ```
 
@@ -27,6 +34,87 @@ khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
   directories and symlinks (including dangling symlinks) are refused.
 - Exit codes: `0` (published export), `1` (occupied/unsupported destination),
   `2` (invalid configuration, missing inputs, export error or zero pages).
+
+## Words, vertical writing and tables (v5)
+
+`--include-words`, a vertical `--writing-mode`, or `--enable-tables` selects
+schema v5. With these options off, historical v1-v4 output stays unchanged.
+The transform's own `contract_version` still describes its affine/mesh model.
+Every layout option can be supplied in an explicit `--config FILE`, using flat
+underscore or dash keys; CLI flags override YAML. Layout does not auto-load a
+recipe. See `configs/layout.yml` for an example.
+
+| Option | Default | Contract |
+|---|---|---|
+| `include_words` | `false` | Add `words` to each line, from glyph clusters and raster bounds. |
+| `writing_mode` | `horizontal-tb` | Also accepts `vertical-rl` and `vertical-lr`. |
+| `enable_tables` | `false` | Fill cells with complete corpus lines. |
+| `table_rows` | `3` | Positive maximum rows per page table; overflow starts another page. |
+| `table_columns` (`--table-cols` alias) | `3` | Positive cell count per row. |
+| `table_border_width` | `1` | Nonnegative integer border width in pixels; zero hides borders. |
+| `table_padding` | `6` | Nonnegative integer inset in addition to the border. |
+
+Word tokens split **only on explicit Unicode whitespace** (`str.isspace`, as
+used by Python's Unicode `\S+`). Thus `Hello world` gives two tokens and unspaced
+Khmer gives one. U+200B ZERO WIDTH SPACE is **not** Unicode whitespace: it remains
+inside a token, as do joiners and combining marks. These are whitespace tokens,
+not linguistic Khmer word segmentation. `start` and `end` are zero-based,
+half-open **Unicode code point offsets into the line's exported `text`**:
+`line.text[start:end] == word.text`. They are neither UTF-8 byte offsets nor
+grapheme counts, and need not index raw input when normalization changed it.
+
+Each word has a stable page/line-derived `id`, `line_id`, logical page-wide
+`reading_order`, `text`, offsets, continuous pixel-edge `polygon`, and an
+outward-rounded integer `box`. Glyphs are shaped once across the entire logical
+paragraph, including font ranges and bidi context. The raster uses those same
+glyph indices and positions. Word rectangles enclose their actual glyph
+bitmaps; a token spanning disjoint bidi runs can enclose intervening content.
+Decorative underlines are line decoration, excluded from word glyph bounds.
+No word is independently rendered or located using pixel gaps or prefix widths.
+The rounded resize factors and actual padding displacement move both pixels and
+word geometry, followed by the page placement and transform.
+
+Word/vertical modes require a **shared libraqm** exposing its glyph API and linked
+public FreeType API, plus RAQM-enabled Pillow. Install your OS's libraqm package
+if the startup check fails; bundled Pillow RAQM alone may not expose this API.
+The direct ctypes binding uses public FreeType ABI structure prefixes and C
+scalar types; rasterization and shaping share that library's FreeType instance.
+The exercised platform is Linux x86-64; other loader/ABI combinations require
+their own runtime checks. Missing symbols fail with an actionable error.
+The optional Rust extension is not required. Fonts must cover the logical text;
+`--cluster-font-fallback` assigns connected/grapheme-safe font ranges before the
+whole paragraph is shaped. This is runtime capability, not uniform platform or
+language-quality certification.
+
+Vertical writing uses native RAQM `ttb` shaping, including font vertical
+substitutions/metrics, and never rotates a horizontal raster. Each line runs
+top-to-bottom; successive complete lines fill columns right-to-left (`vertical-rl`)
+or left-to-right (`vertical-lr`), then paginate. `line_height` controls column
+thickness in vertical modes; `width` is a horizontal-mode fixed canvas width.
+Lines scale uniformly to fit page content without clipping. Vertical
+`baseline.kind` is `vertical_canvas_centerline`, explicitly a canvas centerline
+heuristic rather than a glyph baseline. Horizontal baselines retain the
+documented ink-projection heuristic. Labels stay in logical source order.
+
+Tables use the content rectangle. Complete input lines fill cells row-major,
+physically left-to-right or right-to-left according to `page_direction`. Cell
+rows expand to the tallest fitted line; oversized lines scale uniformly to fit
+the available cell width and maximum page height. Height overflow and the row
+limit start another table page. Final partial rows export empty cells with empty
+line links. A table never crosses document groups. Vertical text uses the same
+cell fitter and native shaper. Table mode determines the grid instead of the
+ordinary multi-column page flow; within each cell, `writing_mode` controls text.
+
+`tables` records have `id`, `reading_order`, `polygon`, `box`, logical `cell_ids`
+and `line_orders`. Each cell has `id`, `table_id`, physical zero-based `row` and
+`col`, `row_span`/`col_span` (both 1), logical `reading_order`, polygon/box and
+`line_ids`/`line_orders`. Lines link back through `table_id`/`cell_id`. With
+`hierarchy`, table blocks link the table, cells and lines; spans remain one per
+line. All words, tables and cells use the same affine/perspective/elastic/crop
+transform as the raster. Polygon edges split at every intersected mesh edge;
+their AABBs include all split vertices. The existing conservative crop contract
+also retains empty cells and table borders. Invalid settings or unsafe crops,
+including a failure on a later page, publish no partial export.
 
 ### Page geometry flags
 
@@ -48,20 +136,25 @@ With page transforms disabled, existing v1/v2 output bytes are unchanged.
 | `--page-scale FACTOR` | `1` | Positive finite scale. Round scaled page dimensions with Python `round` (ties to even); use the actual width/height ratios. Reject dimensions below one pixel. |
 | `--page-rotation DEGREES` | `0` | Finite signed degrees; positive rotates visually counterclockwise. Expand the canvas to contain the rotated page. |
 | `--page-crop X Y W H` | absent | Positive integer rectangle inside the expanded output; retain all line canvases, optional geometry and nonwhite raster pixels. |
+| `--page-flip {none,horizontal,vertical,both}` | `none` | Flip mode applied after rotation and crop. Horizontally, vertically, or both flips raster pixels and all polygon/baseline coordinates. |
+| `--page-scale-range MIN MAX` | absent | Positive finite range `(min, max)` with `min <= max`. Samples scale uniformly per page using deterministic page-seeded pseudorandomness. Overrides `--page-scale`. |
+| `--page-rotation-range MIN MAX` | absent | Finite range `(min, max)` with `min <= max` in degrees. Samples rotation uniformly per page using deterministic page-seeded pseudorandomness. Overrides `--page-rotation`. |
 
-Order is resize → expanded rotation → crop. Scale and rotation are rasterized
+Order is resize → expanded rotation → crop → flip. Scale and rotation are rasterized
 once using OpenCV linear interpolation with a constant white border (255 in
-every channel); crop is an exact integer slice. Parameters are fixed and consume
-no random draws. These options belong to `layout`, with no YAML configuration
-path. They are independent of line augmentation and optional Rust acceleration.
-Flips and sampling ranges are outside this contract; perspective, a bounded
-elastic mesh and photometric effects belong to the separate v4 contract below.
+every channel); crop is an exact integer slice; flip reflects pixels and coordinates.
+When sampling ranges are provided, parameters are sampled deterministically per page
+via SHAKE-256 streams keyed by seed, page id, and transform stage. These options
+belong to `layout` and can also be set in an explicit layout YAML recipe. They
+are independent of line augmentation and optional Rust acceleration. Perspective,
+a bounded elastic mesh and photometric effects use the v4 transform contract below.
 Transformed canvases are limited to 32,766 pixels per dimension and
 64 million pixels; impossible sizes fail before allocation.
 
-A nondefault scale, an effective rotation (not a multiple of 360°), or any
-explicit crop selects schema v3. Defaults (including explicit scale 1/rotation 0)
-keep v1/v2, with no resampling, additional fields or random draws.
+A nondefault scale, an effective rotation (not a multiple of 360°), an active flip,
+configured sampling ranges, or any explicit crop selects schema v3. Defaults
+(including explicit scale 1/rotation 0/flip none) keep v1/v2, with no resampling,
+additional fields or random draws.
 
 ### Perspective, elastic mesh and photometric degradation (v4)
 
@@ -72,10 +165,10 @@ keep v1/v2, with no resampling, additional fields or random draws.
 | `--page-contrast FACTOR` | `1` | Finite factor in `[0.75, 1]`: `255 - FACTOR * (255 - pixel)`. `1` is a no-op. |
 | `--page-noise N` | `0` | Integer `0..8`: uniform integer noise in `[-N, N]`, one sample per pixel shared by all channels. `0` is a no-op. |
 
-Any effective v4 option selects schema v4 and transform `contract_version: 2`.
-Affine-only runs stay v3. Neutral values, including explicit ones, keep the
-earlier v1/v2/v3 bytes. These are fixed CLI options with no YAML path, and they
-are independent of line augmentation and optional Rust acceleration.
+Any effective v4 option selects schema v4 (or v5 when M5 features are enabled)
+and transform `contract_version: 2`. Affine-only output stays v3 unless v5 is
+selected. Neutral values keep earlier bytes. Options also accept explicit layout
+YAML and are independent of line augmentation and optional Rust acceleration.
 
 Order: source → actual resize → expanded rotation → perspective → support
 expansion → elastic mesh → integer crop → photometric degradation. Geometry uses

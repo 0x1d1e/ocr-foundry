@@ -34,13 +34,35 @@ direction; `ltr` and `rtl` override it. Measurement and drawing use identical
 shaping options. Labels retain logical UTF-8 order, including bidi controls;
 never reverse Arabic or Hebrew labels into visual order.
 
-New mode currently accepts plain horizontal whole lines. Text decorations and
-text effects are rejected, including sub/superscript options that split text by
-codepoint, and `mixed-font-prob` must be zero. The legacy Khmer/ASCII span renderer
-is not general bidi or font fallback. Use a font covering the complete line;
-cluster-safe font fallback, vertical text, ruby, wrapping, page layout and reading
-order are staged work. Coverage alone does not establish correct language
-shaping or legibility.
+### Single-font and cluster-aware font fallback
+
+By default, multilingual mode renders each line with a single font from the pool
+that covers every character in the line.
+
+Enabling cluster-aware font fallback (`--cluster-font-fallback` / `cluster_font_fallback: true`)
+relaxes the requirement that a single font cover every glyph. Text is segmented into
+grapheme clusters using `split_grapheme_clusters`, ensuring combining marks (accents,
+vowels, viramas, variation selectors) and Khmer coeng sequences (U+17D2 + consonant)
+remain attached to their base character. If the primary font lacks glyphs for certain
+clusters, fallback fonts from the pool are assigned to unsupported runs. Connected
+cursive letters stay in one shaping span and one font, preserving Arabic joining
+context. A font must cover the complete connected span. Preflight and rendering
+reject the entire line if any visible cluster or connected span is unsupported by
+the pool, or the text contains invalid controls. `--font-mode all` emits whole-line
+eligible fonts where available, otherwise one fallback rendering.
+
+Multi-run rendering resolves bidi levels across the complete logical line before
+placing RAQM-shaped runs along a shared baseline. Mixed-font RTL text requires the
+FriBidi shared library; a missing library is an error rather than guessed ordering.
+A binary `glyph_mask` is generated in the same render and shares image resizing
+and horizontal placement, including random padding.
+
+**Ground-truth label invariant:** The label written to `labels.txt` and `metadata.jsonl`
+always equals the normalized logical text in Unicode order (or raw text when normalization
+leaves it unchanged). No visual reordering is applied to labels, including bidirectional or fallback text.
+
+Vertical text, ruby, wrapping, page layout and reading order remain separate stages.
+Coverage alone does not establish correct language shaping or legibility.
 
 ## Font pools and collections
 
@@ -100,6 +122,38 @@ visible glyph; a line consisting only of whitespace/controls is rejected. Identi
 policy runs with or without Rust acceleration. The optional unshaped Rust text
 renderer is not activated.
 
+## Corpus manifests and provenance tracking
+
+JSONL corpus files (`.jsonl`) support full provenance metadata ingestion. Each JSONL
+record can supply up to 10 metadata fields:
+
+```json
+{"text": "Bonjour le monde", "source_id": "src-01/p1", "source_group": "src-01", "language": "fr", "script": "Latn", "domain": "news", "source_uri": "https://example.org/corpus", "license": "CC-BY-4.0", "retrieved_at": "2026-01-15", "source_sha256": "abcdef...", "normalization_policy": "nfc", "consent_or_restrictions": "open access"}
+```
+
+Lines sharing the same `source_group` (or alias `doc_id`) are kept together in the
+same split (train, val, or test), guaranteeing document-disjoint partitioning to prevent
+cross-split leakage.
+
+Corpus loading tracks skipped lines (`too_short`, `too_long`, `empty`, `separator`)
+in `load_corpus_with_stats` and `count_corpus`.
+
+When `--record-metadata` is enabled with a JSONL corpus, two sidecar files are produced
+per split:
+1. `metadata.jsonl`: Additive record containing image filename, text, bounding box dimensions,
+   font path, font size, augmentation name and intensity, `text_height`, plus
+   `font_sha256` (SHA-256 digest of the primary font file), `used_fonts` (SHA-256 and embedded
+   licenses for all faces used in the line), `runtime_version` (generator package version),
+   and `original_text` (populated whenever NFC normalization modifies the raw input text).
+2. `provenance.jsonl`: Comprehensive sidecar linking each generated image filename to its
+   original manifest attributes (`source_id`, `source_group`, `language`, `script`, `domain`,
+   `source_uri`, `license`, `retrieved_at`, `source_sha256`, `normalization_policy`,
+   `consent_or_restrictions`, and `original_text`). Plain `.txt` corpora omit this file.
+
+Every run also appends to `run_manifest.jsonl` at the dataset root and within each split.
+Records include canonical recipe SHA-256, runtime versions, sampling configuration,
+observed ingestion counts and font inventories.
+
 ## Validation scope
 
 The implementation accepts extensible script capabilities rather than claiming
@@ -112,7 +166,7 @@ fonts and skip explicitly if fonts or RAQM are unavailable.
 | Khmer | Existing rendering tests plus multilingual raster checks | Real document CER and stacked-mark review across fonts |
 | Arabic | RAQM RTL raster, logical label serial/worker checks; initial visual smoke observed connected text | Arabic linguistic review, mixed bidi and contextual-form evaluation |
 | Devanagari, Bengali, Tamil | RAQM nonblank raster integration fixtures | Linguistic review of clusters, marks and font variants |
-| Han, Japanese, Korean | CJK `.ttc` face-0 coverage/render fixture | Locale-specific forms, vertical/ruby layouts and linguistic review |
+| Han, Japanese, Korean | CJK `.ttc` face-0 coverage/render fixture; native vertical CJK layout fixtures | Locale-specific forms, ruby layouts, linguistic review and real-document evaluation |
 | Other scripts/languages | Experimental when one font covers the line and RAQM supports shaping | Per-script fixtures, expert review and real heldout scoring |
 
 Raster checks prove that images and logical labels are produced. They do not
@@ -127,4 +181,6 @@ within its documented filter, includes clean samples, and enables a
 [measured line-height guard](AUGMENTATION.md#minimum-text-height-guard). Mild
 noise/contrast settings and a height threshold still require visual and OCR
 acceptance for each target script. See the [migration roadmap](MULTILINGUAL_ROADMAP.md)
-for provenance, evaluation, and future geometry milestones.
+for provenance, evaluation and the implemented geometry contracts. Word, table and
+vertical layout use the opt-in [page schema v5](PAGE_LAYOUT.md#words-vertical-writing-and-tables-v5);
+whitespace word annotations do not claim linguistic segmentation.

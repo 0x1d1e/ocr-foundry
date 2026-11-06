@@ -37,10 +37,11 @@ To work from source:
 ```bash
 git clone https://github.com/LazyGreed/ocr-foundry.git
 cd ocr-foundry
-uv sync --extra dev
+uv sync --extra dev               # pure-Python dev tools
+uv sync --extra dev --extra rust  # with optional native Rust extension
 ```
 
-The development extra builds the optional Rust extension.
+The `rust` extra builds the optional native acceleration extension.
 
 ## Generate a dataset
 
@@ -87,17 +88,36 @@ ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl
   --normalization NFC
 ```
 
-Multilingual mode requires Pillow RAQM, selects a font covering the complete
-logical Unicode line, and keeps labels in logical UTF-8 order. Arbitrary font
-pools, explicit NFC/no-normalization policies and RTL direction are supported.
-The separate recipe includes clean samples, disables rare oversampling and
-foreground crops, and gates destructive methods by measured line-ink height.
-Legacy defaults remain available. Plain horizontal single-font lines are the
-current boundary; decorations, cluster-safe multi-font fallback, vertical text
-and page geometry are staged. Script fixtures demonstrate rendering capability,
-not universal language quality. See the [capability matrix](docs/MULTILINGUAL.md),
-[real-document scoring protocol](docs/EVALUATION.md), and
-[migration/provenance roadmap](docs/MULTILINGUAL_ROADMAP.md).
+Multilingual mode requires Pillow RAQM, supports cluster-aware font fallback
+(`--cluster-font-fallback`) with grapheme cluster segmentation preserving combining
+marks and Khmer coeng sequences, aligns multi-run segments to a shared baseline,
+and guarantees the logical label equals the raw input text without visual reordering.
+Arbitrary font pools, explicit NFC/no-normalization policies, and RTL direction are supported.
+JSONL corpus manifests ingest up to 10 metadata fields (`script`, `domain`, `source_uri`,
+`license`, `retrieved_at`, `source_sha256`, `normalization_policy`, `consent_or_restrictions`),
+propagate complete provenance into `provenance.jsonl` sidecars, track skipped lines,
+and record `font_sha256`, `runtime_version`, and `original_text` in `metadata.jsonl`.
+
+The realistic recipe includes clean samples, disables rare oversampling and
+foreground crops, and gates destructive methods by actual glyph ink height
+(`--min-glyph-height-for-augmentation`) using a binary glyph mask rather than
+whole-line bounding box. Script intensity scaling (`--script-intensity-scale`)
+adjusts degradation per ISO 15924 script.
+
+Evaluation tooling provides an offline scoring harness (`evaluate` and `benchmark freeze|verify|compare`)
+with stratified scoring across language, script, domain, and resolution, near-duplicate
+cross-split leakage detection, and Markdown table output. Note that the benchmark harness
+is offline; real evaluation requires user-provided rights-reviewed datasets and OCR model
+predictions.
+
+Page layout composition (`ocr-foundry layout`) supports document-disjoint pages,
+multi-column/RTL flow, glyph-positioned whitespace word annotations, native RAQM
+vertical writing and paginated table/cell hierarchy. All geometry follows affine,
+perspective and elastic page transforms. New modes are opt-in; an explicit
+`--config configs/layout.yml` demonstrates their options.
+
+See the [capability matrix](docs/MULTILINGUAL.md), [page layout contract](docs/PAGE_LAYOUT.md),
+[evaluation protocol](docs/EVALUATION.md), and [migration roadmap](docs/MULTILINGUAL_ROADMAP.md).
 
 ## Commands
 
@@ -116,7 +136,8 @@ Run `ocr-foundry <command> --help` for command-specific options.
 ## Development
 
 ```bash
-uv sync --extra dev
+uv sync --extra dev               # pure-Python development
+uv sync --extra dev --extra rust  # or with native Rust acceleration
 
 uv run ruff check .
 uv run pytest --cov=khocr_gen --cov-report=term-missing

@@ -13,11 +13,11 @@ is the primary executable with `khocr-gen` as a compatible alias (see [branding]
 
 | Milestone | Current implementation | Acceptance and next action |
 |---|---|---|
-| 1. Line-first multilingual core | Opt-in RAQM horizontal whole-line rendering; recursive named font pools; shared fail-closed cmap policy; explicit normalization and direction; logical labels; serial/worker propagation | Fixtures cover several scripts and collection face 0. Grow the [capability matrix](MULTILINGUAL.md#validation-scope) with expert-reviewed samples. Whole-line single-font only; stage cluster-aware fallback and mixed bidi decoration separately. |
-| 2. Provenance and realistic sampling | Separate realistic recipe disables rare oversampling and foreground crops, includes clean samples, preserves complete filtered lines; metadata records font, language and augmentation decision; per-split `provenance.jsonl` sidecar maps generated image filenames to `source_id`/`source_group`/`language` from the JSONL manifest | **Done**: JSONL corpus manifest ingestion (`text`, optional `source_id`/`source_group`/`language`, `doc_id` alias), document-disjoint splitting by `source_group`, and `source_id`/`source_group` propagated into `metadata.jsonl`; `provenance.jsonl` is now written per split (train/val/test) when `record_metadata=True` and the source is a JSONL corpus — rows map `image` -> filename plus `source_id`, `source_group`, `language`, and `split`; plain `.txt` corpora and image-dir mode write no `provenance.jsonl`, zero-image JSONL splits write an empty one, and `metadata.jsonl` format is unchanged. Curate licensed deployment corpora and fonts next. |
-| 3. Measured degradation | Opt-in minimum line-ink height after resizing filters destructive methods before sampling and application; unknown height blocks them; clean fallback | Height is not smallest-glyph size or readability certification. Carry actual glyph masks through decorations and external-image paths; calibrate intensities per script/font using OCR and visual checks. |
-| 4. Real-document evaluation | Offline ID-keyed JSONL evaluator reports corpus CER, exact-line accuracy, language groups, explicit raw/NFC scores and optional whitespace WER. `benchmark freeze/verify/compare` adds an offline frozen-suite harness: byte-deterministic lock, exact-hash split/leakage checks, failed attempts kept in fixed denominators, run metadata limited to 32 nesting levels ([details](EVALUATION.md#frozen-benchmark-suites)) | Freeze a rights-reviewed real-document test set and OCR predictions. Record denominators and failed attempts. The harness runs no OCR and decodes no images; no real OCR benchmark result is claimed, and fixture suites do not establish OCR quality. Near-duplicate and template leakage still need manual review. |
-| 5. Hierarchy, geometry and reading order | `layout` composes document-disjoint pages with multi-column/RTL flow, optional ink baseline/polygon and block/line-span hierarchy (v1/v2). Fixed page scale, expanded rotation and conservative crop move pixels and all geometry together (v3), preserving logical order, labels and IDs; exports record the affine matrix and operation provenance. Opt-in v4 adds perspective, a bounded seeded piecewise-affine elastic mesh and pointwise contrast/noise, with annotations transformed exactly and mesh/crop safety checks. No-transform v1/v2 bytes stay unchanged. | See [page coordinate and transform contract](PAGE_LAYOUT.md). Flips, transform sampling ranges, word geometry, tables and vertical layout remain outside this phase. The v4 effects are checked on synthetic fixtures only: nothing is validated on real documents or across languages, and no real OCR benchmark results exist. Crops reject loss of full line canvases or nonwhite pixels. Exports are transactional (staged, then published by one rename), so a failed or zero-page run publishes nothing; crash and power-loss recovery are outside that guarantee. |
+| 1. Line-first multilingual core | Opt-in RAQM whole-line rendering; recursive font pools; fail-closed cmap coverage; explicit normalization and direction; cluster fallback with shared-baseline bidi runs. Labels retain normalized logical text without visual reordering. | Script fixtures cover collection face 0 and worker boundaries. Fluent expert review remains required for deployment languages; capability fixtures do not establish language quality. |
+| 2. Provenance and realistic sampling | JSONL source attributes propagate through document-disjoint splitting into per-image source sidecars. Execution metadata inventories every used font with its hash and embedded nameID 13/14 records. Append-only run manifests capture canonical recipe identity, runtime versions, available/used fonts, sampling settings, ingestion counts and generated counts. | Software support is implemented. Rights-reviewed source corpora, font permissions and deployment sampling decisions remain operator responsibilities. Embedded font records are not independent rights clearance. |
+| 3. Measured degradation | Resized glyph masks measure the line's glyph-ink extent without decorations. External masks support existing images. Script and per-font intensity factors multiply; normalized methods clamp to `[0,1]`, while `extreme_resize` retains pixel units. | Guard and factor behavior are covered by focused fixtures. Empirical script/font calibration against visual and real OCR acceptance remains blocked on reviewed deployment data. The mask guard does not measure each smallest glyph/component. |
+| 4. Real-document evaluation | Offline ID-keyed JSONL evaluator reports corpus CER, exact-line accuracy, language groups, explicit raw/NFC scores and optional whitespace WER. `benchmark freeze/verify/compare` adds an offline frozen-suite harness: byte-deterministic lock, exact-hash split/leakage checks, opt-in near-duplicate cross-split leakage detection via character n-gram Jaccard similarity (`benchmark verify --check-near-duplicates`; default exact byte checks), resolution added to benchmark strata alongside language, script, and domain, format `{text,json,markdown}` output via `format_comparison_markdown`, failed attempts kept in fixed denominators, run metadata limited to 32 nesting levels ([details](EVALUATION.md#frozen-benchmark-suites)). Explicit note: offline harness only; real evaluation requires rights-reviewed external dataset and OCR model. | Evaluation tooling is implemented as an offline harness; real-document evaluation is blocked until user-provided rights-cleared datasets and OCR model predictions are supplied. No real OCR benchmark result is claimed, and fixture suites do not establish OCR quality. Near-duplicate leakage validation is opt-in via `benchmark verify --check-near-duplicates` (default exact byte checks) to catch cross-split text overlap. |
+| 5. Hierarchy, geometry and reading order | Document-disjoint pages, multi-column/RTL flow, glyph-positioned whitespace words with Unicode code point offsets, native RAQM vertical writing, and paginated tables/cells with partial final rows and hierarchy. All word/line/table/cell geometry follows affine, perspective, mesh and crop transforms. New features select schema v5; neutral options preserve v1-v4 output. Explicit layout YAML covers the option surface. | See [page coordinate and transform contract](PAGE_LAYOUT.md). Shared libraqm with linked FreeType and RAQM-enabled Pillow are required for words/vertical modes. Geometry and rendering capability fixtures do not establish language quality or real OCR accuracy. Expert language review and real-document calibration require supplied reviewed evidence. Invalid geometry and unsafe crops fail transactionally. |
 
 Evidence lives with the implementation: `tests/test_multilingual.py` exercises
 coverage, RAQM, logical labels and worker boundaries;
@@ -27,28 +27,44 @@ known metric fixtures and errors. These are capability checks, not universal
 language-quality evidence. Independent smoke/review evidence must name its font,
 script, runtime and scope when attached to a release or experiment.
 
-## Corpus provenance contract to establish
+## Corpus provenance manifest ingestion
 
-Keep a versioned corpus manifest beside source text. The following is a proposed
-curation contract, **not an input format currently consumed by generation**:
+Keep a versioned corpus manifest beside source text. Generation consumes JSONL
+manifest records directly:
 
 ```json
 {"source_id":"collection-A/doc-17/line-3","text":"Café","language":"fr","script":"Latn","domain":"letters","source_group":"collection-A/doc-17","source_uri":"https://example.org/document","license":"document-specific rights statement","retrieved_at":"YYYY-MM-DD","source_sha256":"...","normalization_policy":"nfc","consent_or_restrictions":"..."}
 ```
 
-Track original and normalized text where they differ, removal/filter reasons,
-font file hashes and licenses, recipe revision, generator/runtime versions and
-sampling policy. Avoid storing personal data without a documented basis. Keep
-source/document groups disjoint before line extraction; text-disjoint splitting
-alone cannot prevent document, writer or near-duplicate leakage. Generated image
-IDs now carry original source IDs: with `record_metadata=True` and a JSONL
-corpus, each split directory gets a `provenance.jsonl` sidecar mapping
-`image` -> filename plus `source_id`, `source_group`, `language`, and `split`
-(see `tests/test_provenance.py`). Plain `.txt` corpora write none;
-`metadata.jsonl` remains additive with its font/language/augmentation fields
-plus `source_id`/`source_group`, a useful foundation rather than a complete
-provenance manifest. The manifest contract below stays a curation target, not
-an input format consumed by generation.
+Track original and normalized logical text where they differ, ingestion/filter
+reasons, font binaries, recipe identity and runtime versions. With
+`record_metadata=True` and a JSONL corpus, each split directory gets
+`provenance.jsonl` mapping image filenames to source identity and supplied
+attributes. `original_text`, font hashes and rendering details belong in
+`metadata.jsonl`, alongside `used_fonts` for all faces in mixed or cluster runs.
+Plain `.txt` corpora and image-dir mode write no source sidecar.
+
+`run_manifest.jsonl` is always written at the dataset root and for each generated
+split, including empty splits. Each UTF-8 JSONL record appends a timestamp,
+`recipe_sha256`, package and dependency versions (Python, Unicode, Pillow,
+FreeType, RAQM, HarfBuzz, FriBidi, OpenCV, NumPy, fontTools and native extension),
+effective configuration/overrides, sampling policy, available/used font inventories,
+ingestion statistics and outcomes. `recipe_sha256` hashes canonical sorted JSON
+of `{"config": ..., "overrides": ...}`; it identifies configuration, not a source
+code revision or corpus content hash. Timestamps, observed counts and runtime
+versions are outside that hash. Append generation preserves earlier run records.
+
+Automatic partitioning records `load_corpus_with_stats` counts, including length,
+blank, empty, separator and malformed records encountered before the passing-line
+cap. Unread records are not counted. Explicit external splits record their actual
+reader counts separately; that path applies no length/cap filters. No unavailable
+rejection count is estimated. Each input's `length_filters_applied` flag distinguishes
+these cases. Keep source/document groups disjoint before line extraction;
+text-disjoint splitting alone cannot prevent document or writer leakage.
+
+Font inventories include SHA-256 and embedded license description/URL records
+(nameID 13/14), using `null` when absent. Embedded claims are not independent legal
+clearance; operators must review source-specific permissions and restrictions.
 
 mOSCAR is a candidate multilingual corpus source, not an automatic downloader or
 rights clearance:
@@ -81,13 +97,12 @@ in the target languages inspect clusters, directional runs and distinguishing
 marks. Never select synthetic recipes based only on synthetic validation or
 silently drop OCR failures.
 
-## Geometry decision before page work
+## Page geometry contract
 
-Do not infer page boxes from a line canvas height or fabricate reading order from
-label file order. Future page generation must preserve a document hierarchy with
-stable IDs, parent/child relations, polygons and baseline coordinates tied to the
-actual layout. Define coordinate spaces and transformation rules for every
-resize, warp and crop. Reading order needs explicit relations and validation for
-RTL/LTR mixtures, columns, tables and vertical scripts. Ground-truth exports can
-follow only after rendering and augmentation propagate these annotations and
-check semantic consistency.
+Page generation exports stable IDs, logical reading order and parent/child
+relations for words, lines, tables and cells. Word offsets index the normalized
+logical line label; unspaced scripts remain one token unless Unicode whitespace
+is explicit. Native vertical shaping and table overflow preserve complete labels.
+See [PAGE_LAYOUT.md](PAGE_LAYOUT.md) for continuous pixel-edge coordinates,
+resize/padding transforms, mesh edge intersections and conservative crop safety.
+These contracts are software capabilities, not expert language-quality evidence.

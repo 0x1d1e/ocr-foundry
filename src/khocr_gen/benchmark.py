@@ -22,6 +22,7 @@ from .evaluation import score_records
 
 if TYPE_CHECKING:
     import os
+    from collections.abc import Mapping, Sequence
 
 SCHEMA_VERSION = 1
 LOCK_KIND = "khocr-gen.benchmark.lock"
@@ -29,7 +30,7 @@ DEFAULT_LOCK = "benchmark.lock.json"
 SPLITS = ("train", "dev", "test")
 ROLES = ("baseline", "recipe", "ablation")
 DATA_KINDS = ("fixture", "real_document")
-STRATA = ("language", "script", "domain")
+STRATA = ("language", "script", "domain", "resolution")
 METADATA_KEYS = ("model", "checkpoint", "training", "recipe", "inference", "seed", "environment")
 STATUSES = ("ok", "failed")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
@@ -78,11 +79,14 @@ def _fields(
 ) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"{context}: must be a JSON object")
-    missing = [key for key in required if key not in value]
-    unknown = sorted(set(value) - set(required) - set(optional))
+    typed_value: dict[str, Any] = {k: v for k, v in value.items() if isinstance(k, str)}
+    if len(typed_value) != len(value):
+        raise ValueError(f"{context}: must be a JSON object")
+    missing = [key for key in required if key not in typed_value]
+    unknown = sorted(set(typed_value) - set(required) - set(optional))
     if missing or unknown:
         raise ValueError(f"{context}: missing fields {missing!r}; unknown fields {unknown!r}")
-    return value
+    return typed_value
 
 
 def _choice(value: object, field: str, context: str, choices: tuple[str, ...]) -> str:
@@ -167,7 +171,7 @@ class Reference:
     document_id: str
     crop_path: str
     bounds: tuple[int, int, int, int]
-
+    resolution: str = "unknown"
 
 def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
     references: dict[str, Reference] = {}
@@ -194,6 +198,10 @@ def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
                 f"{where}: metadata.crop.bounds must be [x0, y0, x1, y1] "
                 "nonnegative integers with x1 > x0 and y1 > y0"
             )
+        res = metadata.get("resolution")
+        if res is None:
+            res = metadata.get("dpi")
+        res_str = str(res) if res is not None else "unknown"
         references[sample_id] = Reference(
             id=sample_id,
             text=text,
@@ -203,6 +211,7 @@ def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
             document_id=_string(metadata.get("document_id"), "metadata.document_id", where),
             crop_path=_rel_path(crop.get("path"), "metadata.crop.path", where),
             bounds=(bounds[0], bounds[1], bounds[2], bounds[3]),
+            resolution=res_str,
         )
     return references
 
@@ -279,48 +288,54 @@ def _parse_spec(raw: object, context: str) -> dict[str, Any]:
     seen_ids: set[str] = set()
     seen_paths: dict[str, str] = {}
     group_split: dict[str, str] = {}
+    typed_documents: list[dict[str, Any]] = []
     for index, doc in enumerate(documents):
         where = f"{context}: documents[{index}]"
-        _fields(doc, where, ("id", "source_group", "split", "source", "provenance", "rights"))
-        doc_id = _string(doc["id"], "id", where)
+        doc_fields = _fields(
+            doc, where, ("id", "source_group", "split", "source", "provenance", "rights")
+        )
+        doc_id = _string(doc_fields["id"], "id", where)
         if doc_id in seen_ids:
             raise ValueError(f"{where}: duplicate document id {doc_id!r}")
         seen_ids.add(doc_id)
-        group = _string(doc["source_group"], "source_group", where)
-        split = _choice(doc["split"], "split", where, SPLITS)
+        group = _string(doc_fields["source_group"], "source_group", where)
+        split = _choice(doc_fields["split"], "split", where, SPLITS)
         if group_split.setdefault(group, split) != split:
             raise ValueError(
                 f"{where}: source_group {group!r} is assigned to splits "
                 f"{group_split[group]!r} and {split!r}"
             )
-        path = _rel_path(doc["source"], "source", where)
+        path = _rel_path(doc_fields["source"], "source", where)
         if seen_paths.setdefault(path, doc_id) != doc_id:
             raise ValueError(f"{where}: source {path!r} is shared with another document")
-        _string(doc["provenance"], "provenance", where)
-        _string(doc["rights"], "rights", where)
+        _string(doc_fields["provenance"], "provenance", where)
+        _string(doc_fields["rights"], "rights", where)
+        typed_documents.append(doc_fields)
 
     run_names: set[str] = set()
     run_paths: set[str] = set()
+    typed_runs: list[dict[str, Any]] = []
     for index, run in enumerate(runs):
         where = f"{context}: runs[{index}]"
-        _fields(run, where, ("name", "role", "predictions", "metadata"))
-        name = _name(run["name"], "name", where)
+        run_fields = _fields(run, where, ("name", "role", "predictions", "metadata"))
+        name = _name(run_fields["name"], "name", where)
         if name in run_names:
             raise ValueError(f"{where}: duplicate run name {name!r}")
         run_names.add(name)
-        _choice(run["role"], "role", where, ROLES)
-        path = _rel_path(run["predictions"], "predictions", where)
+        _choice(run_fields["role"], "role", where, ROLES)
+        path = _rel_path(run_fields["predictions"], "predictions", where)
         if path in run_paths:
             raise ValueError(f"{where}: predictions {path!r} is shared with another run")
         run_paths.add(path)
-        _fields(run["metadata"], f"{where}: metadata", (), METADATA_KEYS)
-        if _depth(run["metadata"]) > _MAX_METADATA_DEPTH:
+        _fields(run_fields["metadata"], f"{where}: metadata", (), METADATA_KEYS)
+        if _depth(run_fields["metadata"]) > _MAX_METADATA_DEPTH:
             raise ValueError(f"{where}: metadata nests deeper than {_MAX_METADATA_DEPTH} levels")
-        _canonical(run["metadata"])  # rejects non-JSON-representable values early
+        _canonical(run_fields["metadata"])  # rejects non-JSON-representable values early
+        typed_runs.append(run_fields)
     return {
         **spec,
-        "documents": sorted(documents, key=lambda d: d["id"]),
-        "runs": sorted(runs, key=lambda r: r["name"]),
+        "documents": sorted(typed_documents, key=lambda d: d["id"]),
+        "runs": sorted(typed_runs, key=lambda r: r["name"]),
     }
 
 
@@ -489,10 +504,13 @@ def freeze(manifest_path: str | os.PathLike[str], lock_name: str = DEFAULT_LOCK)
 
 def _first_difference(locked: object, actual: object, path: str = "lock") -> str | None:
     if isinstance(locked, dict) and isinstance(actual, dict):
-        for key in sorted(locked.keys() | actual.keys()):
-            if key not in locked or key not in actual:
-                return f"{path}.{key} is {'absent' if key not in locked else 'unexpected'}"
-            found = _first_difference(locked[key], actual[key], f"{path}.{key}")
+        locked_map: dict[str, Any] = {str(k): v for k, v in locked.items()}
+        actual_map: dict[str, Any] = {str(k): v for k, v in actual.items()}
+        all_keys = sorted(set(locked_map) | set(actual_map))
+        for key in all_keys:
+            if key not in locked_map or key not in actual_map:
+                return f"{path}.{key} is {'absent' if key not in locked_map else 'unexpected'}"
+            found = _first_difference(locked_map[key], actual_map[key], f"{path}.{key}")
             if found:
                 return found
         return None
@@ -512,26 +530,50 @@ def _first_difference(locked: object, actual: object, path: str = "lock") -> str
 def _spec_from_lock(lock: object) -> dict[str, Any]:
     try:
         assert isinstance(lock, dict)
-        if lock.get("kind") != LOCK_KIND:
+        lock_dict: dict[str, Any] = {k: v for k, v in lock.items() if isinstance(k, str)}
+        if lock_dict.get("kind") != LOCK_KIND:
             raise ValueError("not a khocr-gen benchmark lock")
-        spec = {
-            "schema_version": lock["schema_version"],
-            "release_id": lock["release_id"],
-            "data_kind": lock["data_kind"],
-            "references": lock["reference"]["path"],
-            "documents": [
-                {**{k: v for k, v in doc.items() if k != "source"}, "source": doc["source"]["path"]}
-                for doc in lock["documents"]
-            ],
-            "runs": [
+        ref = lock_dict["reference"]
+        if not isinstance(ref, dict):
+            raise TypeError
+        raw_docs = lock_dict["documents"]
+        if not isinstance(raw_docs, list):
+            raise TypeError
+        raw_runs = lock_dict["runs"]
+        if not isinstance(raw_runs, list):
+            raise TypeError
+        docs: list[dict[str, Any]] = []
+        for doc in raw_docs:
+            if not isinstance(doc, dict):
+                raise TypeError
+            doc_src = doc["source"]
+            if not isinstance(doc_src, dict):
+                raise TypeError
+            doc_entry: dict[str, Any] = {k: v for k, v in doc.items() if k != "source"}
+            doc_entry["source"] = doc_src["path"]
+            docs.append(doc_entry)
+        runs: list[dict[str, Any]] = []
+        for run in raw_runs:
+            if not isinstance(run, dict):
+                raise TypeError
+            run_preds = run["predictions"]
+            if not isinstance(run_preds, dict):
+                raise TypeError
+            runs.append(
                 {
                     "name": run["name"],
                     "role": run["role"],
                     "metadata": run["metadata"],
-                    "predictions": run["predictions"]["path"],
+                    "predictions": run_preds["path"],
                 }
-                for run in lock["runs"]
-            ],
+            )
+        spec = {
+            "schema_version": lock_dict["schema_version"],
+            "release_id": lock_dict["release_id"],
+            "data_kind": lock_dict["data_kind"],
+            "references": ref["path"],
+            "documents": docs,
+            "runs": runs,
         }
     except (KeyError, TypeError, AttributeError, AssertionError) as exc:
         raise ValueError("lock: malformed structure") from exc
@@ -561,10 +603,129 @@ def load_suite(
     return suite
 
 
-def verify(lock_path: str | os.PathLike[str], **expected: str | None) -> dict[str, Any]:
+def verify(
+    lock_path: str | os.PathLike[str],
+    *,
+    check_near_duplicates: bool = False,
+    near_duplicate_threshold: float = 0.8,
+    **expected: str | None,
+) -> dict[str, Any]:
     """Verify closure, hashes, relationships and leakage; return a summary."""
-    return {"status": "ok", **_summary(load_suite(lock_path, **expected).lock)}
+    suite = load_suite(lock_path, **expected)
+    if check_near_duplicates:
+        records_by_split: dict[str, list[tuple[str, str]]] = {}
+        for ref_id, ref in suite.references.items():
+            split = suite.document_split.get(ref.document_id, "unknown")
+            records_by_split.setdefault(split, []).append((ref_id, ref.text))
+        leaks = check_near_duplicate_leakage(
+            records_by_split, threshold=near_duplicate_threshold
+        )
+        if leaks:
+            raise ValueError(
+                f"near-duplicate cross-split leakage detected ({len(leaks)} incident(s)): {leaks[:3]}"
+            )
+    summary = _summary(suite.lock)
+    summary["near_duplicates_checked"] = bool(check_near_duplicates)
+    return {"status": "ok", **summary}
 
+def check_near_duplicate_leakage(
+    records_by_split: Mapping[str, Sequence[str | tuple[str, str]]],
+    *,
+    threshold: float = 0.8,
+    ngram_size: int = 3,
+) -> list[dict[str, Any]]:
+    """Detect cross-split leakage of nearly identical lines using character n-gram Jaccard similarity.
+
+    records_by_split maps split name to a sequence of texts or (id, text) tuples.
+    Returns a list of leak incidents:
+        [{"splits": (split_a, split_b), "similarity": float, "text_a": str, "text_b": str, ...}]
+    """
+    def _ngrams(s: str) -> set[str]:
+        cleaned = unicodedata.normalize("NFC", s).strip().lower()
+        if len(cleaned) < ngram_size:
+            return {cleaned} if cleaned else set()
+        return {cleaned[i : i + ngram_size] for i in range(len(cleaned) - ngram_size + 1)}
+
+    split_items: list[tuple[str, str, str, set[str]]] = []
+    for split_name, items in records_by_split.items():
+        for idx, item in enumerate(items):
+            if isinstance(item, tuple):
+                item_id, item_text = item[0], item[1]
+            else:
+                item_id, item_text = f"{split_name}:{idx}", str(item)
+            ngs = _ngrams(item_text)
+            if ngs:
+                split_items.append((split_name, item_id, item_text, ngs))
+
+    leaks: list[dict[str, Any]] = []
+    for i in range(len(split_items)):
+        split_a, id_a, text_a, ngs_a = split_items[i]
+        for j in range(i + 1, len(split_items)):
+            split_b, id_b, text_b, ngs_b = split_items[j]
+            if split_a == split_b:
+                continue
+            intersection = len(ngs_a & ngs_b)
+            union = len(ngs_a | ngs_b)
+            sim = (intersection / union) if union else 0.0
+            if sim >= threshold:
+                leaks.append({
+                    "splits": (split_a, split_b),
+                    "similarity": round(sim, 4),
+                    "id_a": id_a,
+                    "text_a": text_a,
+                    "id_b": id_b,
+                    "text_b": text_b,
+                })
+    return leaks
+
+
+def format_comparison_markdown(report: dict[str, Any], *, variant: str = "raw") -> str:
+    """Format a benchmark compare report into a Markdown table with CER, line accuracy, and deltas."""
+    baseline = report.get("baseline")
+    runs = report.get("runs", [])
+    deltas = report.get("deltas", {})
+    data_kind = report.get("data_kind")
+    evidence_note = report.get("evidence_note")
+
+    lines = [
+        f"# Benchmark Comparison ({report.get('release_id', 'unknown')})",
+        "",
+        f"- **Splits**: {', '.join(report.get('splits', []))}",
+        f"- **Baseline**: {baseline}",
+        f"- **Variant**: {variant}",
+    ]
+    if data_kind:
+        lines.append(f"- **Data Kind**: {data_kind}")
+    if evidence_note:
+        lines.append(f"- **Evidence Note**: {evidence_note}")
+    lines.extend([
+        "",
+        "| Run | Role | CER | Line Accuracy | Δ CER | Δ Line Accuracy |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: |",
+    ])
+
+    for run in runs:
+        name = run["name"]
+        role = run["role"]
+        metrics = run.get(variant, {}).get("overall", {}).get("metrics", {})
+        cer = metrics.get("cer")
+        cer_str = f"{cer:.4f}" if cer is not None else "N/A"
+        acc = metrics.get("line_accuracy")
+        acc_str = f"{acc:.4f}" if acc is not None else "N/A"
+
+        if name == baseline:
+            d_cer_str = "-"
+            d_acc_str = "-"
+        else:
+            d_block = deltas.get(name, {}).get(variant, {}).get("overall", {})
+            d_cer = d_block.get("cer")
+            d_cer_str = f"{d_cer:+.4f}" if d_cer is not None else "N/A"
+            d_acc = d_block.get("line_accuracy")
+            d_acc_str = f"{d_acc:+.4f}" if d_acc is not None else "N/A"
+
+        lines.append(f"| {name} | {role} | {cer_str} | {acc_str} | {d_cer_str} | {d_acc_str} |")
+
+    return "\n".join(lines)
 
 # ------------------------------------------------------------------------ comparison
 

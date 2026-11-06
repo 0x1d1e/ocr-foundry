@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
+from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
@@ -11,7 +13,11 @@ import pytest
 
 from khocr_gen.errors import InputValidationError
 from khocr_gen.layout import LayoutConfig, _Placement, _RenderedLine, _write_page
+from khocr_gen.layout_cmd import add_args
 from khocr_gen.layout_transform import plan_page_transform
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _write(tmp_path, image, *, x=2, y=3, **options):
@@ -280,3 +286,161 @@ def test_single_ink_cell_baseline_and_polygon(tmp_path):
         "kind": "ink_projection_peak",
         "points": [[1.25, 1.75], [1.25, 1.75]],
     }
+
+
+@pytest.mark.parametrize(
+    "flip_mode, expected_box, expected_points",
+    [
+        (
+            "horizontal",
+            {"x": 6, "y": 3, "w": 2, "h": 2},
+            [[8.0, 3.0], [6.0, 3.0], [6.0, 5.0], [8.0, 5.0]],
+        ),
+        (
+            "vertical",
+            {"x": 2, "y": 5, "w": 2, "h": 2},
+            [[2.0, 7.0], [4.0, 7.0], [4.0, 5.0], [2.0, 5.0]],
+        ),
+        (
+            "both",
+            {"x": 6, "y": 5, "w": 2, "h": 2},
+            [[8.0, 7.0], [6.0, 7.0], [6.0, 5.0], [8.0, 5.0]],
+        ),
+    ],
+)
+def test_page_flip_coordinates_and_raster_inversion(
+    tmp_path: Path, flip_mode: str, expected_box: dict, expected_points: list
+):
+    # 1. Direct plan_page_transform verification
+    plan = plan_page_transform(10, 10, 1.0, 0.0, None, flip=flip_mode)
+    assert plan.output_size == (10, 10)
+    assert {"operation": "flip", "mode": flip_mode} in plan.operations
+
+    # Invert sample points: [[2, 3], [4, 3], [4, 5], [2, 5]]
+    mapped = plan.points([[2, 3], [4, 3], [4, 5], [2, 5]])
+    np.testing.assert_allclose(mapped, expected_points)
+
+    # Invert raster: ink at rows [3, 5), cols [2, 4)
+    canvas = np.full((10, 10), 255, dtype=np.uint8)
+    canvas[3:5, 2:4] = 0
+    flipped = plan.raster(canvas)
+    bx, by, bw, bh = expected_box["x"], expected_box["y"], expected_box["w"], expected_box["h"]
+    assert np.all(flipped[by : by + bh, bx : bx + bw] == 0)
+
+    # 2. End-to-end _write verification
+    sub_dir = tmp_path / flip_mode
+    image = np.zeros((2, 2), dtype=np.uint8)
+    record, raster = _write(sub_dir, image, x=2, y=3, page_flip=flip_mode)
+
+    assert record["schema_version"] == 3
+    assert {"operation": "flip", "mode": flip_mode} in record["transform"]["operations"]
+    line = record["lines"][0]
+    assert line["box"] == expected_box
+    np.testing.assert_allclose(line["canvas_polygon"], expected_points)
+    assert np.all(raster[by : by + bh, bx : bx + bw] == 0)
+
+
+def test_invalid_page_flip_mode_rejected():
+    with pytest.raises(InputValidationError, match="page_flip"):
+        LayoutConfig(page_flip="diagonal")
+    with pytest.raises(InputValidationError, match="flip"):
+        plan_page_transform(10, 10, 1.0, 0.0, None, flip="diagonal")
+
+
+def test_page_scale_range_and_rotation_range_deterministic_sampling(tmp_path: Path):
+    # Validation errors
+    with pytest.raises(InputValidationError, match="page_scale_range"):
+        LayoutConfig(page_scale_range=(1.5, 0.5))
+    with pytest.raises(InputValidationError, match="page_scale_range"):
+        LayoutConfig(page_scale_range=(-0.5, 1.0))
+    with pytest.raises(InputValidationError, match="page_rotation_range"):
+        LayoutConfig(page_rotation_range=(20.0, -20.0))
+
+    seed = 42
+    cfg_a = LayoutConfig(seed=seed, page_scale_range=(0.8, 1.2), page_rotation_range=(-15.0, 15.0))
+    cfg_b = LayoutConfig(seed=seed, page_scale_range=(0.8, 1.2), page_rotation_range=(-15.0, 15.0))
+    assert cfg_a.transform_enabled
+    assert cfg_a.affine_enabled
+
+    # Identical seed & page_id produces identical parameters
+    s_a0, r_a0 = cfg_a.resolve_transform_params("page_000000")
+    s_b0, r_b0 = cfg_b.resolve_transform_params("page_000000")
+    assert s_a0 == s_b0
+    assert r_a0 == r_b0
+    assert 0.8 <= s_a0 <= 1.2
+    assert -15.0 <= r_a0 <= 15.0
+
+    # Same seed, different page_id produces reproducible distinct parameters
+    s_a1, r_a1 = cfg_a.resolve_transform_params("page_000001")
+    s_b1, r_b1 = cfg_b.resolve_transform_params("page_000001")
+    assert s_a1 == s_b1
+    assert r_a1 == r_b1
+    assert (s_a0, r_a0) != (s_a1, r_a1)
+
+    # Different seed produces different parameters
+    cfg_diff = LayoutConfig(seed=999, page_scale_range=(0.8, 1.2), page_rotation_range=(-15.0, 15.0))
+    s_diff, r_diff = cfg_diff.resolve_transform_params("page_000000")
+    assert (s_diff, r_diff) != (s_a0, r_a0)
+
+    # Deterministic end-to-end rendering
+    image = np.zeros((1, 1), dtype=np.uint8)
+    rec_a, ras_a = _write(
+        tmp_path / "seed_a",
+        image,
+        seed=seed,
+        page_scale_range=(0.8, 1.2),
+        page_rotation_range=(-15.0, 15.0),
+    )
+    rec_b, ras_b = _write(
+        tmp_path / "seed_b",
+        image,
+        seed=seed,
+        page_scale_range=(0.8, 1.2),
+        page_rotation_range=(-15.0, 15.0),
+    )
+    rec_diff, _ = _write(
+        tmp_path / "seed_diff",
+        image,
+        seed=999,
+        page_scale_range=(0.8, 1.2),
+        page_rotation_range=(-15.0, 15.0),
+    )
+
+    # Same seed produces exact identical matrix and raster
+    assert rec_a["transform"]["matrix"] == rec_b["transform"]["matrix"]
+    np.testing.assert_array_equal(ras_a, ras_b)
+
+    # Different seed produces different matrix
+    assert rec_a["transform"]["matrix"] != rec_diff["transform"]["matrix"]
+
+
+def test_cli_page_flip_and_ranges_arguments():
+    parser = argparse.ArgumentParser()
+    add_args(parser)
+
+    for flip in ("horizontal", "vertical", "both", "none"):
+        args = parser.parse_args([
+            "--corpus", "corpus.txt",
+            "--fonts", "fonts",
+            "--output", "out",
+            "--page-flip", flip,
+        ])
+        assert args.page_flip == flip
+
+    args = parser.parse_args([
+        "--corpus", "corpus.txt",
+        "--fonts", "fonts",
+        "--output", "out",
+        "--page-scale-range", "0.8", "1.2",
+        "--page-rotation-range", "-10.0", "10.0",
+    ])
+    assert args.page_scale_range == [0.8, 1.2]
+    assert args.page_rotation_range == [-10.0, 10.0]
+
+    with pytest.raises(SystemExit):
+        parser.parse_args([
+            "--corpus", "corpus.txt",
+            "--fonts", "fonts",
+            "--output", "out",
+            "--page-flip", "invalid_flip",
+        ])

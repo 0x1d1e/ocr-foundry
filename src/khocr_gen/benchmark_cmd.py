@@ -9,7 +9,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import argparse
 
-from .benchmark import DEFAULT_LOCK, SPLITS, compare, freeze, verify
+from .benchmark import (
+    DEFAULT_LOCK,
+    SPLITS,
+    compare,
+    format_comparison_markdown,
+    freeze,
+    verify,
+)
 
 
 def _expectations(parser: argparse.ArgumentParser) -> None:
@@ -24,6 +31,18 @@ def add_args(parser: argparse.ArgumentParser) -> None:
     p.add_argument("--lock", default=DEFAULT_LOCK, help="New lock path relative to the root")
     p = sub.add_parser("verify", help="Verify a lock against its files and leakage rules")
     p.add_argument("--lock", required=True)
+    p.add_argument(
+        "--check-near-duplicates",
+        action="store_true",
+        default=False,
+        help="Opt-in cross-split near-duplicate line leakage detection via character n-gram Jaccard similarity",
+    )
+    p.add_argument(
+        "--near-duplicate-threshold",
+        type=float,
+        default=0.8,
+        help="Jaccard similarity threshold for near-duplicate detection (default: 0.8)",
+    )
     _expectations(p)
     p = sub.add_parser("compare", help="Verify, then score all named runs on frozen references")
     p.add_argument("--lock", required=True)
@@ -36,6 +55,12 @@ def add_args(parser: argparse.ArgumentParser) -> None:
     p.add_argument("--baseline", help="Baseline run name (default: the only baseline-role run)")
     p.add_argument("--normalization", choices=["none", "NFC"], default="none")
     p.add_argument("--word-tokenization", choices=["whitespace"], default=None)
+    p.add_argument(
+        "--format",
+        choices=["text", "json", "markdown"],
+        default="text",
+        help="Output format (default: text)",
+    )
     _expectations(p)
 
 
@@ -48,7 +73,12 @@ def run(args: argparse.Namespace) -> int:
         if args.benchmark_command == "freeze":
             report = freeze(args.manifest, args.lock)
         elif args.benchmark_command == "verify":
-            report = verify(args.lock, **expected)
+            report = verify(
+                args.lock,
+                check_near_duplicates=getattr(args, "check_near_duplicates", False),
+                near_duplicate_threshold=float(getattr(args, "near_duplicate_threshold", 0.8)),
+                **expected,
+            )
         else:
             report = compare(
                 args.lock,
@@ -58,7 +88,14 @@ def run(args: argparse.Namespace) -> int:
                 word_tokenization=args.word_tokenization,
                 **expected,
             )
-        output = json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)
+        fmt = getattr(args, "format", "json")
+        if fmt == "markdown":
+            output = format_comparison_markdown(report)
+        elif fmt == "text":
+            # Default comparison text output: formatted JSON (same as prior runs)
+            output = json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)
+        else:  # json
+            output = json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

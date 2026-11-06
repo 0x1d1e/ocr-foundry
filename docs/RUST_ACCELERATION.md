@@ -13,15 +13,15 @@ without a Rust toolchain. Acceleration is detected once at import time via
 ## Installation
 
 ```bash
-uv sync            # also compiles and installs khocr-gen-core from rust/
-uv sync --extra dev
+uv sync                           # install runtime dependencies (pure-Python)
+uv sync --extra dev               # development dependencies (pytest, ruff, ty)
+uv sync --extra dev --extra rust  # development dependencies + compile and install khocr-gen-core
 ```
 
 Building `khocr-gen-core` requires a Rust toolchain (`cargo`/`rustc`, edition 2021) on
-`PATH`. If it's missing, `uv sync` will fail on that package; installing Rust
-(https://rustup.rs) resolves it. There is currently no pip/PyPI-only path that skips
-compilation; if you need a pure-Python-only environment, remove the `khocr-gen-core`
-line from the `dev`/`rust` extras in `pyproject.toml` before syncing.
+`PATH`. If you do not have a Rust toolchain installed, syncing with `--extra dev` alone
+succeeds without compiling `khocr-gen-core`, and pure-Python fallbacks will be used.
+Installing Rust (https://rustup.rs) enables building the `--extra rust` acceleration backend.
 
 ```bash
 uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
@@ -69,15 +69,12 @@ pass RGB arrays through `_RGB_PREFERRED_METHODS`, so it's excluded until an RGB 
 added), `extreme_resize`, `low_contrast_caption` (no native implementation yet), and
 `luminous_halo` (colored bloom is Python-only; a grayscale native path would drop the hue).
 
-### Font glyph checking (`FontFace`)
+### Font coverage
 
-`ImageRenderer._is_text_supported` (in `rendering.py`) uses `_rust_accel.FontFace` for
-O(1) cmap-table glyph-existence checks, replacing the previous approach of rasterizing
-each candidate character with PIL and diffing it against the font's "tofu" (`.notdef`)
-glyph. One `FontFace` is parsed and cached per font path
-(`ImageRenderer._font_face_cache`); lookups after that are just a cmap binary search, no
-rasterization. Falls back to the PIL rasterization/tofu-diff approach when Rust
-acceleration is unavailable or a given font file fails to parse.
+Font registration, cached file hashes and embedded license records live in Python.
+Multilingual coverage uses fontTools cmap inspection and fails closed on unreadable
+faces; Pillow/RAQM performs shaping and rendering. Legacy mode keeps its cached
+raster/tofu checks. These paths work with or without the Rust extension.
 
 ### Script-span splitting (`split_text_spans`)
 
@@ -87,25 +84,8 @@ pure-Python `ImageRenderer._split_text_into_spans` (kept as the fallback impleme
 
 ### Utilities
 
-`estimate_bg`, `image_is_blank`, and `write_image` (background-color estimation,
-blank-canvas detection, and JPEG/PNG encoding) all have native implementations wired
+`estimate_bg` (background-color estimation) has a native implementation wired
 into `augmentation.py`'s helper calls.
-
-### Built, but not yet wired up
-
-- **`RustFontManager`** — a native counterpart to `khocr_gen.fonts.FontManager`
-  (font loading, glyph/text support checks, Khmer detection). It's built and exported
-  from `_rust_accel.py`, but the actual generation pipeline still uses the pure-Python
-  `FontManager`, since it needs to hand back real `PIL.ImageFont` objects for
-  `ImageDraw.text()`, which `RustFontManager` doesn't produce. It's available for
-  anyone who wants fast font metadata/coverage queries independent of rendering.
-- **`rendering.rs`** — a from-scratch Rust reimplementation of canvas rendering
-  (clean-canvas draw, resize/pad, mixed-font compositing) exists in `rust/src/rendering.rs`
-  but has no `#[pyclass]`/`#[pyfunction]` bindings and is not registered in the
-  `_rust_accel` `#[pymodule]` in `lib.rs`. It compiles (with "never used" warnings) but
-  is dead code from Python's perspective: a starting point for a future full-pipeline
-  rendering port, not something currently exercised.
-
 ## Module layout
 
 ```text
@@ -115,9 +95,7 @@ rust/
 └── src/
     ├── lib.rs           # PyO3 bindings + #[pymodule] registration (the only file Python sees)
     ├── augmentation.rs  # 20 accelerated augmentation methods + RGB variants
-    ├── fonts.rs         # FontEntry/FontManager (native) + FontFace (cmap glyph lookup)
-    ├── rendering.rs     # unwired canvas-rendering prototype (see above)
-    └── utils.rs         # background estimation, blank-image check, clamp helpers
+    └── utils.rs         # background estimation, text span splitting and kernel helpers
 ```
 
 `pyproject.toml` (project root) declares `khocr-gen-core` as a path dependency via

@@ -40,35 +40,53 @@ khocr-gen benchmark verify  --lock suite/benchmark.lock.json \
   [--expect-dataset-fingerprint HASH] [--expect-suite-fingerprint HASH]
 khocr-gen benchmark compare --lock suite/benchmark.lock.json \
   [--split {train,dev,test}] [--baseline NAME] [--normalization {none,NFC}] \
-  [--word-tokenization whitespace] [--expect-dataset-fingerprint HASH] \
-  [--expect-suite-fingerprint HASH]
-```
+  [--word-tokenization whitespace] [--format {text,json,markdown}] \
+  [--expect-dataset-fingerprint HASH] [--expect-suite-fingerprint HASH]
 
 `freeze` validates a manifest and writes a new lock beside it (default
 `benchmark.lock.json`; `--lock` is a bare file name and an existing lock is never
 overwritten). `verify` rebuilds the lock from the files it names and checks
-leakage rules. `compare` verifies first, then scores every named run on the frozen
-references (`--split` is repeatable, default `test`). Run metadata is
-operator-declared and may nest at most 32 JSON container levels; deeper metadata is
-rejected. Errors go to stderr with exit status 2 and nothing on stdout. See
+leakage rules. Add `--check-near-duplicates` to `verify` for cross-split character trigram
+Jaccard checking; `--near-duplicate-threshold` defaults to `0.8`. `compare` verifies first,
+then scores every named run on the frozen references (`--split` is repeatable, default `test`).
+Strata cover language, script, domain, and resolution. `--format {text,json,markdown}` controls output
+(default `text`, emitting JSON; `markdown` outputs a formatted table). Note: this is an offline
+harness only; real-document evaluation requires user-provided rights-reviewed datasets and OCR model
+predictions. Run metadata is operator-declared and may nest at most 32 JSON container levels; deeper
+metadata is rejected. Errors go to stderr with exit status 2 and nothing on stdout. See
 [manifest, lock and report details](EVALUATION.md#frozen-benchmark-suites).
 
 ## `khocr-gen layout`
 
 Compose clean corpus lines into document-disjoint pages, with optional columns,
-RTL column flow, line ink geometry and block/line hierarchy.
+RTL flow, word geometry, table hierarchy and native vertical text.
 
 ```bash
 khocr-gen layout --corpus corpus.txt --fonts fonts --output pages \
   --columns 2 --page-direction rtl --hierarchy \
   --page-scale 1.25 --page-rotation 5
 ```
+`--include-words` exports Unicode-whitespace tokens with code point offsets into
+the logical line label (unspaced Khmer stays one token; U+200B stays inside).
+`--writing-mode {horizontal-tb,vertical-rl,vertical-lr}` defaults to horizontal;
+vertical modes use native RAQM `ttb`, with a named canvas centerline heuristic.
+Words/vertical require shared libraqm with linked FreeType and RAQM-enabled Pillow.
+`--enable-tables` uses `--table-rows 3`, `--table-columns 3` (`--table-cols`),
+`--table-border-width 1` and `--table-padding 6`; cells expand/fit and overflow
+paginate, including a final partial row. Words/tables/vertical select schema v5
+and share every page transform. `--cluster-font-fallback` allows font ranges.
+Use `--config configs/layout.yml` for explicit YAML; CLI flags override it and
+layout never auto-loads a recipe.
+
 
 `--page-scale FACTOR` defaults to 1 and must be positive and finite.
 `--page-rotation DEGREES` defaults to 0, must be finite, and rotates visually
 counterclockwise when positive. `--page-crop X Y W H` optionally crops the
-expanded rotated output at integer coordinates. Order: resize → expanded
-rotation → crop. All annotations move with pixels; labels, source metadata and
+expanded rotated output at integer coordinates.
+`--page-flip {none,horizontal,vertical,both}` (default `none`) flips raster and coordinates after rotation and crop.
+`--page-scale-range MIN MAX` and `--page-rotation-range MIN MAX` sample scale and rotation
+deterministically per page from uniform ranges using page seeds.
+Order: resize → expanded rotation → crop → flip. All annotations move with pixels; labels, source metadata and
 logical reading order stay fixed. A crop that removes any line canvas (including
 padding), geometry or nonwhite raster pixel fails with exit 2. The export is transactional: pages and annotations are staged in a hidden
 sibling directory and published with one rename only after every write succeeds,
@@ -79,7 +97,7 @@ and crash limits.
 
 Page transforms select schema v3 with float canvas polygons and transform
 provenance. With transforms disabled, historical v1/v2 bytes stay unchanged.
-These are fixed CLI options, with no YAML path or augmentation sampling.
+All options also accept explicit layout YAML; augmentation sampling is separate.
 
 `--page-perspective TLX TLY TRX TRY BRX BRY BLX BLY` (corner offsets, each within
 10% of the smaller expanded page dimension; absent or all zeros is a no-op),
@@ -134,7 +152,8 @@ khocr-gen generate --corpus corpus/corpus.txt --storage both
 
 | Flag | Default | Behavior |
 |---|---|---|
-| `--multilingual` | false | Require RAQM; plain horizontal whole-line single-font generation |
+| `--multilingual` | false | Require RAQM; plain horizontal whole-line generation |
+| `--cluster-font-fallback` | false | Enable grapheme cluster font fallback with multi-run RAQM baseline alignment |
 | `--language TAG` | mixed | Corpus language metadata; legacy font-pool alias |
 | `--font-pool NAME` | auto | Select a named top-level fonts subdirectory; multilingual auto searches all fonts |
 | `--direction {auto,ltr,rtl}` | auto | Base direction passed identically to RAQM measurement/drawing |
@@ -142,6 +161,8 @@ khocr-gen generate --corpus corpus/corpus.txt --storage both
 | `--norm-policy {legacy-khmer,nfc,none}` | legacy-khmer; nfc with multilingual | Explicit text normalization policy |
 | `--clean-prob F` | 0 | Absolute probability of clean output before weighted method selection |
 | `--min-text-height-for-augmentation PX` | 0 | Minimum visible line-ink height for destructive methods; 0 disables guard |
+| `--min-glyph-height-for-augmentation PX` | 0 | Minimum actual glyph ink height for destructive methods using binary glyph mask; 0 disables guard |
+| `--script-intensity-scale SCRIPT=FACTOR,...` | unset | Per-script intensity scaling (e.g. Khmr=0.7,Latn=0.9) |
 
 See [multilingual limits, controls and font coverage](MULTILINGUAL.md) and the
 [exact guarded methods and height semantics](AUGMENTATION.md#minimum-text-height-guard).
@@ -201,7 +222,7 @@ one effect at a time, first probability hit wins) but combine freely with the
 | `--vertical-padding-mode {fixed,random}` | str | `fixed` | `random` samples top/bottom padding as a ratio of canvas height instead of a constant pixel amount |
 | `--min-vertical-padding-ratio F` | float | 0.04 | Minimum vertical padding as a fraction of canvas height |
 | `--max-vertical-padding-ratio F` | float | 0.18 | Maximum vertical padding as a fraction of canvas height |
-| `--record-metadata` | flag | false | Write a `metadata.jsonl` sidecar (image/text/width/height/font/font_size) per split |
+| `--record-metadata` | flag | false | Write `metadata.jsonl` (with `font_sha256`, `runtime_version`, and `original_text`) and `provenance.jsonl` (for JSONL corpora) per split |
 
 Every generated image is produced by rendering onto a clean canvas at its
 natural size and then uniformly *resizing* (never cropping) to the sampled
@@ -271,12 +292,6 @@ The legacy flags below are still supported:
 | `--workers N` | int | 0 | Worker processes; 0 = auto, 1 = serial |
 | `--worker-timeout SEC` | int | 300 | Seconds before a worker batch times out |
 
-#### DPI Simulation
-
-| Flag | Type | Default | Description |
-|------|------|---------|-------------|
-| `--dpi-mode` | str | `native` | `native`, `oversample`, or `lowdpi` |
-
 #### Text Normalization
 
 | Flag | Type | Default | Description |
@@ -293,6 +308,14 @@ The legacy flags below are still supported:
 #### Augmentation Methods
 
 Each method has three flags: `--<name>-prob`, `--<name>-min`, `--<name>-max`.
+
+`--font-intensity-scale FONT=FACTOR,...` (YAML `font_intensity_scales`) multiplies
+the script factor by a font factor. Use an exact font path or a unique filename
+including its extension; duplicate filenames require paths. Paths take precedence.
+Mixed/cluster-font lines use the primary font's factor for the whole line.
+Factors must be finite and non-negative. Normalized intensities clamp to `[0,1]`;
+`extreme_resize` keeps pixel-height units with a minimum of one pixel.
+
 
 | Method | Prob | Min | Max | Description |
 |--------|------|-----|-----|-------------|
@@ -458,7 +481,8 @@ khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
 
 ## YAML Configuration
 
-All `generate` and `combine` commands support `--config FILE` for loading defaults from YAML.
+`generate`, `combine` and `layout` support `--config FILE` for YAML defaults.
+Layout loads only an explicit config; generate/combine also discover their default recipes.
 CLI flags override YAML values.
 
 ```bash

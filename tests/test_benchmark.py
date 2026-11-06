@@ -13,7 +13,14 @@ from typing import TYPE_CHECKING
 import pytest
 
 from khocr_gen import benchmark
-from khocr_gen.benchmark import compare, freeze, load_suite, verify
+from khocr_gen.benchmark import (
+    check_near_duplicate_leakage,
+    compare,
+    format_comparison_markdown,
+    freeze,
+    load_suite,
+    verify,
+)
 from khocr_gen.cli import main
 from khocr_gen.evaluation import evaluate_files
 
@@ -28,17 +35,20 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8")
 
 
-def _ref(sample_id, text, doc, crop, *, lang="km", script="Khmr", domain="forms"):
+def _ref(sample_id, text, doc, crop, *, lang="km", script="Khmr", domain="forms", resolution="unknown"):
+    meta = {
+        "language": lang,
+        "script": script,
+        "domain": domain,
+        "document_id": doc,
+        "crop": {"path": crop, "bounds": [0, 0, 10, 4]},
+    }
+    if resolution != "unknown":
+        meta["resolution"] = resolution
     return {
         "id": sample_id,
         "text": text,
-        "metadata": {
-            "language": lang,
-            "script": script,
-            "domain": domain,
-            "document_id": doc,
-            "crop": {"path": crop, "bounds": [0, 0, 10, 4]},
-        },
+        "metadata": meta,
     }
 
 
@@ -701,3 +711,215 @@ def test_run_metadata_depth_boundary_roundtrips_at_32_and_rejects_33(suite, caps
     out = capsys.readouterr()
     assert out.out == "" and "nests deeper than 32" in out.err and "Traceback" not in out.err
     assert not lock.exists()
+
+
+def test_evaluation_strata_includes_resolution(tmp_path: Path):
+    root = tmp_path / "res_suite"
+    (root / "crops").mkdir(parents=True)
+    (root / "preds").mkdir(parents=True)
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "d1.bin").write_bytes(b"doc1")
+    (root / "src" / "d2.bin").write_bytes(b"doc2")
+    (root / "crops" / "c1.png").write_bytes(b"crop1")
+    (root / "crops" / "c2.png").write_bytes(b"crop2")
+
+    _write_jsonl(
+        root / "refs.jsonl",
+        [
+            _ref("d1/1", "High res text", "d1", "crops/c1.png", lang="en", script="Latn", resolution="300dpi"),
+            _ref("d2/1", "Low res text", "d2", "crops/c2.png", lang="en", script="Latn", resolution="150dpi"),
+        ],
+    )
+    _write_jsonl(
+        root / "preds" / "base.jsonl",
+        [
+            _pred("d1/1", "High res text"),
+            _pred("d2/1", "Low res text"),
+        ],
+    )
+    _write_jsonl(
+        root / "preds" / "candidate.jsonl",
+        [
+            _pred("d1/1", "High res text"),
+            _pred("d2/1", "Low res error"),
+        ],
+    )
+    spec = {
+        "schema_version": 1,
+        "release_id": "res-fixture-1",
+        "data_kind": "fixture",
+        "references": "refs.jsonl",
+        "documents": [
+            {
+                "id": "d1",
+                "source_group": "g1",
+                "split": "test",
+                "source": "src/d1.bin",
+                "provenance": "synthetic",
+                "rights": "none",
+            },
+            {
+                "id": "d2",
+                "source_group": "g2",
+                "split": "test",
+                "source": "src/d2.bin",
+                "provenance": "synthetic",
+                "rights": "none",
+            },
+        ],
+        "runs": [
+            {
+                "name": "base",
+                "role": "baseline",
+                "predictions": "preds/base.jsonl",
+                "metadata": {"model": "m0"},
+            },
+            {
+                "name": "candidate",
+                "role": "recipe",
+                "predictions": "preds/candidate.jsonl",
+                "metadata": {"model": "m1"},
+            },
+        ],
+    }
+    (root / "manifest.json").write_text(json.dumps(spec), "utf-8")
+    lock_path = root / "benchmark.lock.json"
+    freeze(root / "manifest.json")
+
+    report = compare(lock_path, splits=["test"], baseline="base", normalization="NFC")
+    base_run = next(r for r in report["runs"] if r["name"] == report["baseline"])
+    cand_run = next(r for r in report["runs"] if r["name"] == "candidate")
+
+    # Verify "by_resolution" stratum is populated in raw and normalized blocks
+    assert "by_resolution" in base_run["raw"]
+    assert "by_resolution" in base_run["normalized"]
+    assert set(base_run["raw"]["by_resolution"].keys()) == {"300dpi", "150dpi"}
+
+    # Base run has perfect accuracy on both strata
+    assert base_run["raw"]["by_resolution"]["300dpi"]["metrics"]["cer"] == 0.0
+    assert base_run["raw"]["by_resolution"]["300dpi"]["metrics"]["line_accuracy"] == 1.0
+    assert base_run["raw"]["by_resolution"]["150dpi"]["metrics"]["cer"] == 0.0
+
+    # Candidate has error on 150dpi but perfect on 300dpi
+    assert cand_run["raw"]["by_resolution"]["300dpi"]["metrics"]["cer"] == 0.0
+    assert cand_run["raw"]["by_resolution"]["150dpi"]["metrics"]["cer"] > 0.0
+    assert cand_run["raw"]["by_resolution"]["150dpi"]["metrics"]["line_accuracy"] == 0.0
+
+    # Verify deltas contain by_resolution breakdown
+    cand_deltas = report["deltas"]["candidate"]["raw"]["by_resolution"]
+    assert "300dpi" in cand_deltas and "150dpi" in cand_deltas
+    assert cand_deltas["300dpi"]["cer"] == 0.0
+    assert cand_deltas["150dpi"]["cer"] > 0.0
+    assert cand_deltas["150dpi"]["line_accuracy"] == -1.0
+
+
+def test_near_duplicate_leakage_detection():
+    train_line = "The quick brown fox jumps over the lazy dog."
+    test_near_dup = "The quick brown fox jumped over the lazy dog."
+    different_line = "Completely unrelated document sentence with unique vocabulary."
+
+    records = {
+        "train": [
+            ("tr-1", train_line),
+            ("tr-2", "Unique training sample here"),
+        ],
+        "test": [
+            ("te-1", test_near_dup),
+            ("te-2", different_line),
+        ],
+        "val": [
+            ("va-1", "Another completely independent validation record"),
+        ],
+    }
+
+    leaks = check_near_duplicate_leakage(records, threshold=0.8, ngram_size=3)
+    assert len(leaks) == 1
+    leak = leaks[0]
+    assert leak["splits"] == ("train", "test")
+    assert leak["id_a"] == "tr-1"
+    assert leak["id_b"] == "te-1"
+    assert leak["similarity"] >= 0.8
+    assert leak["text_a"] == train_line
+    assert leak["text_b"] == test_near_dup
+
+    # Threshold higher than similarity returns no leaks
+    strict_leaks = check_near_duplicate_leakage(records, threshold=0.99, ngram_size=3)
+    assert len(strict_leaks) == 0
+
+    # Within-split duplicates do NOT trigger cross-split leakage
+    same_split_records = {
+        "train": [
+            ("tr-1", train_line),
+            ("tr-2", test_near_dup),
+        ],
+        "test": [
+            ("te-1", different_line),
+        ],
+    }
+    assert len(check_near_duplicate_leakage(same_split_records, threshold=0.8)) == 0
+
+    # Plain string sequences without IDs also work (IDs auto-generated as split:index)
+    plain_records = {
+        "train": [train_line],
+        "test": [test_near_dup],
+    }
+    plain_leaks = check_near_duplicate_leakage(plain_records, threshold=0.8)
+    assert len(plain_leaks) == 1
+    assert plain_leaks[0]["id_a"] == "train:0"
+    assert plain_leaks[0]["id_b"] == "test:0"
+
+
+def test_benchmark_compare_format_markdown_cli(suite, capsys):
+    assert _cli(["benchmark", "freeze", "--manifest", str(suite / "manifest.json")]) == 0
+    capsys.readouterr()
+    lock = str(suite / "benchmark.lock.json")
+
+    code = _cli(["benchmark", "compare", "--lock", lock, "--split", "test", "--format", "markdown"])
+    assert code == 0
+    out = capsys.readouterr().out
+
+    # Markdown structure verification
+    assert out.startswith("# Benchmark Comparison")
+    assert "- **Splits**: test" in out
+    assert "- **Baseline**: base" in out
+    assert "- **Variant**: raw" in out
+    assert "- **Data Kind**: fixture" in out
+    assert "- **Evidence Note**:" in out
+    assert "fixture" in out.lower()
+    assert "| Run | Role | CER | Line Accuracy | Δ CER | Δ Line Accuracy |" in out
+    assert "| :--- | :--- | :---: | :---: | :---: | :---: |" in out
+
+    # Verify baseline row has "-" for deltas
+    lines = [item.strip() for item in out.splitlines() if item.strip()]
+    base_rows = [row for row in lines if row.startswith("| base | baseline |")]
+    assert len(base_rows) == 1
+    assert "| - | - |" in base_rows[0]
+
+    # Verify candidate runs (recipe-a, no-aug) are present with computed metrics/deltas
+    recipe_rows = [row for row in lines if row.startswith("| recipe-a | recipe |")]
+    assert len(recipe_rows) == 1
+
+    # Verify format_comparison_markdown helper directly with normalized variant
+    report = compare(lock, splits=["test"])
+    md_norm = format_comparison_markdown(report, variant="normalized")
+    assert "- **Variant**: normalized" in md_norm
+    assert "| Run | Role | CER | Line Accuracy | Δ CER | Δ Line Accuracy |" in md_norm
+
+
+def test_verify_cli_checks_near_duplicates_when_requested(suite, capsys):
+    refs_path = suite / "refs.jsonl"
+    refs = [json.loads(line) for line in refs_path.read_text().splitlines()]
+    refs[0]["text"] = "The quick brown fox jumps over the lazy dog."
+    refs[-1]["text"] = "The quick brown fox jumped over the lazy dog."
+    _write_jsonl(refs_path, refs)
+    freeze(suite / "manifest.json")
+    lock = str(suite / "benchmark.lock.json")
+    assert _cli(["benchmark", "verify", "--lock", lock]) == 0
+    assert json.loads(capsys.readouterr().out)["near_duplicates_checked"] is False
+    assert _cli(["benchmark", "verify", "--lock", lock, "--check-near-duplicates"]) == 2
+    assert "near-duplicate cross-split leakage" in capsys.readouterr().err
+    assert _cli([
+        "benchmark", "verify", "--lock", lock, "--check-near-duplicates",
+        "--near-duplicate-threshold", "0.99",
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["near_duplicates_checked"] is True

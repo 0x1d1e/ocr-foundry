@@ -46,10 +46,11 @@ pip install .
 ## From source with `uv` (recommended for development)
 
 ```bash
-uv sync --extra dev
+uv sync --extra dev               # pure-Python development tools
+uv sync --extra dev --extra rust  # also build and install the native Rust acceleration extension
 ```
 
-`dev` (and `rust`) pull in `khocr-gen-core`, the native extension declared as an editable path
+The `rust` extra pulls in `khocr-gen-core`, the native extension declared as an editable path
 dependency in `pyproject.toml`:
 
 ```toml
@@ -57,7 +58,7 @@ dependency in `pyproject.toml`:
 khocr-gen-core = { path = "rust", editable = true }
 ```
 
-`uv sync` therefore **compiles the Rust crate via maturin** as part of dependency resolution. The
+`uv sync --extra rust` therefore **compiles the Rust crate via maturin** as part of dependency resolution. The
 Python package then imports the extension as `khocr_gen._rust_accel`.
 
 Check whether acceleration is active:

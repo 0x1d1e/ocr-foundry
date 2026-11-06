@@ -15,9 +15,11 @@ a single generated image receives exactly one augmentation method on a clean ren
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from .errors import InputValidationError
 from .normalizer import NormalizerConfig
 
 if TYPE_CHECKING:
@@ -325,6 +327,7 @@ class GenerationConfig:
     # Font / language
     language: str = "mixed"  # corpus language tag; legacy alias for a font pool
     multilingual: bool = False
+    cluster_font_fallback: bool = False
     font_pool: str | None = None  # named top-level fonts subdirectory; None = auto/all
     direction: str = "auto"  # auto | ltr | rtl (horizontal only)
     shaping_language: str | None = None  # optional BCP-47 tag for RAQM
@@ -370,11 +373,11 @@ class GenerationConfig:
     lmdb_jpeg_quality: int = 90
     lmdb_map_size_gb: int = 256
 
-    # DPI rendering mode
-    dpi_mode: str = "native"  # "native" | "oversample" | "lowdpi"
-
     # Opt-in guard, measured on visible line ink after output sizing; 0 disables it.
     min_text_height_for_augmentation: int = 0
+    min_glyph_height_for_augmentation: int = 0
+    script_intensity_scales: dict[str, float] = field(default_factory=dict)
+    font_intensity_scales: dict[str, float] = field(default_factory=dict)
     clean_prob: float = 0.0  # absolute probability before weighted method selection
 
     # Augmentation methods - each has {prob, min, max}
@@ -524,6 +527,8 @@ class GenerationConfig:
     text_effect: TextEffectConfig = field(default_factory=TextEffectConfig)
 
     def __post_init__(self) -> None:
+        self.script_intensity_scales = self._parse_script_intensity_scales(self.script_intensity_scales)
+        self.font_intensity_scales = self._parse_font_intensity_scales(self.font_intensity_scales)
         if not 0.0 <= self.clean_prob <= 1.0:
             raise ValueError("clean_prob must be between 0 and 1")
         if self.direction not in {"auto", "ltr", "rtl"}:
@@ -543,6 +548,12 @@ class GenerationConfig:
             or self.min_text_height_for_augmentation < 0
         ):
             raise ValueError("min_text_height_for_augmentation must be a non-negative integer")
+        if (
+            isinstance(self.min_glyph_height_for_augmentation, bool)
+            or not isinstance(self.min_glyph_height_for_augmentation, int)
+            or self.min_glyph_height_for_augmentation < 0
+        ):
+            raise ValueError("min_glyph_height_for_augmentation must be a non-negative integer")
 
     # Split ratio resolution
 
@@ -667,6 +678,12 @@ class GenerationConfig:
             "--multilingual",
             action="store_true",
             help="Use RAQM whole-line shaping and exhaustive font coverage selection",
+        )
+        g_render.add_argument(
+            "--cluster-font-fallback",
+            action="store_true",
+            default=False,
+            help="Enable cluster-aware font fallback across multiple fonts using RAQM",
         )
         g_render.add_argument(
             "--language",
@@ -1066,14 +1083,6 @@ class GenerationConfig:
             help="Seconds before a worker batch times out (default: 300; 0 = no limit)",
         )
 
-        # DPI
-        g_dpi = parser.add_argument_group("DPI simulation")
-        g_dpi.add_argument(
-            "--dpi-mode",
-            choices=["native", "oversample", "lowdpi"],
-            default="native",
-            help="DPI rendering strategy (default: native)",
-        )
 
         # Rendering style
         g_style = parser.add_argument_group("Rendering style")
@@ -1120,6 +1129,32 @@ class GenerationConfig:
                 "Skip destructive methods below this visible line-ink height after resizing "
                 "(0 disables the guard). Unknown text height also skips them; see augmentation docs."
             ),
+        )
+        g_aug.add_argument(
+            "--min-glyph-height-for-augmentation",
+            type=int,
+            default=0,
+            metavar="PX",
+            help=(
+                "Skip destructive methods below this line glyph-mask height "
+                "(0 disables the guard). Protects glyphs against decorations; does not isolate individual marks."
+            ),
+        )
+        g_aug.add_argument(
+            "--script-intensity-scale",
+            type=str,
+            default=None,
+            metavar="SCRIPT=FACTOR,...",
+            dest="script_intensity_scale",
+            help="Per-script augmentation intensity multiplier (e.g. Khmr=0.7,Latn=0.9)",
+        )
+        g_aug.add_argument(
+            "--font-intensity-scale",
+            type=str,
+            default=None,
+            metavar="FONT=FACTOR,...",
+            dest="font_intensity_scale",
+            help="Per-font multiplier by unique filename or exact path (e.g. Moul.ttf=0.8)",
         )
         for attr_name, display_name in GenerationConfig._AUG_METHODS:
             is_pixel_range = attr_name in GenerationConfig._AUG_METHOD_CLASSES
@@ -1178,7 +1213,6 @@ class GenerationConfig:
                 max=float(v_max) if v_max is not None else default.max,
             )
 
-        dpi_mode = getattr(args, "dpi_mode", "native")
 
         config = cls(
             image_height=int(getattr(args, "height", 48)),
@@ -1204,6 +1238,7 @@ class GenerationConfig:
             record_metadata=bool(getattr(args, "record_metadata", False)),
             language=str(getattr(args, "language", "mixed")),
             multilingual=bool(getattr(args, "multilingual", False)),
+            cluster_font_fallback=bool(getattr(args, "cluster_font_fallback", False)),
             font_pool=getattr(args, "font_pool", None),
             direction=str(getattr(args, "direction", "auto")),
             shaping_language=getattr(args, "shaping_language", None),
@@ -1243,8 +1278,24 @@ class GenerationConfig:
             pack_lmdb=bool(getattr(args, "pack_lmdb", False)),
             lmdb_jpeg_quality=int(getattr(args, "lmdb_jpeg_quality", 90)),
             lmdb_map_size_gb=int(getattr(args, "lmdb_map_size_gb", 256)),
-            dpi_mode=str(dpi_mode),
             min_text_height_for_augmentation=getattr(args, "min_text_height_for_augmentation", 0),
+            min_glyph_height_for_augmentation=getattr(args, "min_glyph_height_for_augmentation", 0),
+            script_intensity_scales=cls._parse_script_intensity_scales(
+                getattr(args, "script_intensity_scale", None)
+                if (
+                    getattr(args, "script_intensity_scale", None) is not None
+                    and getattr(args, "script_intensity_scale", None) != ""
+                )
+                else getattr(args, "script_intensity_scales", None)
+            ),
+            font_intensity_scales=cls._parse_font_intensity_scales(
+                getattr(args, "font_intensity_scale", None)
+                if (
+                    getattr(args, "font_intensity_scale", None) is not None
+                    and getattr(args, "font_intensity_scale", None) != ""
+                )
+                else getattr(args, "font_intensity_scales", None)
+            ),
             text_deco=TextDecorationConfig.from_args(args),
             text_effect=TextEffectConfig.from_args(args),
             normalizer=NormalizerConfig.from_args(args),
@@ -1263,6 +1314,55 @@ class GenerationConfig:
             if isinstance(cfg, AugMethodConfig):
                 result.append((attr_name, cfg))
         return result
+
+    @staticmethod
+    def _parse_scale_mapping(val: Any, kind: str) -> dict[str, float]:
+        """Read finite, non-negative factors from a mapping or comma-separated pairs."""
+        if val is None or val == "":
+            return {}
+        if isinstance(val, str):
+            pairs: dict[str, Any] = {}
+            for part in val.split(","):
+                key, separator, factor = part.strip().partition("=" if "=" in part else ":")
+                if not separator:
+                    raise InputValidationError(
+                        f"Invalid {kind} intensity scale: {part!r}; expected KEY=FACTOR",
+                        code="invalid_scale_factor",
+                    )
+                pairs[key.strip()] = factor.strip()
+        elif isinstance(val, dict):
+            pairs = val
+        else:
+            raise InputValidationError(
+                f"{kind.capitalize()} intensity scales require a mapping or KEY=FACTOR pairs",
+                code="invalid_scale_factor",
+            )
+        result: dict[str, float] = {}
+        for key, value in pairs.items():
+            try:
+                factor = float(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise InputValidationError(
+                    f"Invalid {kind} intensity factor for {key!r}: {value!r}",
+                    code="invalid_scale_factor",
+                ) from exc
+            if not str(key).strip() or isinstance(value, bool) or factor < 0 or not math.isfinite(factor):
+                raise InputValidationError(
+                    f"{kind.capitalize()} intensity factor for {key!r} must have a non-empty key and finite non-negative value",
+                    code="invalid_scale_factor",
+                )
+            result[str(key)] = factor
+        return result
+
+    @staticmethod
+    def _parse_script_intensity_scales(val: Any) -> dict[str, float]:
+        """Parse script intensity scale mapping from string or dict."""
+        return GenerationConfig._parse_scale_mapping(val, "script")
+
+    @staticmethod
+    def _parse_font_intensity_scales(val: Any) -> dict[str, float]:
+        """Parse font intensity scale mapping from string or dict."""
+        return GenerationConfig._parse_scale_mapping(val, "font")
 
     def enabled_aug_methods(self) -> list[tuple[str, AugMethodConfig]]:
         """Return only augmentation methods with prob > 0."""
@@ -1353,3 +1453,7 @@ class GenerationConfig:
             **aug_kwargs,
             **({"normalizer": other_kwargs["normalizer"]} if "normalizer" in other_kwargs else {}),
         )
+
+
+# Alias for backwards-compatibility / spec naming
+GeneratorConfig = GenerationConfig

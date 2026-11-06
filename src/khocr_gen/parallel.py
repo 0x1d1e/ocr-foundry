@@ -21,9 +21,10 @@ import numpy as np
 
 from .augmentation import write_output_image
 from .config import AugMethodConfig, GenerationConfig
-from .corpus import CorpusItem
 from .fonts import FontManager
+from .provenance import build_sample_records
 from .rendering import ImageRenderer
+from .text_support import detect_script
 
 _LOGGER = logging.getLogger("khocr_gen.parallel")
 _AUTO_PARALLEL_MIN_SAMPLES = 2_048
@@ -262,7 +263,9 @@ def _render_sample_batch(
                 )
                 if result is None:
                     # Fallback: augment existing image directly
-                    aug_results = renderer.augment_image(img_array, enabled_methods)
+                    aug_results = renderer.augment_image(
+                        img_array, enabled_methods, script=detect_script(text)
+                    )
                     if not aug_results:
                         continue
                     _, img = aug_results[0]
@@ -294,40 +297,22 @@ def _render_sample_batch(
             labels.append(f"{img_filename}\t{text}\n")
             heights.append(int(img.shape[0]))
             if record_metadata:
-                record = {
-                    "image": img_filename,
-                    "text": text,
-                    "width": int(img.shape[1]),
-                    "height": int(img.shape[0]),
-                    "font": meta.get("font"),
-                    "font_size": meta.get("font_size"),
-                    "decorations": meta.get("decorations"),
-                    "language": renderer._cfg.language,
-                    "augmentation": meta.get("augmentation"),
-                    "augmentation_intensity": meta.get("augmentation_intensity"),
-                    "augmentation_reason": meta.get("augmentation_reason"),
-                    "text_height": meta.get("text_height"),
-                }
-                # Provenance from JSONL manifest
-                if isinstance(text, CorpusItem):
-                    if text.source_id is not None:
-                        record["source_id"] = text.source_id
-                    if text.source_group is not None:
-                        record["source_group"] = text.source_group
-                    prov_lines.append(
-                        json.dumps(
-                            {
-                                "image": img_filename,
-                                "source_id": text.source_id,
-                                "source_group": text.source_group,
-                                "language": text.language,
-                                "split": split_name,
-                            },
-                            ensure_ascii=False,
-                        )
-                        + "\n"
-                    )
+                record, prov_row = build_sample_records(
+                    img_filename=img_filename,
+                    text=text,
+                    width=img.shape[1],
+                    height=img.shape[0],
+                    split_name=split_name,
+                    meta=meta,
+                    default_language=renderer._cfg.language,
+                )
+                if prov_row is not None:
+                    prov_lines.append(json.dumps(prov_row, ensure_ascii=False) + "\n")
                 meta_lines.append(json.dumps(record, ensure_ascii=False) + "\n")
+            else:
+                paths = [path for path in meta.get("fonts", [meta.get("font")]) if path]
+                if paths:
+                    meta_lines.append(json.dumps({"fonts": paths}) + "\n")
             success_count += 1
         except Exception as exc:
             if len(error_messages) < 3:

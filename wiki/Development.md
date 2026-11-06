@@ -6,13 +6,13 @@
 git clone https://github.com/LazyGreed/ocr-foundry.git
 cd ocr-foundry
 
-uv sync --extra dev      # installs dev deps AND builds the Rust extension via maturin
+uv sync --extra dev               # installs dev deps (pytest, ruff, ty) - pure Python
+uv sync --extra dev --extra rust  # also builds the Rust extension via maturin
 ```
 
-`uv sync --extra dev` resolves `khocr-gen-core` from `rust/` as an editable path dependency, so the
-native extension is built and installed as part of the sync. A Rust toolchain
-(`cargo`/`rustc`, edition 2021) is required for this step. See
-**[Rust Acceleration](Rust-Acceleration)** if you want to skip it.
+`uv sync --extra dev` installs development tools without requiring a Rust toolchain.
+Adding `--extra rust` resolves `khocr-gen-core` from `rust/` as an editable path dependency,
+building and installing the native acceleration extension.
 
 ## Everyday commands
 
@@ -20,7 +20,7 @@ native extension is built and installed as part of the sync. A Rust toolchain
 uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run pytest            # tests (addopts + coverage config from pyproject.toml)
-uv run ty check          # type check (informational; not yet a merge gate)
+uv run ty check          # type check (strict merge gate; 0 diagnostics)
 ```
 
 Run a single test file or test:
@@ -75,35 +75,35 @@ that would have caught it.
 
 ## Type checking
 
-`ty` runs against `src` with `extra-paths = ["typings"]`. It is currently **informational** and
-non-blocking in CI, so treat its output as guidance while the codebase converges. Don't let a new
-`ty` error in though; keep the count from growing.
+`ty` runs against `src` with `extra-paths = ["typings"]`. It is a **strict merge gate** in CI;
+all diagnostics are fully resolved (0 diagnostics).
 
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests targeting `main`.
 
-### `python` job — matrix 3.12, 3.13
+### `python` job — matrix Python (3.12, 3.13, 3.14) x Rust (true, false) on Ubuntu 24.04
 
-1. Install Rust toolchain
-2. Install `uv` (cache keyed from `pyproject.toml`)
-3. `uv sync --extra dev --python <version>` — builds the Rust extension
-4. `uv run ruff check .` — **gate**
-5. `uv run ty check` — non-blocking (`continue-on-error: true`)
-6. `uv run pytest --cov=khocr_gen --cov-report=term-missing` — **gate**
+1. Install system packages (`libraqm-dev`, `libfribidi-dev`, `libfreetype6-dev`, `fonts-noto-core`, `fonts-noto-cjk`)
+2. Set up font directories and compatibility symlinks
+3. Install Rust toolchain (when `rust-accel: true`)
+4. Install `uv 0.13.7` (cache keyed from `pyproject.toml`)
+5. `uv sync --extra dev [--extra rust] --python <version>`
+6. Assert native acceleration is active (`rust-accel: true`) or pure-Python fallback is active (`rust-accel: false`)
+7. `uv run ruff check .` — **gate**
+8. `uv run ty check` — **gate** (0 diagnostics required, no `continue-on-error`)
+9. `uv run pytest --cov=khocr_gen --cov-report=term-missing` — **gate**
+10. CLI rendering smoke test (`ocr-foundry layout`) for words, tables, transforms, vertical CJK, and mixed fallback — **gate**
 
-`fail-fast: false`, so both Python versions report even if one fails.
+`fail-fast: false`, so all matrix combinations report even if one fails.
 
-### `rust` job
+### `rust` job — Ubuntu 24.04
 
-1. `cargo fmt --check` — non-blocking
-2. `cargo clippy --all-targets -- -D warnings` — non-blocking
-3. `cargo build --release` — **the real gate**
+1. `cargo fmt --check` — **gate** (strictly enforced, no `continue-on-error`)
+2. `cargo clippy --all-targets -- -D warnings` — **gate** (strictly enforced, no `continue-on-error`)
+3. `cargo build --release` — **gate**
 
-Formatting and clippy are deliberately non-blocking because the existing code is not yet fully
-clean; the comment in the workflow says this cleanup will happen separately. Don't make them
-blocking without doing that cleanup first.
-
+All formatting and clippy diagnostics have been completely eliminated.
 > The `python` job's cache comment notes the project intentionally has no `uv.lock`, and
 > `uv.lock` is listed in `.gitignore`.
 

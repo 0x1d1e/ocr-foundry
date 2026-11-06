@@ -48,10 +48,18 @@ class CorpusItem(str):
     The extra attributes survive pickling (needed for multiprocessing workers)
     because ``str`` subclasses keep a ``__dict__``.
     """
-
     source_id: str | None
     source_group: str | None
     language: str | None
+    script: str | None
+    domain: str | None
+    source_uri: str | None
+    license: str | None
+    retrieved_at: str | None
+    source_sha256: str | None
+    normalization_policy: str | None
+    consent_or_restrictions: str | None
+    raw_text: str | None
 
     def __new__(
         cls,
@@ -59,23 +67,52 @@ class CorpusItem(str):
         source_id: str | None = None,
         source_group: str | None = None,
         language: str | None = None,
+        script: str | None = None,
+        domain: str | None = None,
+        source_uri: str | None = None,
+        license: str | None = None,
+        retrieved_at: str | None = None,
+        source_sha256: str | None = None,
+        normalization_policy: str | None = None,
+        consent_or_restrictions: str | None = None,
+        raw_text: str | None = None,
+        **kwargs: Any,
     ) -> CorpusItem:
         obj = super().__new__(cls, text)
         obj.source_id = source_id
         obj.source_group = source_group
         obj.language = language
+        obj.script = script
+        obj.domain = domain
+        obj.source_uri = source_uri
+        obj.license = license
+        obj.retrieved_at = retrieved_at
+        obj.source_sha256 = source_sha256
+        obj.normalization_policy = normalization_policy
+        obj.consent_or_restrictions = consent_or_restrictions
+        obj.raw_text = raw_text
         return obj
 
     def __repr__(self) -> str:
         parts = [repr(str(self))]
-        if self.source_id is not None:
-            parts.append(f"source_id={self.source_id!r}")
-        if self.source_group is not None:
-            parts.append(f"source_group={self.source_group!r}")
-        if self.language is not None:
-            parts.append(f"language={self.language!r}")
+        for field_name in (
+            "source_id",
+            "source_group",
+            "language",
+            "script",
+            "domain",
+            "source_uri",
+            "license",
+            "retrieved_at",
+            "source_sha256",
+            "normalization_policy",
+            "consent_or_restrictions",
+            "raw_text",
+        ):
+            val = getattr(self, field_name, None)
+            if val is not None:
+                parts.append(f"{field_name}={val!r}")
         return f"CorpusItem({', '.join(parts)})"
-
 
 def _is_jsonl(path: str | Path) -> bool:
     """True when *path* has a ``.jsonl`` extension (case-insensitive)."""
@@ -353,6 +390,15 @@ def _load_corpus_jsonl(
                 source_id=record.get("source_id"),
                 source_group=record.get("source_group"),
                 language=record.get("language"),
+                script=record.get("script"),
+                domain=record.get("domain"),
+                source_uri=record.get("source_uri"),
+                license=record.get("license"),
+                retrieved_at=record.get("retrieved_at"),
+                source_sha256=record.get("source_sha256"),
+                normalization_policy=record.get("normalization_policy"),
+                consent_or_restrictions=record.get("consent_or_restrictions"),
+                raw_text=record.get("raw_text", text),
             )
             yield item
             yielded += 1
@@ -395,6 +441,8 @@ def load_corpus_with_stats(
         "passing": 0,
         "too_short": 0,
         "too_long": 0,
+        "empty": 0,
+        "has_line_separator": 0,
         "malformed": 0,
         "separator": 0,
         "blank": 0,
@@ -419,22 +467,31 @@ def load_corpus_with_stats(
                     "source_id": record.get("source_id"),
                     "source_group": record.get("source_group"),
                     "language": record.get("language"),
+                    "script": record.get("script"),
+                    "domain": record.get("domain"),
+                    "source_uri": record.get("source_uri"),
+                    "license": record.get("license"),
+                    "retrieved_at": record.get("retrieved_at"),
+                    "source_sha256": record.get("source_sha256"),
+                    "normalization_policy": record.get("normalization_policy"),
+                    "consent_or_restrictions": record.get("consent_or_restrictions"),
+                    "raw_text": record.get("raw_text", text),
                 }
             else:
                 text = raw_line
                 metadata = {}
-
             stats["total"] += 1
             if line_separator_error(text):
                 stats["separator"] += 1
+                stats["has_line_separator"] += 1
                 continue
-
             # _classify_raw_line strips, length-filters and normalizes in one go.
             status, normalized = _classify_raw_line(text, min_length, max_length, normalizer)
             if status == _SKIP:
                 # Separators were already rejected above, so this is a
                 # whitespace-only text value (e.g. JSONL {"text": "   "}).
                 stats["blank"] += 1
+                stats["empty"] += 1
                 continue
             if status == _TOO_SHORT:
                 stats["too_short"] += 1

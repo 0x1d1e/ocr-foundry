@@ -182,17 +182,20 @@ benchmark result. No model or real benchmark has been evaluated by this change.
 reproducible, verifiable suite. It is stdlib only, runs no OCR, decodes no images and
 downloads nothing; source and crop files are hashed as opaque bytes. It scores
 supplied prediction files only. No real document, crop, prediction or model is
-tracked in this repository, so no benchmark result is claimed. `data_kind: fixture`
-suites exercise the harness; only `real_document` suites can describe real data, and
-every `compare` report carries an `evidence_note` saying which applies.
+tracked in this repository, so no benchmark result is claimed. Tooling is strictly
+an offline harness; real-document evaluation is blocked until user-provided
+rights-cleared datasets and external OCR model predictions are supplied.
+`data_kind: fixture` suites exercise the harness; only `real_document` suites
+describe real data, and every `compare` report carries an `evidence_note`
+stating which applies.
 
 ```bash
 khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
 khocr-gen benchmark verify  --lock suite/benchmark.lock.json
 khocr-gen benchmark compare --lock suite/benchmark.lock.json \
-  [--split test ...] [--baseline NAME] [--normalization NFC] [--word-tokenization whitespace]
+  [--split test ...] [--baseline NAME] [--normalization NFC] [--word-tokenization whitespace] \
+  [--format {text,json,markdown}]
 ```
-
 The lock is written directly beside the manifest (default `benchmark.lock.json`);
 `--lock` is a bare file name, and a nested name such as `locks/x.json` is rejected
 before anything is written because `verify` treats the lock's directory as the suite
@@ -233,7 +236,8 @@ resolve outside are rejected). Unknown fields are errors.
   `.`, `_`, `-` and are unique. `provenance`, `rights` and run `metadata` are
   operator-declared text that is recorded and hashed, never verified.
 - Reference JSONL keeps `id`, `text` and `metadata`, with required
-  `metadata.language`, `script`, `domain`, `document_id` and
+  `metadata.language`, `script`, `domain`, `document_id`, optional `metadata.resolution`
+  (or fallback `dpi`, default `"unknown"`), and
   `metadata.crop = {"path": ..., "bounds": [x0, y0, x1, y1]}` (nonnegative integers,
   `x1 > x0`, `y1 > y0`). Each crop path is used once. Empty `text` is allowed.
 - Prediction JSONL rows require `id`, `text` and `status` (`ok` or `failed`). A
@@ -256,23 +260,28 @@ files it names, and requires every field to match by value and JSON type (`1` is
 `1.0`; key order and whitespace are not significant, so a reformatted lock still
 verifies). Any changed, missing or unreadable file in the frozen closure (the
 reference file, declared sources, reference crops and run prediction files), any
-changed prediction or reference record set, an edited lock, or a mismatched expected
 fingerprint fails. Only files the lock names are checked: unrelated or unreferenced
 files in the suite directory are ignored. It also enforces: unique document IDs, reference IDs,
 run names and prediction paths; every reference names a declared document and every
 document has references; a `source_group` lives in exactly one split; and no identical
-source bytes or crop bytes appear in different splits. This is exact-hash isolation
-only; near-duplicate and template leakage still need the review in the protocol above.
+source bytes or crop bytes appear in different splits.
+
+Near-duplicate text checking is opt-in because it compares lines across splits.
+Run `khocr-gen benchmark verify --lock benchmark.lock.json --check-near-duplicates`
+to reject cross-split near-duplicate lines using character trigram Jaccard similarity.
+`--near-duplicate-threshold` sets the similarity threshold (default `0.8`).
+Plain `verify`, `freeze`, and `compare` enforce exact byte leakage rules only.
 
 ### Compare
 
 `compare` selects splits (default `test`) and scores every named run on the same
 frozen references and options, using the scorer's metric code via
 `evaluation.score_records`. Per run it reports `raw` (and `normalized` with NFC)
-blocks for `overall`, `by_language`, `by_script` and `by_domain`; each block has
+blocks for `overall`, `by_language`, `by_script`, `by_domain`, and `by_resolution`; each block has
 `counts` (`attempted`, `succeeded`, `failed`, `empty_output`) beside the scorer's
-`metrics` with their edit and reference denominators. `deltas` hold candidate minus
-baseline for `line_accuracy`, `cer`, `wer` (when selected) and the failed/empty
+`metrics` with their edit and reference denominators. Output format is selectable via
+`--format {text,json,markdown}` (default `text`, emitting JSON); `markdown` emits a formatted
+summary table with CER, line accuracy, and deltas via `format_comparison_markdown`. `deltas` hold candidate minus
 counts; a delta whose either side is undefined (zero denominator) is `null`. The
 baseline is `--baseline` or the single `baseline`-role run. The report also records
 the lock hashes and fingerprints, per-run metadata, the sorted selection digest,

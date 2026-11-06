@@ -1,15 +1,13 @@
 //! `khocr_gen._rust_accel` — Rust acceleration backend for khocr-gen.
 //!
-//! Provides fast implementations of image augmentation, text rendering,
-//! and font management, exposed to Python via PyO3 with zero-copy numpy
-//! array interoperability.
+//! Provides image augmentation and text span splitting through PyO3 and numpy.
 
 mod augmentation;
-mod fonts;
-mod rendering;
 mod utils;
 
-use numpy::{PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray2, PyReadonlyArrayDyn, PyUntypedArrayMethods};
+use numpy::{
+    PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray2, PyReadonlyArrayDyn, PyUntypedArrayMethods,
+};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -19,12 +17,10 @@ use pyo3::types::PyDict;
 // ══════════════════════════════════════════════════════════════════════════════
 
 /// Extract shape and contiguous slice from a 2D numpy u8 array.
-fn extract_2d_slice<'a>(
-    arr: &'a PyReadonlyArray2<'a, u8>,
-) -> PyResult<(&'a [u8], usize, usize)> {
+fn extract_2d_slice<'a>(arr: &'a PyReadonlyArray2<'a, u8>) -> PyResult<(&'a [u8], usize, usize)> {
     let shape = arr.shape();
-    let h = shape[0] as usize;
-    let w = shape[1] as usize;
+    let h = shape[0];
+    let w = shape[1];
     let slice = arr
         .as_slice()
         .map_err(|e| PyValueError::new_err(format!("Array must be C-contiguous: {}", e)))?;
@@ -39,9 +35,9 @@ fn extract_3d_slice<'a>(
     if shape.len() != 3 {
         return Err(PyValueError::new_err("Expected 3D array (HxWx3)"));
     }
-    let h = shape[0] as usize;
-    let w = shape[1] as usize;
-    let c = shape[2] as usize;
+    let h = shape[0];
+    let w = shape[1];
+    let c = shape[2];
     if c != 3 {
         return Err(PyValueError::new_err("Expected 3 channels for RGB image"));
     }
@@ -154,119 +150,19 @@ fn apply_rotation_rgb_rust(
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Font management
-// ══════════════════════════════════════════════════════════════════════════════
-
-#[pyclass]
-struct RustFontManager {
-    inner: fonts::FontManager,
-}
-
-#[pymethods]
-impl RustFontManager {
-    #[new]
-    fn new() -> Self {
-        Self {
-            inner: fonts::FontManager::new(),
-        }
-    }
-
-    fn load(&mut self, fonts_dir: &str) -> PyResult<()> {
-        self.inner.load(std::path::Path::new(fonts_dir));
-        Ok(())
-    }
-
-    fn glyph_supported(&mut self, font_path: &str, ch: &str) -> PyResult<bool> {
-        let c = ch.chars().next().ok_or_else(|| {
-            PyValueError::new_err("Expected a single character string")
-        })?;
-        Ok(self.inner.char_supported(std::path::Path::new(font_path), c))
-    }
-
-    fn text_supported(&mut self, font_path: &str, text: &str) -> PyResult<bool> {
-        Ok(self
-            .inner
-            .text_supported(std::path::Path::new(font_path), text))
-    }
-
-    fn text_has_khmer(&mut self, text: &str) -> bool {
-        self.inner.text_has_khmer(text)
-    }
-
-    fn __len__(&self) -> usize {
-        self.inner.all_fonts.len()
-    }
-
-    fn __repr__(&self) -> String {
-        format!(
-            "RustFontManager(khmer={}, english={}, total={})",
-            self.inner.khmer_fonts.len(),
-            self.inner.english_fonts.len(),
-            self.inner.all_fonts.len()
-        )
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Fast glyph checking via cmap
-// ══════════════════════════════════════════════════════════════════════════════
-
-/// A loaded font face with fast O(1) character-support queries via the
-/// TrueType cmap table — no glyph rasterization required.
-#[pyclass(name = "FontFace")]
-struct RustFontFace {
-    inner: fonts::FontFace,
-}
-
-#[pymethods]
-impl RustFontFace {
-    /// Load a font file and parse its cmap table for glyph queries.
-    #[staticmethod]
-    fn from_file(path: &str) -> PyResult<Self> {
-        let face = fonts::FontFace::from_file(std::path::Path::new(path))
-            .map_err(|e| PyValueError::new_err(e))?;
-        Ok(Self { inner: face })
-    }
-
-    /// Check whether *c* has a glyph in this font (O(1) cmap lookup).
-    fn glyph_exists(&self, c: char) -> bool {
-        self.inner.glyph_exists(c)
-    }
-
-    /// Check every character in *text* — returns true only if all chars
-    /// are covered. Whitespace and control characters (codepoint < 32) are
-    /// always considered supported.
-    fn text_supported(&self, text: &str) -> bool {
-        for c in text.chars() {
-            if c.is_whitespace() || (c as u32) < 32 {
-                continue;
-            }
-            if !self.inner.glyph_exists(c) {
-                return false;
-            }
-        }
-        true
-    }
-
-    fn __repr__(&self) -> String {
-        "FontFace(...)".to_string()
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
 // Text span splitting
 // ══════════════════════════════════════════════════════════════════════════════
 
 #[pyfunction]
 fn split_text_spans(text: &str) -> PyResult<Vec<(String, String)>> {
-    let spans = fonts::split_text_into_spans(text);
+    let spans = utils::split_text_into_spans(text);
     Ok(spans
         .into_iter()
         .map(|s| {
             let script_name = match s.script {
-                fonts::Script::Khmer => "khmer",
-                fonts::Script::English => "english",
-                fonts::Script::Other => "other",
+                utils::Script::Khmer => "khmer",
+                utils::Script::English => "english",
+                utils::Script::Other => "other",
             };
             (s.text, script_name.to_string())
         })
@@ -281,59 +177,6 @@ fn split_text_spans(text: &str) -> PyResult<Vec<(String, String)>> {
 fn estimate_bg_rust(img: PyReadonlyArray2<'_, u8>) -> u8 {
     let arr = img.as_array();
     utils::estimate_bg_gray(arr)
-}
-
-#[pyfunction]
-fn image_is_blank_rust(img: PyReadonlyArray2<'_, u8>, threshold: u8, min_ratio: f32) -> bool {
-    let arr = img.as_array();
-    utils::image_is_blank(arr, threshold, min_ratio)
-}
-
-#[pyfunction]
-fn write_image_rust(
-    img: PyReadonlyArray2<'_, u8>,
-    path: &str,
-    format: &str,
-    quality: u8,
-) -> PyResult<bool> {
-    use image::codecs::jpeg::JpegEncoder;
-    use image::ImageEncoder;
-    use std::io::BufWriter;
-
-    let arr = img.as_array();
-    let h = arr.nrows();
-    let w = arr.ncols();
-    let slice = arr
-        .as_slice()
-        .ok_or_else(|| PyValueError::new_err("Input array must be contiguous"))?;
-
-    match format.to_lowercase().as_str() {
-        "jpg" | "jpeg" => {
-            let file = std::fs::File::create(path)
-                .map_err(|e| PyValueError::new_err(format!("Cannot create {}: {}", path, e)))?;
-            let writer = BufWriter::new(file);
-            let encoder = JpegEncoder::new_with_quality(writer, quality);
-            encoder
-                .write_image(slice, w as u32, h as u32, image::ExtendedColorType::L8)
-                .map_err(|e| PyValueError::new_err(format!("JPEG encode error: {}", e)))?;
-            Ok(true)
-        }
-        "png" => {
-            image::save_buffer(
-                path,
-                slice,
-                w as u32,
-                h as u32,
-                image::ExtendedColorType::L8,
-            )
-            .map_err(|e| PyValueError::new_err(format!("PNG encode error: {}", e)))?;
-            Ok(true)
-        }
-        _ => Err(PyValueError::new_err(format!(
-            "Unsupported format: {} (use jpg or png)",
-            format
-        ))),
-    }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -370,19 +213,12 @@ fn _rust_accel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(apply_brightness_contrast_rgb_rust, m)?)?;
     m.add_function(wrap_pyfunction!(apply_rotation_rgb_rust, m)?)?;
 
-    m.add_class::<RustFontManager>()?;
-    m.add_class::<RustFontFace>()?;
     m.add_function(wrap_pyfunction!(split_text_spans, m)?)?;
 
     m.add_function(wrap_pyfunction!(estimate_bg_rust, m)?)?;
-    m.add_function(wrap_pyfunction!(image_is_blank_rust, m)?)?;
-    m.add_function(wrap_pyfunction!(write_image_rust, m)?)?;
 
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
-    m.add(
-        "__doc__",
-        "Rust acceleration backend for khocr-gen.",
-    )?;
+    m.add("__doc__", "Rust acceleration backend for khocr-gen.")?;
 
     Ok(())
 }
