@@ -115,7 +115,7 @@ For fast edit/build/test cycles on `rust/src/*.rs` without going through `uv syn
 directly against the project's existing `.venv`:
 
 ```bash
-VIRTUAL_ENV=/path/to/khocr-gen/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
+VIRTUAL_ENV=/path/to/ocr-foundry/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
 ```
 
 > **Do not** `cd rust && uv run --with maturin maturin develop`. `rust/pyproject.toml` declares its

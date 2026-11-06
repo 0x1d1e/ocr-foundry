@@ -1,7 +1,7 @@
 """Installed entry point metadata and offline CLI acceptance."""
 
 import json
-from importlib.metadata import distribution
+from importlib.metadata import PackageNotFoundError, distribution
 
 import pytest
 
@@ -9,9 +9,13 @@ from khocr_gen.cli import main
 
 
 def test_both_executables_keep_legacy_import_target():
+    try:
+        dist = distribution("ocr-foundry")
+    except PackageNotFoundError:
+        dist = distribution("khocr-gen")
     points = {
         p.name: p.value
-        for p in distribution("khocr-gen").entry_points
+        for p in dist.entry_points
         if p.group == "console_scripts"
     }
     assert points["khocr-gen"] == points["ocr-foundry"] == "khocr_gen.cli:main"

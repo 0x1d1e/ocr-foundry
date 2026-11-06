@@ -145,9 +145,9 @@ the corpus normalizer or length filter. Prepare/version them explicitly. The
 ordinary corpus reader filters complete lines and never truncates them; text
 splitting alone does not establish source/document-disjoint evaluation or check
 overlap with separately supplied files. See the
-[multilingual guide](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md)
+[multilingual guide](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
 for the allowed control policy and staged capabilities, and the
-[provenance roadmap](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL_ROADMAP.md)
+[provenance roadmap](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md)
 for source IDs, rights and real-document evaluation.
 
 ## Text normalization

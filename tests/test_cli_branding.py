@@ -2,7 +2,7 @@
 
 import subprocess
 import sys
-from importlib.metadata import distribution
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 
 import pytest
@@ -40,16 +40,20 @@ def test_installed_help_and_error_keep_invoked_name(executable, tmp_path):
 
 
 def test_installed_version_retains_distribution_identity(executable):
-    installed = distribution("khocr-gen")
+    try:
+        installed = distribution("ocr-foundry")
+    except PackageNotFoundError:
+        installed = distribution("khocr-gen")
+    assert installed.version == "0.2.0"
     assert installed.version == __version__
-    assert installed.metadata["Name"] == "khocr-gen"
+    assert installed.metadata["Name"] == "ocr-foundry"
     assert installed.metadata["Summary"].startswith("OCR Foundry - ")
     result = subprocess.run([str(executable), "--version"], capture_output=True, text=True)
     assert result.returncode == 0
     expected = (
         f"khocr-gen {installed.version}"
         if executable.stem == "khocr-gen"
-        else f"OCR Foundry {installed.version} (khocr-gen {installed.version})"
+        else f"OCR Foundry {installed.version} (ocr-foundry {installed.version})"
     )
     assert result.stdout.strip() == expected
 

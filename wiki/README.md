@@ -1,6 +1,6 @@
 # Wiki source
 
-This directory is the **source of truth** for the [OCR Foundry GitHub wiki](https://github.com/LazyGreed/khocr-gen/wiki).
+This directory is the **source of truth** for the [OCR Foundry GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki).
 
 Every `.md` file except `README.md` maps to a wiki page (the filename, minus `.md`, is the page
 title; dashes become spaces). `_Sidebar.md` and `_Footer.md` are GitHub's special navigation pages.
@@ -41,7 +41,7 @@ holds this source copy.
 
 Editing a page: change the file here, run the publish script, and keep the change in the same
 commit as any code change it documents (see
-[Development](https://github.com/LazyGreed/khocr-gen/wiki/Development)).
+[Development](https://github.com/LazyGreed/ocr-foundry/wiki/Development)).
 
 ## Relationship to `docs/`
 

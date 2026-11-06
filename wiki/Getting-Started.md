@@ -2,7 +2,7 @@
 
 This page walks through an OCR Foundry dataset and shows you how to inspect the
 output. Examples use `ocr-foundry`; existing `khocr-gen` commands run the same CLI.
-The installable distribution remains `khocr-gen`.
+The installable distribution is `ocr-foundry` (with `khocr-gen` retained as an alias).
 
 ## 0. Before you start
 
@@ -15,7 +15,7 @@ You need:
 ## 1. Install
 
 ```bash
-pip install khocr-gen
+pip install ocr-foundry
 ```
 
 For development installs, Rust acceleration, or offline/`uv` setups see **[Installation](Installation)**.
@@ -155,7 +155,7 @@ A merged `vocab.json` covering every character across all merged splits is writt
 ```bash
 set -euo pipefail
 
-pip install khocr-gen
+pip install ocr-foundry
 
 mkdir -p fonts/khmer fonts/english corpus
 # ... copy your .ttf fonts and write corpus/corpus.txt ...

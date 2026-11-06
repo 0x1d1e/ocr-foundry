@@ -1,9 +1,9 @@
 # Installation
 
-OCR Foundry is distributed as `khocr-gen`. Both `ocr-foundry` and the compatible
-`khocr-gen` executable are installed from the same package. Keep existing Python
-imports, Rust package names and `KHOCR_GEN_*` settings. See
-[branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md).
+OCR Foundry is distributed as `ocr-foundry` (with `khocr-gen` retained for backwards compatibility).
+Both `ocr-foundry` and the compatible `khocr-gen` executable are installed from the same package.
+Keep existing Python imports, Rust package names and `KHOCR_GEN_*` settings. See
+[branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md).
 
 ## Requirements
 
@@ -19,8 +19,10 @@ No GPU is required. Generation is CPU-bound image work.
 ## From PyPI
 
 ```bash
-pip install khocr-gen
+pip install ocr-foundry
 ```
+
+For backwards compatibility with existing environments, `pip install khocr-gen` remains supported.
 
 This installs the Python package. The Rust acceleration extension is **not** included in the
 PyPI wheel; without it every accelerated code path transparently falls back to pure
@@ -36,8 +38,8 @@ ocr-foundry --help
 ## From source
 
 ```bash
-git clone https://github.com/LazyGreed/khocr-gen.git
-cd khocr-gen
+git clone https://github.com/LazyGreed/ocr-foundry.git
+cd ocr-foundry
 pip install .
 ```
 

@@ -1,14 +1,14 @@
 # OCR Foundry
 
-[![PyPI](https://img.shields.io/pypi/v/khocr-gen.svg)](https://pypi.org/project/khocr-gen/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/LazyGreed/khocr-gen/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/ocr-foundry.svg)](https://pypi.org/project/ocr-foundry/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/LazyGreed/ocr-foundry/blob/main/LICENSE)
 
 **Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
 Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
-install the `khocr-gen` distribution and keep `khocr_gen` Python imports. See
-[branding and compatibility](https://github.com/LazyGreed/khocr-gen/blob/main/docs/BRANDING.md)
-for the unchanged technical identities and version output.
+install the `ocr-foundry` distribution (or legacy `khocr-gen` alias) and keep `khocr_gen` Python imports. See
+[branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md)
+for the technical identities and version output.
 
 OCR Foundry turns a plain text corpus into a labelled image dataset in one command. It renders
 each line of text onto a clean canvas with per-span font selection, samples variable canvas
@@ -26,7 +26,7 @@ text lines  ──▶  font selection ──▶  render ──▶  decorate/effe
 
 ```bash
 # 1. Install
-pip install khocr-gen
+pip install ocr-foundry
 
 # 2. Lay out fonts and a corpus
 #    fonts/khmer/*.ttf     fonts/english/*.ttf
@@ -89,10 +89,10 @@ New here? Start with **[Getting Started](Getting-Started)**.
 
 ## Project links
 
-- **Repository:** <https://github.com/LazyGreed/khocr-gen>
-- **Issues:** <https://github.com/LazyGreed/khocr-gen/issues>
-- **PyPI:** <https://pypi.org/project/khocr-gen/>
-- **Changelog:** [CHANGELOG.md](https://github.com/LazyGreed/khocr-gen/blob/main/CHANGELOG.md)
+- **Repository:** <https://github.com/LazyGreed/ocr-foundry>
+- **Issues:** <https://github.com/LazyGreed/ocr-foundry/issues>
+- **PyPI:** <https://pypi.org/project/ocr-foundry/>
+- **Changelog:** [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md)
 
 ## Requirements
 
@@ -102,4 +102,4 @@ New here? Start with **[Getting Started](Getting-Started)**.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/LazyGreed/khocr-gen/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/LazyGreed/ocr-foundry/blob/main/LICENSE).

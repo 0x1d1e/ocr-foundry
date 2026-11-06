@@ -193,7 +193,7 @@ def _make_parser() -> tuple[argparse.ArgumentParser, dict[str, _SubParser]]:
             "and opt-in multilingual RAQM rendering, isolated augmentation, "
             "and offline evaluation."
         ),
-        epilog="ocr-foundry and khocr-gen run the same CLI; install the khocr-gen distribution.",
+        epilog="ocr-foundry and khocr-gen run the same CLI; install the ocr-foundry distribution (with khocr-gen alias).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
@@ -201,7 +201,7 @@ def _make_parser() -> tuple[argparse.ArgumentParser, dict[str, _SubParser]]:
     version = (
         f"khocr-gen {__version__}"
         if prog == "khocr-gen"
-        else f"OCR Foundry {__version__} (khocr-gen {__version__})"
+        else f"OCR Foundry {__version__} (ocr-foundry {__version__})"
     )
     parser.add_argument("-v", "--version", action="version", version=version)
 

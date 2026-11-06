@@ -6,7 +6,7 @@ generation pipeline.
 ## Repository layout
 
 ```text
-khocr-gen/
+ocr-foundry/
 ├── src/khocr_gen/        # Python package
 ├── rust/                 # optional khocr-gen-core PyO3 extension
 ├── configs/              # example YAML recipes
@@ -127,7 +127,7 @@ switch to multiprocessing.
 - **Font face caching**: `_font_face_cache` (Rust `FontFace` per font path) and
   `FontManager._dynamic_font_cache` (bounded LRU, 1024 entries) exist to avoid pinning every
   FreeType face a long run touches. See the memory-fix history in
-  [CHANGELOG.md](https://github.com/LazyGreed/khocr-gen/blob/main/CHANGELOG.md).
+  [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md).
 - **`_RGB_PREFERRED_METHODS`**: the renderer may hand RGB arrays to augmentation methods; that set
   is why `gradient_illumination` is excluded from Rust acceleration.
 - **Effects are single-select**: `TEXT_EFFECT_NAMES` is ordered, and sampling walks it taking the

@@ -4,7 +4,7 @@
 paths in the generation pipeline: pixel-level augmentation and font glyph checking. It is
 built with [PyO3](https://pyo3.rs)/[maturin](https://www.maturin.rs) from the `rust/` crate
 (package name `khocr-gen-core`) and installed as a regular editable dependency of the
-`khocr-gen` Python project, so no separate build step is required.
+`ocr-foundry` Python project, so no separate build step is required.
 
 Every accelerated code path has a pure-Python fallback, so the project works with or
 without a Rust toolchain. Acceleration is detected once at import time via
@@ -33,7 +33,7 @@ For fast edit/build/test cycles on `rust/src/*.rs` without going through `uv syn
 each time, build directly against the project's existing `.venv`:
 
 ```bash
-VIRTUAL_ENV=/path/to/khocr-gen/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
+VIRTUAL_ENV=/path/to/ocr-foundry/.venv uv run --with maturin maturin develop --release --manifest-path rust/Cargo.toml
 ```
 
 **Do not** `cd rust && uv run --with maturin maturin develop`. `rust/pyproject.toml`

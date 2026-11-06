@@ -1,14 +1,15 @@
 # OCR Foundry
 
-[![PyPI](https://img.shields.io/pypi/v/khocr-gen.svg)](https://pypi.org/project/khocr-gen/)
+[![PyPI](https://img.shields.io/pypi/v/ocr-foundry.svg)](https://pypi.org/project/ocr-foundry/)
 
 Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
 multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
-`khocr-gen` commands keep working through the same CLI. Install the `khocr-gen`
-distribution and keep using `khocr_gen` in Python.
+`khocr-gen` commands keep working through the same CLI. Install the `ocr-foundry`
+distribution (with `khocr-gen` supported for backwards compatibility) and keep using
+`khocr_gen` in Python.
 
 See [branding and compatibility](docs/BRANDING.md) for the name transition,
-version output, and unchanged package, Rust, environment, and repository identities.
+version output, and compatibility contracts.
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 
@@ -24,16 +25,18 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 ## Install
 
 ```bash
-pip install khocr-gen
+pip install ocr-foundry
 ```
+
+For backwards compatibility with existing environments, `pip install khocr-gen` remains supported.
 
 Python 3.12+ is required.
 
 To work from source:
 
 ```bash
-git clone https://github.com/LazyGreed/khocr-gen.git
-cd khocr-gen
+git clone https://github.com/LazyGreed/ocr-foundry.git
+cd ocr-foundry
 uv sync --extra dev
 ```
 
@@ -134,12 +137,12 @@ Python 3.12 and 3.13 are covered by CI. `ty`, Rust formatting, and Rust clippy a
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Getting Started](https://github.com/LazyGreed/khocr-gen/wiki/Getting-Started)
+- [Getting Started](https://github.com/LazyGreed/ocr-foundry/wiki/Getting-Started)
 - [Configuration](docs/CONFIG.md)
 - [CLI Reference](docs/CLI_REFERENCE.md)
 - [Augmentation](docs/AUGMENTATION.md)
 - [Rust acceleration](docs/RUST_ACCELERATION.md)
-- [GitHub wiki](https://github.com/LazyGreed/khocr-gen/wiki)
+- [GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki)
 
 Wiki source lives in `wiki/` and can be published with:
 

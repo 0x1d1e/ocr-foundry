@@ -1,8 +1,11 @@
-"""OCR Foundry - synthetic OCR training data, distributed as `khocr-gen`."""
+"""OCR Foundry - synthetic OCR training data generator."""
 
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("khocr-gen")
+    __version__ = version("ocr-foundry")
 except PackageNotFoundError:
-    __version__ = "0.0.0"
+    try:
+        __version__ = version("khocr-gen")
+    except PackageNotFoundError:
+        __version__ = "0.2.0"

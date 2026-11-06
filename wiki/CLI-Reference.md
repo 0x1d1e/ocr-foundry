@@ -15,9 +15,9 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`benchmark`](#khocr-gen-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
 
 Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
-`ocr-foundry` is the preferred executable; the legacy `khocr-gen` executable accepts
+`ocr-foundry` is the primary executable; the legacy `khocr-gen` executable accepts
 the same commands, and `khocr-gen --version` still prints exactly `khocr-gen <version>`.
-The `khocr-gen` distribution, `khocr_gen` import, `khocr-gen-core` Rust extension and
+The distribution is `ocr-foundry` (with `khocr-gen` alias), `khocr_gen` import, `khocr-gen-core` Rust extension and
 `KHOCR_GEN_*` environment variables are unchanged.
 
 ### Offline evaluation
@@ -26,14 +26,14 @@ The `khocr-gen` distribution, `khocr_gen` import, `khocr-gen-core` Rust extensio
 emits offline corpus CER, exact-line accuracy and reference-language groups as JSON.
 `--normalization NFC` adds NFC scores beside raw; `--word-tokenization whitespace`
 opts into WER with limitations for unspaced scripts. Duplicate or missing IDs fail
-explicitly. See [evaluation schema and protocol](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md).
+explicitly. See [evaluation schema and protocol](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md).
 
 For generation, new options are `--multilingual`, `--language TAG`,
 `--font-pool NAME`, `--direction {auto,ltr,rtl}`, `--shaping-language TAG`,
 `--norm-policy {legacy-khmer,nfc,none}`, `--clean-prob F` (default 0), and
 `--min-text-height-for-augmentation PX` (default 0). New mode requires RAQM and
 plain horizontal whole-line fonts; controls and labels stay in logical order.
-See [multilingual semantics and capability matrix](https://github.com/LazyGreed/khocr-gen/blob/main/docs/MULTILINGUAL.md)
+See [multilingual semantics and capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
 and **[Augmentation](Augmentation)** for the precise size guard.
 
 Every `generate` and `combine` invocation also accepts `-c, --config FILE` (YAML) — see
@@ -57,7 +57,7 @@ the frozen references. `verify` and `compare` also take `--expect-dataset-finger
 and `--expect-suite-fingerprint`. Run metadata is operator-declared and may nest at
 most 32 JSON container levels. Errors exit 2 with nothing on stdout. The repository
 ships no real-document benchmark result, so real OCR quality is not established by
-this command. See [manifest, lock and report details](https://github.com/LazyGreed/khocr-gen/blob/main/docs/EVALUATION.md#frozen-benchmark-suites).
+this command. See [manifest, lock and report details](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md#frozen-benchmark-suites).
 
 ## `khocr-gen layout`
 

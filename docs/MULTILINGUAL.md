@@ -1,10 +1,10 @@
 # Multilingual whole-line generation
 
-OCR Foundry is the working product name for the multilingual direction of
-`khocr-gen`. Install/import/distribution names, versioning, `khocr-gen-core`, and
-`KHOCR_GEN_*` environment variables retain their existing identities. The additive
-`ocr-foundry` executable calls the same CLI as `khocr-gen`. This is a local source
-change, not a package rename or new publication.
+OCR Foundry is the product name for this generator. The package distribution is
+`ocr-foundry` (with `khocr-gen` maintained as a backwards-compatible alias).
+`khocr_gen` imports, `khocr-gen-core`, and `KHOCR_GEN_*` environment variables retain
+their identities. The primary `ocr-foundry` executable and compatible `khocr-gen`
+executable call the same CLI.
 
 ## Generate
 

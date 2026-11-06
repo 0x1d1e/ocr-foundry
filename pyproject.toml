@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "khocr-gen"
-version = "0.1.13"
+name = "ocr-foundry"
+version = "0.2.0"
 description = "OCR Foundry - synthetic OCR training data with Khmer/English and opt-in multilingual rendering"
 readme = "README.pypi.md"
 license = "MIT"
@@ -56,13 +56,13 @@ dev = [
 khocr-gen-core = { path = "rust", editable = true }
 
 [project.scripts]
-khocr-gen = "khocr_gen.cli:main"
 ocr-foundry = "khocr_gen.cli:main"
+khocr-gen = "khocr_gen.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/LazyGreed/khocr-gen"
-Issues = "https://github.com/LazyGreed/khocr-gen/issues"
-Changelog = "https://github.com/LazyGreed/khocr-gen/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/LazyGreed/ocr-foundry"
+Issues = "https://github.com/LazyGreed/ocr-foundry/issues"
+Changelog = "https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/khocr_gen"]

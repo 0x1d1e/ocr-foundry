@@ -5,7 +5,7 @@ project.
 
 ## In-repository references
 
-- [Branding and compatibility](BRANDING.md) — OCR Foundry commands and unchanged installation/import contracts.
+- [Branding and compatibility](BRANDING.md) — OCR Foundry commands and compatibility contracts.
 - [Multilingual whole-line generation](MULTILINGUAL.md) — shaping, normalization, fonts and capability limits.
 - [Multilingual migration roadmap](MULTILINGUAL_ROADMAP.md) — provenance, real-document evaluation and staged geometry.
 - [Offline OCR evaluation](EVALUATION.md) — ID-keyed CER, exact-line accuracy, raw/NFC scores, heldout protocol and frozen benchmark suites.
