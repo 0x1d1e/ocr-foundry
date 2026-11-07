@@ -1,0 +1,1336 @@
+{
+  "crops": [
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_000",
+      "path": "crops/eng_scan_00e18000_000.png",
+      "sha256": "38c01c694d0fdc35bd670773240b5dc1302321d0f98469f6147e96a0d069004d"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_001",
+      "path": "crops/eng_scan_00e18000_001.png",
+      "sha256": "956e62c041a5e35d5c362fd1198cfe550e9ce49438c9e8e42395ea7bb2925e97"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_002",
+      "path": "crops/eng_scan_00e18000_002.png",
+      "sha256": "63fdc32f82cc05c148d4da66b1b3de7af56619f320247f78c33c9de52a4c7baa"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_003",
+      "path": "crops/eng_scan_00e18000_003.png",
+      "sha256": "d1115a5f7b74d6196055e8894dff2e524809742490336355012349886cac6384"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_004",
+      "path": "crops/eng_scan_00e18000_004.png",
+      "sha256": "f2b826841eabd5bebafe5e97e6184778c07492ba101e922d7be18b36f42fea36"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_005",
+      "path": "crops/eng_scan_00e18000_005.png",
+      "sha256": "a25a30c0ad4b2c41dbd9b00a6255ec80a69dcc638e7d314cce6d2d59a610cc7f"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_006",
+      "path": "crops/eng_scan_00e18000_006.png",
+      "sha256": "7b5288827f54984eb0960a5f22a54b1b27a59c7945ed52e254323e6f616aebfa"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_007",
+      "path": "crops/eng_scan_00e18000_007.png",
+      "sha256": "40888669aebc0ef6c40b25ebbff58d68746f640987c79def6d2b7e1779dbc0e0"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_008",
+      "path": "crops/eng_scan_00e18000_008.png",
+      "sha256": "fec44159be38c515b8ef5dcdab60b3e4142a3b938ab537fef60ec63e4ca88f63"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_009",
+      "path": "crops/eng_scan_00e18000_009.png",
+      "sha256": "01689685052006789b501f776450a430bfcb5e91c218076c78d25caacf51e8e3"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_010",
+      "path": "crops/eng_scan_00e18000_010.png",
+      "sha256": "891475d3398bab78a57b61976b6bba18485b8e0271af557c8c3127c7dc36b645"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_011",
+      "path": "crops/eng_scan_00e18000_011.png",
+      "sha256": "4eacb191b7d1820970e63e89579827d334483df933475ed19446da7ff853dcb1"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_00e18000",
+      "id": "eng_scan_00e18000_012",
+      "path": "crops/eng_scan_00e18000_012.png",
+      "sha256": "f7b7ec7bf3a868567e1c5456d3507e917b74342c6f7ae158c3fc53e367efa62f"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_000",
+      "path": "crops/eng_scan_2990125f_000.png",
+      "sha256": "257bb306b51075056df106433cfdabb52865dbe937bb88d79ef04abe24555c21"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_001",
+      "path": "crops/eng_scan_2990125f_001.png",
+      "sha256": "297b9885af937c345f16c9e8e6d5389caa0235f60e496c57ec56e28742ed7a86"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_002",
+      "path": "crops/eng_scan_2990125f_002.png",
+      "sha256": "f8e85143548bee4961efe20682e125a784d0dc4e78a103da0a00424405cc01f6"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_003",
+      "path": "crops/eng_scan_2990125f_003.png",
+      "sha256": "66e51fd7ec78f7be693fd1da078a96f57626777b27a3256c159815dd7f43ca34"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_004",
+      "path": "crops/eng_scan_2990125f_004.png",
+      "sha256": "0d98bd21c89c2b30048ec6ff527b3693d843a886dc1af8d4a1e5d0765ea38270"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_005",
+      "path": "crops/eng_scan_2990125f_005.png",
+      "sha256": "eaab2a93a454f75ab66f70624e52635f4c4f7b2c93de55895c82b7e1aeb9856b"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_006",
+      "path": "crops/eng_scan_2990125f_006.png",
+      "sha256": "12581991dea823ef0fea6eb8931e8fbb4c1e3470f2f732d96b6fecef44c0b0ca"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_007",
+      "path": "crops/eng_scan_2990125f_007.png",
+      "sha256": "a0e4a9555249ad2b7782cfda9b4f90e92d022544af36f2b457ddcf5dad81d93b"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_008",
+      "path": "crops/eng_scan_2990125f_008.png",
+      "sha256": "eafa229ce19a7faeec410f9b1d475d438fa19734c654e9b3b54b58ba83075f84"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_009",
+      "path": "crops/eng_scan_2990125f_009.png",
+      "sha256": "a4a19a108b3fbd19f4e4bed7e4e030ba4db4bb97aa6e4e48cf6ad16a7c8d8c87"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_010",
+      "path": "crops/eng_scan_2990125f_010.png",
+      "sha256": "ae058e5c2b275f80cac01dad90b654df369a618d9f46b786f412360b57330de1"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "eng_scan_2990125f",
+      "id": "eng_scan_2990125f_011",
+      "path": "crops/eng_scan_2990125f_011.png",
+      "sha256": "9287f2ade5dc63eb69173de3eefbc88b664fb27f4149e6e79a243cc9f1280b9f"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_000",
+      "path": "crops/khm_digital_sv2a50e519_000.png",
+      "sha256": "609e2620bbe73b9f2a6215e77fddd4cf2b42aa8597abe78ff20e50797d0f8f33"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_001",
+      "path": "crops/khm_digital_sv2a50e519_001.png",
+      "sha256": "d89fad0e928ec12d57271ec780da413eb19ad288a35840194e7fb9960bd0856c"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_002",
+      "path": "crops/khm_digital_sv2a50e519_002.png",
+      "sha256": "28e5b98dc47f1a3f2c8aecb1ebbeeb112b0b177fc419e5951fd915c042d5a8e5"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_003",
+      "path": "crops/khm_digital_sv2a50e519_003.png",
+      "sha256": "dee342984eecd578628a928a8294ecf781cc5974de93782f0ed3fe668a0df504"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_004",
+      "path": "crops/khm_digital_sv2a50e519_004.png",
+      "sha256": "8f1083cd63d7ae011ee194b1e85ffbe01500abd18695e164623251c78d3b9c68"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_005",
+      "path": "crops/khm_digital_sv2a50e519_005.png",
+      "sha256": "a3e2ec688f1bcdc4de81f6ad2f4ac6240a4d6d5e8c01452808b94994439b11c7"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_006",
+      "path": "crops/khm_digital_sv2a50e519_006.png",
+      "sha256": "ad41b01bf0caa65f352149d25b6b33e79284047c8899f3ea56fc00577eaa1f96"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_007",
+      "path": "crops/khm_digital_sv2a50e519_007.png",
+      "sha256": "afe9f17cd4b669ea38a1cb270d40e3e3d79d0be93193ed29935b99c7b7340e86"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_008",
+      "path": "crops/khm_digital_sv2a50e519_008.png",
+      "sha256": "ca840bc634a247df90512abdd3dfc8fef7f453556d1f78040e1ffea05723ee2a"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_009",
+      "path": "crops/khm_digital_sv2a50e519_009.png",
+      "sha256": "42ec29e3dac45b23419466e169690c09f90f09a25c8bd208c25890c0c7f6103d"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_010",
+      "path": "crops/khm_digital_sv2a50e519_010.png",
+      "sha256": "93ef4b5d36446c7990ef50be7dee3ff7edccd710f67335004ed01ad60038c55d"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_011",
+      "path": "crops/khm_digital_sv2a50e519_011.png",
+      "sha256": "ea18e56d9c34aaffc2c2f456c9f410f1d03bf2e0b9fd87b8449a634d617a90e7"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_012",
+      "path": "crops/khm_digital_sv2a50e519_012.png",
+      "sha256": "d876a1b63df7860f094c16cf68fb6a70a2133b4d2386955a30d95b801da5c4e7"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_013",
+      "path": "crops/khm_digital_sv2a50e519_013.png",
+      "sha256": "7539774e6ca401a056f9e276f992440c3583e18d003ed1a084817a34b76b5077"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_014",
+      "path": "crops/khm_digital_sv2a50e519_014.png",
+      "sha256": "9eb3ce4c29c899e54f881fd8a99eeccd18e568b4185fad78c26dd9eafb8bcd23"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_015",
+      "path": "crops/khm_digital_sv2a50e519_015.png",
+      "sha256": "f30c7f3b223d9b4cc8b2520a9dfc35bb63b6dae2f46e4b790224e8e9d4bf560d"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_016",
+      "path": "crops/khm_digital_sv2a50e519_016.png",
+      "sha256": "e04edad33c2cc9505094190c97488b8cdaa8573b5a1b436c845bac7854721e54"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_017",
+      "path": "crops/khm_digital_sv2a50e519_017.png",
+      "sha256": "d167e14588fb999e1de9280c7b3eeef0ed8590d6065ad82ac7d22c723f014d40"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_018",
+      "path": "crops/khm_digital_sv2a50e519_018.png",
+      "sha256": "945226b33a3939b7e5b3cef2592928cb86126a583bb7da769fc56ed5c9fd4684"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_digital_sv2a50e519",
+      "id": "khm_digital_sv2a50e519_019",
+      "path": "crops/khm_digital_sv2a50e519_019.png",
+      "sha256": "579c49bc6d1209fe3e06b650fa6cd537d593505f2003c88989eba0416e5c8fd8"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_000",
+      "path": "crops/khm_scan_00303950_000.png",
+      "sha256": "005328a9eccc1c3fac373179423b686c0906edfb8646b8a23914a74d501f9381"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_001",
+      "path": "crops/khm_scan_00303950_001.png",
+      "sha256": "91c4e72d895ae8479f5d86730d09bdfa31095cde1a97dd3f3ca911a0febd55d8"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_002",
+      "path": "crops/khm_scan_00303950_002.png",
+      "sha256": "b7065897a2b0819e055409b730bd8b26c53d996db5e4e4cb12688274daaaf837"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_003",
+      "path": "crops/khm_scan_00303950_003.png",
+      "sha256": "306eaf42392dfcb74fbb07fef889c50f0c1c3494d38dc85fd8c98803bfd7640f"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_004",
+      "path": "crops/khm_scan_00303950_004.png",
+      "sha256": "e4e5ba44b7ed4cfcf84127907d403ef10e1789fd7e7205bfa2cbbd1761b3b8de"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_005",
+      "path": "crops/khm_scan_00303950_005.png",
+      "sha256": "8c670996314a31549d27995110c6a137825d11c1ee18f1107147159e98faedda"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_006",
+      "path": "crops/khm_scan_00303950_006.png",
+      "sha256": "75fcbefa2d975a2aa45fc11f9e338d1821e798d2cb7287b3d331fa69ce8c39ef"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_007",
+      "path": "crops/khm_scan_00303950_007.png",
+      "sha256": "76588aed005072ca93aab038070c157d892bb03e070c6861eb0cec4005286203"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_008",
+      "path": "crops/khm_scan_00303950_008.png",
+      "sha256": "cec2b05872e4100e4c8a09e118f5f21326af11851cfae22651ee18c94a80dfbd"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_009",
+      "path": "crops/khm_scan_00303950_009.png",
+      "sha256": "4c96f389363d3f0762232c326c0d25a393511273f8667bf6d9f69c24e3f3a167"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_010",
+      "path": "crops/khm_scan_00303950_010.png",
+      "sha256": "bc9eb88e24e74dc22f6188c0b7aa8b8821d0a288a33666ab8f4685709719b54f"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_011",
+      "path": "crops/khm_scan_00303950_011.png",
+      "sha256": "3c30d85585b0f88a9d6fdabeebcaac3dddfd416a5fd287ebb06f4abf5e55b299"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_012",
+      "path": "crops/khm_scan_00303950_012.png",
+      "sha256": "fd662b032a8053e423b9e7e8973e2385eafd01c3fcee4222736e03aed7d0cdc8"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_013",
+      "path": "crops/khm_scan_00303950_013.png",
+      "sha256": "79442a8dec92c4cec80cd50e10c4b741ed89405cb3165b8d68a58d59e87c2eff"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_014",
+      "path": "crops/khm_scan_00303950_014.png",
+      "sha256": "2161a4576cf36c924831136af7e30ecd4ad5f10d4f08c5d068b5cd04eea52b63"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_015",
+      "path": "crops/khm_scan_00303950_015.png",
+      "sha256": "40e6d86535b52b67131383847f64a6df85eb18899e967770da0cef0892e54863"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_016",
+      "path": "crops/khm_scan_00303950_016.png",
+      "sha256": "97b64a32ae5ba2e9d3fddbf8df0aaa8946f10408ce56d489e0f27627bc1155bf"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_017",
+      "path": "crops/khm_scan_00303950_017.png",
+      "sha256": "10348a2ac429468c2c606cb92966606f543c53ca89b3a2ba0b2da38203c5dc8c"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_018",
+      "path": "crops/khm_scan_00303950_018.png",
+      "sha256": "5827cd8935fadbe2ca5b428ef7e82680d939caa635c137f5e63549e8cc721e68"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_019",
+      "path": "crops/khm_scan_00303950_019.png",
+      "sha256": "7e5175e745f8c2e63636b142d594b70df0e1ac2ff9275255b13a2507387ada57"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_00303950",
+      "id": "khm_scan_00303950_020",
+      "path": "crops/khm_scan_00303950_020.png",
+      "sha256": "acb790960b7303cd1bb0b9682d2eceadce6e745491f159df61cf14908103ea36"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_000",
+      "path": "crops/khm_scan_43564610_000.png",
+      "sha256": "ee2565abb70f47d0b8f571b407c9625dfe0e297b23535340852075f820f867c9"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_001",
+      "path": "crops/khm_scan_43564610_001.png",
+      "sha256": "18daaa66ff5abf1c5fda8fb7d59cc2295818bfddc4098fbec1fb53dbce9dc5f0"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_002",
+      "path": "crops/khm_scan_43564610_002.png",
+      "sha256": "2a7d2b0853d2aaacec4cdb1c9335538cd126504ec416e39695442602d7e31b5b"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_003",
+      "path": "crops/khm_scan_43564610_003.png",
+      "sha256": "abdead9fb8b37b3b78bf09e4a8bd36c001c3cafc070715ef9709b16ab79a5d9e"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_004",
+      "path": "crops/khm_scan_43564610_004.png",
+      "sha256": "3f9f56977587c30a205e2bbf81e152dc4b01114c04ccdf83fda300c02dfae4ff"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_005",
+      "path": "crops/khm_scan_43564610_005.png",
+      "sha256": "1704c230481126c6dbb2934e016cd75449a4e31ac217f5d42b60719ad8b94b86"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_006",
+      "path": "crops/khm_scan_43564610_006.png",
+      "sha256": "fcadd122d2c7557cfade1b17978ed21eeb9dee3109ac19cbedbff1b459a6ae81"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_007",
+      "path": "crops/khm_scan_43564610_007.png",
+      "sha256": "176cc66a4a11263707f23d074028404afb1fdf9a1d04efe057faeb8053687d04"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_008",
+      "path": "crops/khm_scan_43564610_008.png",
+      "sha256": "a94eb46acbadb9402984deb4a19682b19fbcd7d68700e5ff3411b95f5d8c9453"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_009",
+      "path": "crops/khm_scan_43564610_009.png",
+      "sha256": "490997dba53fa8c58f9b331266b7bf55e09be890bbb8a8d579c69b15818d7338"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_010",
+      "path": "crops/khm_scan_43564610_010.png",
+      "sha256": "e7747467ffe2db22ce97f93d3a371b7641665557e2df842b795845c0b2914ae5"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_011",
+      "path": "crops/khm_scan_43564610_011.png",
+      "sha256": "e014676c4aa1f1b3171844b923b9cd05d017cf47c2d92e1a0d6b8b7160f28652"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_012",
+      "path": "crops/khm_scan_43564610_012.png",
+      "sha256": "7581a524b498c38490f02bdcbf62b6d7aaf0454c23188294dde2cf23ec7d1514"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_013",
+      "path": "crops/khm_scan_43564610_013.png",
+      "sha256": "6ea8d41aebf8190fc981d21186400f25abf759bfc2b5af97943f61b6389b2c39"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_014",
+      "path": "crops/khm_scan_43564610_014.png",
+      "sha256": "eb646d1a78f087b241edbab2f7085cc4dc82520f3a14ca064edbae214cc35c77"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_015",
+      "path": "crops/khm_scan_43564610_015.png",
+      "sha256": "a598b8ad4e46fa920b26fb597b90248c52da472213abd07a3f0cd33968b2a434"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_016",
+      "path": "crops/khm_scan_43564610_016.png",
+      "sha256": "08bf6fa8317b93d68a51b1edd1bcfcb81f31cfbd0c2504e751b35a0426138aa9"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_017",
+      "path": "crops/khm_scan_43564610_017.png",
+      "sha256": "3efdc96ea618f6a7ad6bcc1d00ad33f8236f8e112fdad4d898df6966d4ed738a"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_018",
+      "path": "crops/khm_scan_43564610_018.png",
+      "sha256": "cab59d2dd8398c175d9720aebf711b835aa3685393843d9ae28b8ac03a22fe67"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_019",
+      "path": "crops/khm_scan_43564610_019.png",
+      "sha256": "ee387183690f800eb9b293155e38bf278f78b5520bb666b092850f010a028f84"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_020",
+      "path": "crops/khm_scan_43564610_020.png",
+      "sha256": "dd8ff7c69ffbc724b0cda6d3a4829694fcfab6d999c0658c671e0ca41783b846"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "khm_scan_43564610",
+      "id": "khm_scan_43564610_021",
+      "path": "crops/khm_scan_43564610_021.png",
+      "sha256": "c4c7936e7191bd24caa926fdc6e7b2a66328f8087bbe41fca20895bcdc49c10c"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_000",
+      "path": "crops/multilingual_sv007180fa_000.png",
+      "sha256": "825ce7d68d3df112c5e94c625287fd43da49383d5539a3d95a452cdafa7b1c4d"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_001",
+      "path": "crops/multilingual_sv007180fa_001.png",
+      "sha256": "082f2c17678dc3a92df8fec1ba32c3a7919628664c8840ba125971b86e31a262"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_002",
+      "path": "crops/multilingual_sv007180fa_002.png",
+      "sha256": "2b64efab1bc84f7cfed0bb71f26c5c38a8229ea9a1f65e53117a71bfb547a368"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_003",
+      "path": "crops/multilingual_sv007180fa_003.png",
+      "sha256": "bb2ec580441b93de1316de0d9eb3fce10de37a65bfa67d1401e37993f0391393"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_004",
+      "path": "crops/multilingual_sv007180fa_004.png",
+      "sha256": "c59c34548a2004c04a2fcabed3a4eb64ca8f29b1dd929cfd2f77bbf16ae1e210"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_005",
+      "path": "crops/multilingual_sv007180fa_005.png",
+      "sha256": "122a558c68f1065ec8bcbadf9a28752b7e5eb806645ebc0f44a15ccd19805284"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_006",
+      "path": "crops/multilingual_sv007180fa_006.png",
+      "sha256": "d991dde2c2dac46c2df368f3a0f67bec4606d164c1d90714093ca21a887882c4"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_007",
+      "path": "crops/multilingual_sv007180fa_007.png",
+      "sha256": "cd65e674beb1c01905fc5e2e53220a46f0bcb36335edb2909dcd6bf984f16c24"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_008",
+      "path": "crops/multilingual_sv007180fa_008.png",
+      "sha256": "0a4799116b6391dbfdf19f9f5c0bcf943d9cfd1ff1e5ee51f7711cb69b5388bb"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_009",
+      "path": "crops/multilingual_sv007180fa_009.png",
+      "sha256": "b8d15d1d999e0f1fe03ebd6068480686d5e06575985c3765b33193f89b6ecf0e"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_010",
+      "path": "crops/multilingual_sv007180fa_010.png",
+      "sha256": "e7d21322579143007378a35cf2cb338ab6d03d337ad7743fbb888b7901ba5e44"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_011",
+      "path": "crops/multilingual_sv007180fa_011.png",
+      "sha256": "81573ed5ab35d259b8133f5176b6150bede2245299c86604edeb7e729cdb9cd0"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_012",
+      "path": "crops/multilingual_sv007180fa_012.png",
+      "sha256": "f4445730bacc9ae62e5adb66658b17d93f461bb11029c962de63d3317c80cb27"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_013",
+      "path": "crops/multilingual_sv007180fa_013.png",
+      "sha256": "2b8e90a68e642860eaf9434b3c87a2eaa9c8251f8765f17cc6051d5110fe1441"
+    },
+    {
+      "bounds": [
+        0,
+        0,
+        10,
+        10
+      ],
+      "document_id": "multilingual_sv007180fa",
+      "id": "multilingual_sv007180fa_014",
+      "path": "crops/multilingual_sv007180fa_014.png",
+      "sha256": "70c854629d8c4e6269484713e6909569274b01808d2b873ffe38df93ecff081e"
+    }
+  ],
+  "data_kind": "real_document",
+  "dataset_fingerprint": "96d410c2ccf018513195c6151e766cbd859710bb8f56284f691309982cb6e161",
+  "documents": [
+    {
+      "id": "eng_scan_00e18000",
+      "provenance": "Education teaching vocabulary degraded scan",
+      "rights": "Research evaluation",
+      "source": {
+        "path": "sources/eng_scan_00e18000.txt",
+        "sha256": "3e22e0ff6a82f05c707061aa27cbbae5a97397ae2270ff757683b1962edaa0a4"
+      },
+      "source_group": "docparsing_education",
+      "split": "test"
+    },
+    {
+      "id": "eng_scan_2990125f",
+      "provenance": "CFR Title 31 legal provision scan",
+      "rights": "US Federal government work / Public domain",
+      "source": {
+        "path": "sources/eng_scan_2990125f.txt",
+        "sha256": "cc4fad69bc8cb1f3ae9e74b12f0b523b0e5de8c62ef26c98c79f3f5e6b91d389"
+      },
+      "source_group": "docparsing_legal",
+      "split": "test"
+    },
+    {
+      "id": "khm_digital_sv2a50e519",
+      "provenance": "Digital vector render baseline p1",
+      "rights": "Public evaluation dataset",
+      "source": {
+        "path": "sources/khm_digital_sv2a50e519.txt",
+        "sha256": "65a960c86030251d2349810e1102f12e01b78d3ef39879cb370d9f9e470eb63f"
+      },
+      "source_group": "synth_copies",
+      "split": "test"
+    },
+    {
+      "id": "khm_scan_00303950",
+      "provenance": "FinePDF authentic scan p1",
+      "rights": "CC-BY / research evaluation",
+      "source": {
+        "path": "sources/khm_scan_00303950.txt",
+        "sha256": "03a46554ce30e7abeeb5f11510b06bf7de6d6bf53545bfd057d7da10bc8ed21b"
+      },
+      "source_group": "finepdfs_khm",
+      "split": "test"
+    },
+    {
+      "id": "khm_scan_43564610",
+      "provenance": "FinePDF authentic scan p1",
+      "rights": "CC-BY / research evaluation",
+      "source": {
+        "path": "sources/khm_scan_43564610.txt",
+        "sha256": "7b124e9c2fe22d8ab43bd7667fa8eb61135e1041d73b0eec6d2b090b5a3c8998"
+      },
+      "source_group": "finepdfs_khm",
+      "split": "test"
+    },
+    {
+      "id": "multilingual_sv007180fa",
+      "provenance": "Seattle OLS domestic workers ordinance scan",
+      "rights": "Public government document / fair use",
+      "source": {
+        "path": "sources/multilingual_sv007180fa.txt",
+        "sha256": "4fc326da0c5af90149854fd11a5e768fa918d5db38c3e2ef45ec62003626ee45"
+      },
+      "source_group": "synth_copies",
+      "split": "test"
+    }
+  ],
+  "kind": "khocr-gen.benchmark.lock",
+  "reference": {
+    "path": "references.jsonl",
+    "records": 103,
+    "sha256": "85154942a57ac367d15eb3263cbc3f144f591ad73ff077b37c78ef781b341bef"
+  },
+  "release_id": "real-doc-v1",
+  "runs": [
+    {
+      "metadata": {
+        "checkpoint": "5.5.4",
+        "environment": "linux",
+        "inference": "tesseract 5.5.4 -l khm+eng+fra",
+        "model": "tesseract-ocr"
+      },
+      "name": "tesseract-5.5.4",
+      "predictions": {
+        "path": "predictions/tesseract_5.5.4.jsonl",
+        "records": 103,
+        "sha256": "59970a74ce6aadb8f5cf19d57ed1234b95d64b5bd2fc26f4d88d598617ecff9e"
+      },
+      "role": "baseline"
+    }
+  ],
+  "schema_version": 1,
+  "suite_fingerprint": "bc178a04e8efee1f7bfad97016054cd43083b003fa75413451acb155eaca7ce0"
+}

@@ -34,8 +34,8 @@ output-format: png
 storage: raw
 clean-prob: 0.25                # absolute clean probability, before weighted method choice
 min-text-height-for-augmentation: 24  # line-ink pixels after resize, not canvas/font height
-min-glyph-height-for-augmentation: 0  # glyph-mask ink height guard; 0 disables
-script-intensity-scale: {}      # optional per-script degradation multipliers (e.g. Khmr: 0.8)
+min-glyph-height-for-augmentation: 12  # empirical calibration: protect 6-10px coeng subscripts from destructive erosion
+script-intensity-scale: {Khmr: 0.75, Latn: 0.90}  # empirical calibration: 3-tier vertical Khmer stacking (0.75) vs Latin (0.90)
 font-intensity-scale: {}        # optional per-font degradation multipliers (e.g. Moul.ttf: 0.8)
 # Mild appearance changes; weights are relative for the remaining 75% of samples.
 sauvola-prob: 0.0
@@ -52,7 +52,7 @@ albu-noise-max: 0.1
 jpeg-compression-prob: 0.1
 jpeg-compression-min: 0.0
 jpeg-compression-max: 0.15
-rotation-prob: 0.0
+rotation-prob: 0.05               # empirical calibration: slight scanner skew observed in authentic scan ingestion
 salt-pepper-prob: 0.0
 background-texture-prob: 0.0
 lowdpi-prob: 0.0
@@ -70,6 +70,6 @@ brightness-contrast-min: 0.0
 brightness-contrast-max: 0.1
 pixelation-prob: 0.0
 gradient-illumination-prob: 0.0
-morphological-prob: 0.0
+morphological-prob: 0.08          # empirical calibration: photocopy toner spread observed in real scans
 anisotropic-dilation-prob: 0.0
 luminous-halo-prob: 0.0

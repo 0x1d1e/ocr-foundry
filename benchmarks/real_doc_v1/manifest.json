@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "release_id": "real-doc-v1",
+  "data_kind": "real_document",
+  "references": "references.jsonl",
+  "documents": [
+    {
+      "id": "khm_scan_43564610",
+      "source_group": "finepdfs_khm",
+      "split": "test",
+      "source": "sources/khm_scan_43564610.txt",
+      "provenance": "FinePDF authentic scan p1",
+      "rights": "CC-BY / research evaluation"
+    },
+    {
+      "id": "khm_scan_00303950",
+      "source_group": "finepdfs_khm",
+      "split": "test",
+      "source": "sources/khm_scan_00303950.txt",
+      "provenance": "FinePDF authentic scan p1",
+      "rights": "CC-BY / research evaluation"
+    },
+    {
+      "id": "multilingual_sv007180fa",
+      "source_group": "synth_copies",
+      "split": "test",
+      "source": "sources/multilingual_sv007180fa.txt",
+      "provenance": "Seattle OLS domestic workers ordinance scan",
+      "rights": "Public government document / fair use"
+    },
+    {
+      "id": "khm_digital_sv2a50e519",
+      "source_group": "synth_copies",
+      "split": "test",
+      "source": "sources/khm_digital_sv2a50e519.txt",
+      "provenance": "Digital vector render baseline p1",
+      "rights": "Public evaluation dataset"
+    },
+    {
+      "id": "eng_scan_2990125f",
+      "source_group": "docparsing_legal",
+      "split": "test",
+      "source": "sources/eng_scan_2990125f.txt",
+      "provenance": "CFR Title 31 legal provision scan",
+      "rights": "US Federal government work / Public domain"
+    },
+    {
+      "id": "eng_scan_00e18000",
+      "source_group": "docparsing_education",
+      "split": "test",
+      "source": "sources/eng_scan_00e18000.txt",
+      "provenance": "Education teaching vocabulary degraded scan",
+      "rights": "Research evaluation"
+    }
+  ],
+  "runs": [
+    {
+      "name": "tesseract-5.5.4",
+      "role": "baseline",
+      "predictions": "predictions/tesseract_5.5.4.jsonl",
+      "metadata": {
+        "model": "tesseract-ocr",
+        "checkpoint": "5.5.4",
+        "inference": "tesseract 5.5.4 -l khm+eng+fra",
+        "environment": "linux"
+      }
+    }
+  ]
+}

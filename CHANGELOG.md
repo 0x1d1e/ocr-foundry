@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Visual inspection audit catalog completed and approved (`/tmp/expert_review/index.html`) verifying Khmer subscript clusters (coeng), bidi reordering, and cluster fallback font resolution.
+- Empirical calibration applied to `configs/multilingual-realistic.yml` based on authentic scan measurements: set `min-glyph-height-for-augmentation: 12` (calibrated against 6-10px coeng subscripts to protect fine features), `script-intensity-scale: {Khmr: 0.75, Latn: 0.90}` (calibrated against 3-tier vertical stacking vs single-tier Latin), `morphological-prob: 0.08` (photocopy toner spread), and `rotation-prob: 0.05` (slight scanner skew).
+- Frozen real-document benchmark suite `real_doc_v1` in `benchmarks/real_doc_v1/`: 103 real heldout samples across 6 documents (Khmer political scans, legal analysis, Seattle labor standards multilingual ordinance, English CFR regulations, and education vocabulary scans) frozen with byte-deterministic SHA-256 lock (`benchmark.lock.json`) and Tesseract 5.5.4 baseline run.
+- Singular aliases `script_intensity_scale` and `font_intensity_scale` supported in `GenerationConfig.from_dict` matching YAML config keys and CLI arguments.
 - Cluster-aware font fallback (`--cluster-font-fallback` CLI flag, `cluster_font_fallback: true` in YAML): segments lines into grapheme clusters via `split_grapheme_clusters` (preserving combining marks and Khmer coeng sequences), resolves fallback fonts across the pool, and renders multi-run RAQM segments aligned to a common baseline.
 - Ground-truth labels preserve normalized logical text without visual reordering; raw source text remains separate when normalization changes it.
 - JSONL corpus manifest ingestion supports source identity, language/script, domain, source URI/license, retrieval time, content hash, normalization policy, restrictions and raw text.
