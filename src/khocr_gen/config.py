@@ -344,7 +344,7 @@ class GenerationConfig:
     val_percent: float | None = None
     test_percent: float | None = None
     split_ratios: tuple[float, float, float] | None = None
-    seed: int = 42
+    seed: int | None = 42
     oversample_rare_chars: bool = False
     rare_char_percentile: float = 5.0
     rare_char_multiplier: float = 3.0
@@ -898,12 +898,17 @@ class GenerationConfig:
             metavar="N",
             help="Max lines to use after filtering; 0 = all",
         )
+        def _parse_optional_seed(val: Any) -> int | None:
+            if val is None or str(val).strip().lower() in ("none", "null", "nil", ""):
+                return None
+            return int(val)
+
         g_corpus.add_argument(
             "--seed",
-            type=int,
+            type=_parse_optional_seed,
             default=42,
             metavar="N",
-            help="Random seed for deterministic train/val/test splitting",
+            help="Random seed for deterministic train/val/test splitting and per-sample rendering",
         )
         g_corpus.add_argument(
             "--val-percent",
@@ -1257,7 +1262,11 @@ class GenerationConfig:
                 if getattr(args, "split_ratios", None) is not None
                 else None
             ),
-            seed=int(getattr(args, "seed", 42)),
+            seed=(
+                int(getattr(args, "seed", 42))
+                if getattr(args, "seed", 42) is not None
+                else None
+            ),
             oversample_rare_chars=bool(getattr(args, "oversample_rare_chars", False)),
             rare_char_percentile=float(getattr(args, "rare_char_percentile", 5.0)),
             rare_char_multiplier=float(getattr(args, "rare_char_multiplier", 3.0)),

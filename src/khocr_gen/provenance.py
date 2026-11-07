@@ -299,9 +299,8 @@ def record_run_manifest(
         "split_seed": overrides.get("split_seed", getattr(config, "seed", 42)),
         "split_grouping": overrides.get("split_grouping", "source_group_or_exact_text"),
         "seed_scope_note": (
-            "split_seed controls deterministic train/val/test corpus partitioning; "
-            "worker image generation uses independent worker-seeded PRNG and does not "
-            "promise identical image outputs across multiprocessing worker configurations."
+            "master_seed controls deterministic train/val/test corpus partitioning and "
+            "per-sample deterministic RNG seed derivation across worker configurations."
         ),
     }
 

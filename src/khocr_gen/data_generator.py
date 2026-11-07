@@ -30,10 +30,12 @@ from .normalizer import NormalizerConfig, normalize
 from .parallel import (
     _init_render_worker,
     _render_sample_batch,
+    derive_sample_seed,
     ensure_worker_main_guard,
     resolve_chunk_size,
     resolve_mp_context,
     resolve_worker_count,
+    seed_sample_generators,
 )
 from .provenance import build_sample_records, record_run_manifest
 from .rendering import ImageRenderer
@@ -191,7 +193,7 @@ class DatasetGenerator:
 
     @staticmethod
     def _split_lines_without_text_overlap(
-        lines: list, val_ratio: float = 0.1, test_ratio: float = 0.1, seed: int = 42
+        lines: list, val_ratio: float = 0.1, test_ratio: float = 0.1, seed: int | None = 42
     ) -> tuple[list, list, list]:
         """Split *lines* into train/val/test keeping each group in exactly one split.
 
@@ -425,6 +427,9 @@ class DatasetGenerator:
                 for idx, (text, specific_font) in enumerate(
                     tqdm(samples, desc="    Generating", unit="img")
                 ):
+                    current_idx = start_idx + idx
+                    sample_id = f"{split_name}_{current_idx:06d}"
+                    seed_sample_generators(self._cfg.seed, current_idx, sample_id)
                     current_retry_limit = 1 if font_mode == "all" else retry_limit
 
                     try:
@@ -457,7 +462,7 @@ class DatasetGenerator:
                         if img is None:
                             continue
 
-                        current_idx = start_idx + idx
+
                         img_filename = f"{split_name}_{current_idx:06d}.{self._cfg.output_format}"
                         img_path = output_dir / "images" / img_filename
                         write_ok = write_output_image(
@@ -537,6 +542,12 @@ class DatasetGenerator:
             )
 
         chunk_size = resolve_chunk_size(len(samples), resolved_workers)
+        if (
+            resolved_workers > 1
+            and len(samples) > resolved_workers
+            and chunk_size > len(samples) // resolved_workers
+        ):
+            chunk_size = max(1, len(samples) // resolved_workers)
         worker_config = self._render_worker_config(
             output_dir=output_dir,
             split_name=split_name,
@@ -588,33 +599,55 @@ class DatasetGenerator:
                 else None
             )
             print(f"  Multiprocessing start method: {start_method}")
-            in_flight: set = set()
+            in_flight: dict[Any, int] = {}
+            pending_results: dict[int, Any] = {}
+            batch_seq = 0
+            next_write_seq = 0
+
             for _ in range(max_in_flight):
                 try:
                     batch = next(batch_iter)
                 except StopIteration:
                     break
-                in_flight.add(executor.submit(_render_sample_batch, batch))
+                fut = executor.submit(_render_sample_batch, batch)
+                in_flight[fut] = batch_seq
+                batch_seq += 1
 
             with tqdm(total=len(samples), desc="    Generating", unit="img") as pbar:
                 while in_flight:
-                    done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
+                    done, _ = wait(set(in_flight.keys()), return_when=FIRST_COMPLETED)
                     for future in done:
+                        b_seq = in_flight.pop(future)
                         try:
-                            (
-                                labels,
-                                attempted,
-                                batch_success,
-                                err_msgs,
-                                meta_lines,
-                                prov_lines,
-                                batch_heights,
-                            ) = future.result(timeout=worker_timeout)
+                            res = future.result(timeout=worker_timeout)
                         except TimeoutError:
                             raise RuntimeError(
                                 f"A worker batch timed out after {worker_timeout}s. "
                                 "Increase --worker-timeout or set it to 0 to disable."
                             ) from None
+                        pending_results[b_seq] = res
+                        pbar.update(res[1])
+
+                        try:
+                            batch = next(batch_iter)
+                            new_fut = executor.submit(_render_sample_batch, batch)
+                            in_flight[new_fut] = batch_seq
+                            batch_seq += 1
+                        except StopIteration:
+                            pass
+
+                    while next_write_seq in pending_results:
+                        (
+                            labels,
+                            _attempted,
+                            batch_success,
+                            err_msgs,
+                            meta_lines,
+                            prov_lines,
+                            batch_heights,
+                        ) = pending_results.pop(next_write_seq)
+                        next_write_seq += 1
+
                         if labels:
                             labels_file.writelines(labels)
                         if meta_file is not None and meta_lines:
@@ -626,18 +659,10 @@ class DatasetGenerator:
                             prov_file.writelines(prov_lines)
                         success_count += batch_success
                         heights.extend(batch_heights)
-                        pbar.update(attempted)
 
                         for message in err_msgs:
                             print(message)
                             error_records.append({"message": message})
-
-                        try:
-                            batch = next(batch_iter)
-                        except StopIteration:
-                            continue
-                        in_flight.add(executor.submit(_render_sample_batch, batch))
-
         if error_records:
             with open(error_log_path, "a", encoding="utf-8") as ef:
                 for rec in error_records:
@@ -673,6 +698,7 @@ class DatasetGenerator:
         (e.g. val/test).
         """
         output_dir = Path(output_dir)
+        (output_dir / "images").mkdir(parents=True, exist_ok=True)
         overrides = {
             "text_file": str(text_file), "font_mode": font_mode, "copies": copies,
             "retry_limit": retry_limit, "workers": workers, "append": append,
@@ -756,7 +782,11 @@ class DatasetGenerator:
             self._record_split_run(output_dir, split_name, overrides, attempted=0, generated=0)
             return 0
 
-        random.shuffle(samples)
+        if self._cfg.seed is not None:
+            shuffle_seed = derive_sample_seed(self._cfg.seed, 0, f"split_shuffle_{split_name}")
+            random.Random(shuffle_seed).shuffle(samples)
+        else:
+            random.shuffle(samples)
         file_mode = "a" if append else "w"
 
         print(f"  Generating {len(samples)} images...")
@@ -827,7 +857,7 @@ class DatasetGenerator:
         retry_limit: int = 10,
         existing_mode: str = "error",
         workers: int = 0,
-        split_seed: int = 42,
+        split_seed: int | None = 42,
         val_ratio: float = 0.1,
         test_ratio: float = 0.1,
         image_dir: str | None = None,
@@ -847,6 +877,8 @@ class DatasetGenerator:
 
         Returns a dict of split -> sample count.
         """
+        if split_seed is None and self._cfg.seed is not None:
+            split_seed = self._cfg.seed
         valid_modes = {"error", "append", "overwrite"}
         if existing_mode not in valid_modes:
             raise ValueError(

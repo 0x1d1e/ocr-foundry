@@ -11,6 +11,7 @@ where *img* is a HxW or HxWxC uint8 numpy array and *intensity* is in [0, 1].
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import random
 from pathlib import Path
@@ -290,6 +291,14 @@ def apply_vertical_crop(img: np.ndarray, intensity: float, **kwargs: Any) -> np.
         return np.vstack((pad, cropped))
 
 
+def _seed_albumentations(target: Any) -> None:
+    """Synchronize an Albumentations transform/pipeline with Python and NumPy random state."""
+    if hasattr(target, "set_random_state"):
+        s = random.getrandbits(31)
+        with contextlib.suppress(Exception):
+            target.set_random_state(np.random.default_rng(s), random.Random(s))
+
+
 # Blur
 
 
@@ -312,6 +321,7 @@ def apply_blur(img: np.ndarray, intensity: float, **kwargs: Any) -> np.ndarray:
             ],
             p=1.0,
         )
+        _seed_albumentations(pipeline)
         return pipeline(image=img)["image"]
     except Exception:
         _LOGGER.debug("apply_blur: albumentations pipeline failed", exc_info=True)
@@ -338,6 +348,7 @@ def apply_distortion(img: np.ndarray, intensity: float, **kwargs: Any) -> np.nda
             ],
             p=1.0,
         )
+        _seed_albumentations(pipeline)
         return pipeline(image=img)["image"]
     except Exception:
         _LOGGER.debug("apply_distortion: albumentations pipeline failed", exc_info=True)
@@ -370,6 +381,7 @@ def apply_albu_noise(img: np.ndarray, intensity: float, **kwargs: Any) -> np.nda
             ],
             p=1.0,
         )
+        _seed_albumentations(pipeline)
         return pipeline(image=img)["image"]
     except Exception:
         _LOGGER.debug("apply_albu_noise: albumentations pipeline failed", exc_info=True)
@@ -805,8 +817,9 @@ def apply_online_blur(img: np.ndarray, intensity: float, **kwargs: Any) -> np.nd
 
     if HAS_ALBUMENTATIONS and random.random() < 0.5:
         try:
-            result = A.MotionBlur(blur_limit=kernel, p=1.0)(image=img)["image"]
-            return result
+            op = A.MotionBlur(blur_limit=kernel, p=1.0)
+            _seed_albumentations(op)
+            return op(image=img)["image"]
         except Exception:
             _LOGGER.debug("apply_online_blur: MotionBlur failed", exc_info=True)
 
@@ -1148,6 +1161,8 @@ def _wrap_grayscale_rust_fn(rust_fn: Any) -> Any:
     return _wrapper
 
 
+PYTHON_AUG_METHODS: dict[str, Any] = dict(AUG_METHODS)
+_RUST_ACCEL_FUNCTIONS: set[Any] = set()
 try:
     from . import _rust_accel as _ra  # type: ignore[import-untyped,assignment]
 
@@ -1157,9 +1172,11 @@ try:
             _rust_fn = getattr(_ra, f"apply_{_method}", None)
             if _rust_fn is not None and _method in AUG_METHODS:
                 if _method in _GRAYSCALE_ONLY_RUST_METHODS:
-                    AUG_METHODS[_method] = _wrap_grayscale_rust_fn(_rust_fn)
+                    fn = _wrap_grayscale_rust_fn(_rust_fn)
                 else:
-                    AUG_METHODS[_method] = _rust_fn
+                    fn = _rust_fn
+                _RUST_ACCEL_FUNCTIONS.add(fn)
+                AUG_METHODS[_method] = fn
                 _replaced += 1
         if _replaced:
             _LOGGER.info(
