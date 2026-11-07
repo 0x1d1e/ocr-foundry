@@ -1447,15 +1447,21 @@ class GenerationConfig:
 
         # Map yaml-key names to attr names (e.g. "image_height" stays, "image-height" also works)
         known = {f.name for f in fields(cls)} - aug_method_names - {"normalizer"}
+        alias_map = {
+            "script_intensity_scale": "script_intensity_scales",
+            "font_intensity_scale": "font_intensity_scales",
+        }
         filtered = {
             k: v
             for k, v in other_kwargs.items()
-            if k.replace("-", "_") in known and k != "normalizer"
+            if (k.replace("-", "_") in known or alias_map.get(k.replace("-", "_")) in known)
+            and k != "normalizer"
         }
-        # Renormalise dashed keys
+        # Renormalise dashed keys and resolve singular aliases
         remapped: dict[str, Any] = {}
         for k, v in filtered.items():
-            remapped[k.replace("-", "_")] = v
+            norm_k = k.replace("-", "_")
+            remapped[alias_map.get(norm_k, norm_k)] = v
 
         return cls(
             **remapped,
