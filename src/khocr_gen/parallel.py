@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -31,6 +32,37 @@ _AUTO_PARALLEL_MIN_SAMPLES = 2_048
 _DEFAULT_RENDER_CHUNK_SIZE = 64
 _MAX_RENDER_CHUNK_SIZE = 256
 
+
+def derive_sample_seed(
+    master_seed: int,
+    sample_index: int,
+    sample_id: str | int,
+) -> int:
+    """Deterministically derive a 64-bit integer seed for a single sample.
+
+    Stable hashing (SHA-256) over (master_seed, sample_index, sample_id) ensures
+    the derived seed is independent of worker allocation, chunking, and scheduling.
+    """
+    key = f"khocr-sample-seed/{master_seed}/{sample_index}/{sample_id}".encode()
+    digest = hashlib.sha256(key).digest()
+    return int.from_bytes(digest[:8], byteorder="big", signed=False)
+
+
+def seed_sample_generators(
+    master_seed: int | None,
+    sample_index: int,
+    sample_id: str | int,
+) -> int | None:
+    """Seed Python and NumPy random generators for a single sample if master_seed is set.
+
+    Returns the derived seed when active, or None when master_seed is None.
+    """
+    if master_seed is None:
+        return None
+    sample_seed = derive_sample_seed(master_seed, sample_index, sample_id)
+    random.seed(sample_seed)
+    np.random.seed(sample_seed % (2**32))
+    return sample_seed
 
 def resolve_worker_count(workers: int, sample_count: int) -> int:
     """Determine how many worker processes to use.
@@ -206,6 +238,7 @@ def _init_render_worker(config_dict: dict[str, Any]) -> None:
         "jpeg_quality": config_dict.get("jpeg_quality", 90),
         "storage": config_dict.get("storage", "raw"),
         "record_metadata": config_dict.get("record_metadata", False),
+        "seed": gen_cfg.seed,
     }
 
 
@@ -241,7 +274,10 @@ def _render_sample_batch(
     # Get enabled augmentation methods once per batch
     enabled_methods: list[tuple[str, AugMethodConfig]] = renderer._cfg.enabled_aug_methods()
 
+    master_seed = _WORKER_STATE.get("seed")
     for current_idx, text, font_ref_or_image in batch:
+        sample_id = f"{split_name}_{current_idx:06d}"
+        seed_sample_generators(master_seed, current_idx, sample_id)
         try:
             meta: dict[str, Any] = {}
             if image_dir:

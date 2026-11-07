@@ -18,7 +18,9 @@ from PIL import Image, ImageDraw, ImageFilter
 from . import _rust_accel as _ra
 from .augmentation import (
     _RGB_PREFERRED_METHODS,
+    _RUST_ACCEL_FUNCTIONS,
     AUG_METHODS,
+    PYTHON_AUG_METHODS,
     TEXT_HEIGHT_GUARDED_METHODS,
     scale_intensity_for_script,
 )
@@ -1461,6 +1463,8 @@ class ImageRenderer:
         aug_fn = AUG_METHODS.get(method_name)
         if aug_fn is None:
             return None
+        if self._cfg.seed is not None and aug_fn in _RUST_ACCEL_FUNCTIONS:
+            aug_fn = PYTHON_AUG_METHODS.get(method_name, aug_fn)
 
         try:
             if method_name in _RGB_PREFERRED_METHODS and img.ndim == 2:
