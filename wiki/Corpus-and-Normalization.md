@@ -58,16 +58,13 @@ Corpus ingestion tracks skipped lines across categories in `load_corpus_with_sta
 - `separator`: lines containing Unicode line or paragraph separators (U+2028 / U+2029).
 - `passing`: lines accepted for dataset generation.
 
-## Train / val / test splits
+## Corpus and split grouping
 
-The corpus is split into three **disjoint** sets of *text strings*: no line of text ever appears in
-two splits. Splitting is deterministic given `--seed` (default 42).
-
-When corpus items carry a ``source_group`` (from a JSONL manifest), lines are grouped by
-``source_group`` so that all lines from the same document/source stay together in the same split
-(**document-disjoint** splitting, preventing document leakage across train/val/test).
-When no ``source_group`` is present, lines are grouped by their exact text value (the existing
-**text-disjoint** behavior).
+Splitting uses `--seed` (default 42). JSONL lines with `source_group` are
+grouped so a declared document/source stays in one split. Without it, identical
+normalized text is grouped across splits; this does not rule out related
+documents or near-duplicates. Use heldout real documents for OCR evaluation
+instead of treating generated test images as a real-image benchmark.
 
 ```text
 សួស្តី
@@ -102,10 +99,7 @@ khocr-gen generate --corpus corpus/corpus.txt --count-only
 
 This is the cheapest way to sanity-check length filters and `--copies` before a long run.
 
-## Train / val / test splits
-
-The corpus is split into three **disjoint** sets of *text strings*: no line of text ever appears in
-two splits. Splitting is deterministic given `--seed` (default 42).
+## Train / val / test split ratios
 
 | Situation | Result |
 |-----------|--------|
@@ -132,11 +126,14 @@ khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --split-ratios 70 15
 khocr-gen generate --corpus corpus/train.txt --test-file corpus/test.txt --fonts fonts
 ```
 
-`--seed` also controls the shuffle that decides *which* texts land in which split, so the same
-corpus + seed reproduces the same split exactly.
-
-> `--seed` does not seed rendering or augmentation randomness. See
-> **[Variable Line Height](Variable-Line-Height)** for the details.
+With fixed input bytes, fonts, configuration and software/runtime, `--seed 42`
+controls both splitting and per-sample rendering, decorations, height sampling
+and augmentation. Each sample gets its own seed, so images, labels and metadata
+remain byte-identical when worker count or chunk scheduling changes.
+Seeded augmentation uses Python methods instead of native Rust; `--seed none`
+disables per-sample seeding. Different dependency versions or font files may
+still change output. See [Variable Line Height](Variable-Line-Height) and
+[Evaluation](Evaluation) for the separate offline OCR benchmark.
 
 ## Rare-character oversampling
 

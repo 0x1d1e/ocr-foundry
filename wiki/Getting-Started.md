@@ -100,6 +100,20 @@ ocr-foundry generate --config configs/generate.yml
 `ocr-foundry generate` with no `--config` auto-detects `configs/generate.yml` when it exists. See
 **[Configuration](Configuration)**.
 
+For licensed multilingual source text and fonts, use the calibrated recipe
+from the repository root:
+
+```bash
+ocr-foundry generate --config configs/multilingual-realistic.yml \
+  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
+```
+
+Its `seed: 42` seeds splitting and each sample's rendering/augmentation,
+independent of worker count for fixed inputs, fonts and runtime. See
+[Configuration](Configuration) for the recipe's height guard, script factors
+and augmentation weights. For evaluation on real documents, see
+[Evaluation](Evaluation); the synthetic `test` split is not a real OCR benchmark.
+
 ## 5. Verify the augmentations look right
 
 Render every augmentation method at fixed MIN and MAX intensity on clean canvases:
@@ -148,6 +162,8 @@ A merged `vocab.json` covering every character across all merged splits is writt
 | Vary image heights | [Variable Line Height](Variable-Line-Height) |
 | Add color, underlines, glow, shadows | [Text Decorations and Effects](Text-Decorations-and-Effects) |
 | Speed up generation | [Rust Acceleration](Rust-Acceleration) |
+| Score OCR on heldout documents | [Evaluation](Evaluation) |
+| Compose pages with geometry | [Page Layout](Page-Layout) |
 | Something broke | [Troubleshooting](Troubleshooting) |
 
 ## Minimal end-to-end script

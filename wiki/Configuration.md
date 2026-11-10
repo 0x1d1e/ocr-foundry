@@ -24,16 +24,28 @@ preserving combining marks and Khmer coeng sequences, with multi-run RAQM baseli
 Logical labels equal normalized text without visual reordering; raw input text stays in provenance and metadata sidecars.
 
 `min-glyph-height-for-augmentation: INT` checks the line's glyph-ink extent using a binary glyph
-mask generated during rendering, preventing text decorations (underlines, halos, highlight boxes)
-from inflating measured ink and bypassing the size guard. It does not measure individual glyphs.
+mask generated during rendering, preventing text decorations from inflating the
+measured ink height. It measures the whole line, not individual glyphs.
+`script-intensity-scale: "Khmr=0.75,Latn=0.90"` multiplies the sampled
+intensity for detected ISO 15924 scripts.
 
-`script-intensity-scale: "Khmr=0.7,Latn=0.9"` scales augmentation intensity deterministically
-for lines matching detected ISO 15924 scripts.
+The calibrated recipe sets `seed: 42`, `clean-prob: 0.25`,
+`min-glyph-height-for-augmentation: 12`,
+`script-intensity-scale: {Khmr: 0.75, Latn: 0.90}`,
+`morphological-prob: 0.08`, and `rotation-prob: 0.05`. These are recipe
+method weights, not measured OCR accuracy. It disables rare oversampling and
+foreground crops. Supply your own licensed corpus and fonts:
 
-The clean probability and minimum height thresholds default to 0 (disabled). The realistic
-recipe disables rare oversampling and foreground crops and includes clean images. See the
-[multilingual guide](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
-and **[Augmentation](Augmentation)** for exact semantics and limits.
+```bash
+ocr-foundry generate --config configs/multilingual-realistic.yml \
+  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
+```
+
+Seeded generation reproduces per-sample images and labels across worker counts
+with fixed input files, font bytes, options and software/runtime. With a seed,
+augmentation uses Python implementations rather than native Rust. `--seed none`
+disables per-sample seeding. See [Corpus and Normalization](Corpus-and-Normalization)
+and [Evaluation](Evaluation) for seed scope and measured results.
 
 ## Loading
 
@@ -424,7 +436,7 @@ jpeg-compression-prob: 0.4
 lowdpi-prob: 0.3
 ```
 
-### Reproducible split for a benchmark
+### Preview seeded split counts (not a real OCR benchmark)
 
 ```yaml
 corpus: corpus/corpus.txt

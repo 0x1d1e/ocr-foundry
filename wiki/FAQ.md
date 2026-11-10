@@ -65,10 +65,14 @@ and not a bug.
 
 ### Does `--seed` give me reproducible images?
 
-Partly. `--seed` controls the **train/val/test split** shuffle. It doesn't seed rendering,
-decorations, effects, augmentation or variable-height sampling; those draw from the module-level
-`random`. Same seed ⇒ same split; not necessarily the same pixels. See
-**[Variable Line Height](Variable-Line-Height)**.
+Yes, for `generate`: with fixed corpus bytes, fonts, configuration and software
+versions, `--seed` (default 42) controls splitting and per-sample rendering,
+decorations, variable heights and augmentation. Images, labels and metadata
+are reproducible across worker counts. Seeded augmentation uses Python
+implementations instead of native Rust; `--seed none` disables per-sample
+seeding. Different fonts or runtimes may produce different bytes. The separate
+`verify` preview command has its own RNG behavior described above.
+See [Corpus and Normalization](Corpus-and-Normalization).
 
 ### Can heights vary between images in one dataset?
 

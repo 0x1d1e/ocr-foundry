@@ -28,11 +28,11 @@ protocol](EVALUATION.md).
 
 ## `khocr-gen benchmark`
 
-Offline harness for frozen benchmark suites. It runs no OCR, decodes no images and
-downloads nothing; it hashes the manifest's files and scores supplied prediction
-files with the `evaluate` metrics. No real-document benchmark result ships with the
-repository, and `data_kind: fixture` suites only exercise the harness, so
-real-world OCR quality is not established by it.
+Offline harness for frozen benchmark suites. It runs no OCR, decodes no images
+and downloads nothing; it hashes manifest files and scores supplied prediction
+files with the `evaluate` metrics. The tracked `real_doc_v1` suite includes 103
+references, placeholder crop bytes and a Tesseract 5.5.4 prediction baseline;
+the placeholder files cannot be used to rerun OCR.
 
 ```bash
 khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
@@ -50,11 +50,11 @@ leakage rules. Add `--check-near-duplicates` to `verify` for cross-split charact
 Jaccard checking; `--near-duplicate-threshold` defaults to `0.8`. `compare` verifies first,
 then scores every named run on the frozen references (`--split` is repeatable, default `test`).
 Strata cover language, script, domain, and resolution. `--format {text,json,markdown}` controls output
-(default `text`, emitting JSON; `markdown` outputs a formatted table). Note: this is an offline
-harness only; real-document evaluation requires user-provided rights-reviewed datasets and OCR model
-predictions. Run metadata is operator-declared and may nest at most 32 JSON container levels; deeper
+(default `text`, emitting JSON; `markdown` outputs a formatted table). New OCR
+runs require externally obtained rights-reviewed crops and predictions. Run metadata
+is operator-declared and may nest at most 32 JSON container levels; deeper
 metadata is rejected. Errors go to stderr with exit status 2 and nothing on stdout. See
-[manifest, lock and report details](EVALUATION.md#frozen-benchmark-suites).
+[manifest, lock, runnable suite commands and report details](EVALUATION.md#frozen-benchmark-suites).
 
 ## `khocr-gen layout`
 
@@ -251,7 +251,7 @@ khocr-gen generate --corpus corpus/corpus.txt \
 | `--min-length N` | int | 1 | Minimum character length |
 | `--max-length N` | int | 260 | Maximum character length |
 | `--lines N` | int | 0 | Max lines to use (0 = all) |
-| `--seed N` | int | 42 | Random seed for deterministic train/val/test splitting |
+| `--seed N` | int or `none` | 42 | Controls split shuffling and per-sample rendering/augmentation across worker counts; `none` disables per-sample seeding. Fixed inputs, fonts and runtime are needed for byte reproducibility; seeded augmentation uses Python instead of native Rust. |
 | `--val-percent PCT` | float | *(10.0 if unset)* | Validation split percentage [0, 100). If only this is set, test=0. |
 | `--test-percent PCT` | float | *(10.0 if unset)* | Test split percentage [0, 100). If only this is set, val=0. |
 | `--split-ratios TRAIN VAL TEST` | float×3 | *none* | Explicit ratios (e.g. `80 10 10`), normalised to sum to 1.0. Overrides `--val-percent`/`--test-percent`. Use `100 0 0` to disable splitting. |

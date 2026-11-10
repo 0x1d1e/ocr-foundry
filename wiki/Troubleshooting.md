@@ -113,11 +113,12 @@ Fix: set both, or use `--split-ratios 80 10 10`. See
 
 ### Two runs with the same `--seed` produced different images
 
-Cause: `--seed` only seeds the train/val/test split shuffle; rendering, augmentation and
-height sampling use the unseeded module-level RNG.
-
-Fix: this is expected. The *split* is reproducible; pixel-level reproducibility is not exposed
-as a CLI flag. See **[Variable Line Height](Variable-Line-Height)**.
+Check that the corpus, font bytes, configuration, generator/dependency versions
+and output format match. `generate` seeds rendering and augmentation per sample
+across worker counts, but a seed alone cannot compensate for different inputs
+or runtimes. `--seed none` disables per-sample seeding. Seeded augmentation uses
+Python implementations instead of native Rust. The `verify` preview command
+has separate RNG behavior; see [FAQ](FAQ).
 
 ### Rare characters are still underrepresented
 
