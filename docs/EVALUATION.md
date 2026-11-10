@@ -174,7 +174,26 @@ Generation's synthetic `--test-file` is a corpus used to render synthetic test
 images. It is useful for generation checks but does not establish recognition
 quality on real heldout documents. Synthetic splits, scorer fixture tests, and
 successful scoring of supplied predictions are not evidence of a real OCR
-benchmark result. No model or real benchmark has been evaluated by this change.
+benchmark result without heldout authentic data.
+
+### Benchmark case study: Model Version 6 Arm C (757 authentic crops)
+
+The offline evaluation methodology was executed to benchmark synthetic continuation
+retraining on authentic document scans using a frozen evaluation suite of 757 real
+document crops (`eval/synth_arms_20261105_wka37nvf/`). The evaluation compared
+Model Version 6 (Conv-SE CTC, 1.03M parameters, 96px window height, 1-channel grayscale,
+downsample-stride 4, vocab size 284) across the pre-trained baseline (`v6_stride4`),
+plain continuation (Arm A), uncalibrated augmentation (Arm B), and empirically
+calibrated augmentation (Arm C), validated against a real fine-tuning reference
+(`FT real ref`).
+
+The empirical results showed that calibrated augmentation (Arm C) achieved a new
+state-of-the-art for synthetic continuation at 50.02% CER (epoch 5) and 50.15% CER
+(best validation) versus 52.21% for the baseline, cut Latin-script error by over
+20% absolute (90.79% baseline down to 66.48% best val / 70.29% epoch 5), and prevented
+the character deletions observed with heavy blur in Arm B (18.09% deletion rate vs.
+25.55% in Arm B). For detailed architecture parameters, training setup, and full
+diagnostic strata, see [MULTILINGUAL_ROADMAP.md](MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison).
 
 ## Frozen benchmark suites
 
