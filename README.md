@@ -71,44 +71,70 @@ ocr-foundry generate \
   --storage lmdb
 ```
 
-For reproducible runs, start from the included config:
-
-```bash
-ocr-foundry generate --config configs/generate.yml
-```
-
-CLI flags override values loaded from YAML.
-
-## Multilingual generation and real evaluation
+For a seeded run with your own licensed corpus and fonts, use the calibrated
+multilingual recipe (run from the repository root):
 
 ```bash
 ocr-foundry generate --config configs/multilingual-realistic.yml \
   --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
-ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
-  --normalization NFC
 ```
 
-Multilingual mode requires Pillow RAQM, supports cluster-aware font fallback
-(`--cluster-font-fallback`) with grapheme cluster segmentation preserving combining
-marks and Khmer coeng sequences, aligns multi-run segments to a shared baseline,
-and guarantees the logical label equals the raw input text without visual reordering.
-Arbitrary font pools, explicit NFC/no-normalization policies, and RTL direction are supported.
+The recipe sets `seed: 42`, 25% clean samples, a 12 px glyph-ink height guard,
+script intensity factors `Khmr: 0.75` and `Latn: 0.90`, and mild rotation
+(`0.05`) and morphological (`0.08`) method weights. `--seed N` controls both
+splitting and per-sample rendering/augmentation, including variable heights;
+for fixed inputs, fonts, configuration, and software/runtime, output images and
+labels are reproducible across worker counts. Seeded generation uses Python
+augmentation fallbacks instead of native Rust methods. `--seed none` disables
+per-sample seeding; a seed alone cannot guarantee identical bytes across changed
+fonts or dependency versions. CLI flags override YAML values.
+
+## Multilingual generation and real evaluation
+
+```bash
+ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
+  --normalization NFC
+ocr-foundry benchmark verify --lock benchmarks/real_doc_v1/benchmark.lock.json
+ocr-foundry benchmark compare --lock benchmarks/real_doc_v1/benchmark.lock.json \
+  --baseline tesseract-5.5.4 --format markdown
+```
+
+Multilingual mode requires Pillow RAQM. Optional cluster-aware font fallback
+(`--cluster-font-fallback`) preserves combining marks and Khmer coeng sequences
+and aligns multi-run text to a shared baseline. The logical label follows the
+selected normalization policy (NFC in the calibrated recipe), without visual
+reordering; it need not equal the raw input bytes. Arbitrary font pools and RTL
+direction are supported.
 JSONL corpus manifests ingest up to 10 metadata fields (`script`, `domain`, `source_uri`,
 `license`, `retrieved_at`, `source_sha256`, `normalization_policy`, `consent_or_restrictions`),
 propagate complete provenance into `provenance.jsonl` sidecars, track skipped lines,
 and record `font_sha256`, `runtime_version`, and `original_text` in `metadata.jsonl`.
 
-The realistic recipe includes clean samples, disables rare oversampling and
-foreground crops, and gates destructive methods by actual glyph ink height
-(`--min-glyph-height-for-augmentation`) using a binary glyph mask rather than
-whole-line bounding box. Script intensity scaling (`--script-intensity-scale`)
-adjusts degradation per ISO 15924 script.
+The realistic recipe disables rare oversampling and foreground crops. Its
+glyph-mask height guard measures ink rather than the whole-line bounding box;
+script intensity factors adjust degradation per ISO 15924 script.
 
-Evaluation tooling provides an offline scoring harness (`evaluate` and `benchmark freeze|verify|compare`)
-with stratified scoring across language, script, domain, and resolution, near-duplicate
-cross-split leakage detection, and Markdown table output. Note that the benchmark harness
-is offline; real evaluation requires user-provided rights-reviewed datasets and OCR model
-predictions.
+The offline evaluator scores externally produced, ID-matched OCR predictions;
+it does not include a recognizer. The frozen `real_doc_v1` suite has 103 lines
+from six documents (including one digital vector baseline), with a Tesseract
+5.5.4 prediction baseline. Its tracked crop paths are small placeholder bytes,
+not runnable scan images. To freeze the suite again, use an unused temporary
+path and remove the lock only in the copy:
+
+```bash
+cp -a benchmarks/real_doc_v1 /tmp/real_doc_v1
+rm /tmp/real_doc_v1/benchmark.lock.json
+ocr-foundry benchmark freeze --manifest /tmp/real_doc_v1/manifest.json
+```
+
+Freeze refuses to overwrite the tracked lock.
+
+The separately reported Model Version 6 experiment scored 757 fixed real crops
+with a pretrained-model baseline and synthetic continuation arms; it is not a
+run in `real_doc_v1`, and its CERs are not comparable to the Tesseract baseline
+across those disjoint cohorts. To evaluate your own OCR system, obtain
+rights-reviewed crops and run it externally to write predictions for every ID.
+See the [evaluation protocol and suite commands](docs/EVALUATION.md).
 
 Page layout composition (`ocr-foundry layout`) supports document-disjoint pages,
 multi-column/RTL flow, glyph-positioned whitespace word annotations, native RAQM
@@ -117,7 +143,7 @@ perspective and elastic page transforms. New modes are opt-in; an explicit
 `--config configs/layout.yml` demonstrates their options.
 
 See the [capability matrix](docs/MULTILINGUAL.md), [page layout contract](docs/PAGE_LAYOUT.md),
-[evaluation protocol](docs/EVALUATION.md), and [migration roadmap](docs/MULTILINGUAL_ROADMAP.md).
+[evaluation protocol](docs/EVALUATION.md), and [experiment details](docs/MULTILINGUAL_ROADMAP.md).
 
 ## Commands
 
@@ -161,6 +187,7 @@ Python 3.12 and 3.13 are covered by CI. `ty`, Rust formatting, and Rust clippy a
 - [Getting Started](https://github.com/LazyGreed/ocr-foundry/wiki/Getting-Started)
 - [Configuration](docs/CONFIG.md)
 - [CLI Reference](docs/CLI_REFERENCE.md)
+- [Offline evaluation and benchmark suites](docs/EVALUATION.md)
 - [Augmentation](docs/AUGMENTATION.md)
 - [Rust acceleration](docs/RUST_ACCELERATION.md)
 - [GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki)

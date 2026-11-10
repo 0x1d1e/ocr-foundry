@@ -15,6 +15,7 @@ title; dashes become spaces). `_Sidebar.md` and `_Footer.md` are GitHub's specia
 | `Installation.md` | Installation |
 | `CLI-Reference.md` | CLI Reference |
 | `Configuration.md` | Configuration |
+| `Evaluation.md` | Evaluation |
 | `Corpus-and-Normalization.md` | Corpus and Normalization |
 | `Fonts.md` | Fonts |
 | `Variable-Line-Height.md` | Variable Line Height |
@@ -22,6 +23,7 @@ title; dashes become spaces). `_Sidebar.md` and `_Footer.md` are GitHub's specia
 | `Augmentation.md` | Augmentation |
 | `Output-and-Storage.md` | Output and Storage |
 | `Architecture.md` | Architecture |
+| `Page-Layout.md` | Page Layout |
 | `Rust-Acceleration.md` | Rust Acceleration |
 | `Development.md` | Development |
 | `FAQ.md` | FAQ |

@@ -176,37 +176,35 @@ quality on real heldout documents. Synthetic splits, scorer fixture tests, and
 successful scoring of supplied predictions are not evidence of a real OCR
 benchmark result without heldout authentic data.
 
-### Benchmark case study: Model Version 6 Arm C (757 authentic crops)
+### Separately reported experiment: Model Version 6 (757 crops)
 
-The offline evaluation methodology was executed to benchmark synthetic continuation
-retraining on authentic document scans using a frozen evaluation suite of 757 real
-document crops (`eval/synth_arms_20261105_wka37nvf/`). The evaluation compared
-Model Version 6 (Conv-SE CTC, 1.03M parameters, 96px window height, 1-channel grayscale,
-downsample-stride 4, vocab size 284) across the pre-trained baseline (`v6_stride4`),
-plain continuation (Arm A), uncalibrated augmentation (Arm B), and empirically
-calibrated augmentation (Arm C), validated against a real fine-tuning reference
-(`FT real ref`).
-
-The empirical results showed that calibrated augmentation (Arm C) achieved a new
-state-of-the-art for synthetic continuation at 50.02% CER (epoch 5) and 50.15% CER
-(best validation) versus 52.21% for the baseline, cut Latin-script error by over
-20% absolute (90.79% baseline down to 66.48% best val / 70.29% epoch 5), and prevented
-the character deletions observed with heavy blur in Arm B (18.09% deletion rate vs.
-25.55% in Arm B). For detailed architecture parameters, training setup, and full
-diagnostic strata, see [MULTILINGUAL_ROADMAP.md](MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison).
+The [multilingual roadmap](MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison)
+records aggregate results from a separate Model Version 6 continuation-training
+experiment on 757 fixed real-document crops. The pretrained checkpoint was its
+baseline; plain, uncalibrated and calibrated synthetic continuation arms and a
+real-data fine-tuning reference were compared on that cohort. Calibrated Arm C
+reported 50.02% CER at epoch 5 versus 52.21% for the pretrained baseline.
+Those crops, predictions and model checkpoints are not tracked here. This is
+not the 103-line `real_doc_v1` suite, whose Tesseract baseline uses different
+references. Do not compare the two CERs as if they shared an evaluation set.
 
 ## Frozen benchmark suites
 
-`khocr-gen benchmark` (module `khocr_gen.benchmark`) wraps the scorer above with a
-reproducible, verifiable suite. It is stdlib only, runs no OCR, decodes no images and
-downloads nothing; source and crop files are hashed as opaque bytes. It scores
-supplied prediction files only. No real document, crop, prediction or model is
-tracked in this repository, so no benchmark result is claimed. Tooling is strictly
-an offline harness; real-document evaluation is blocked until user-provided
-rights-cleared datasets and external OCR model predictions are supplied.
-`data_kind: fixture` suites exercise the harness; only `real_document` suites
-describe real data, and every `compare` report carries an `evidence_note`
-stating which applies.
+`khocr-gen benchmark` (module `khocr_gen.benchmark`) wraps the scorer above
+with a verifiable suite. It uses only the standard library, runs no OCR, decodes
+no images and downloads nothing; source and crop files are hashed as opaque
+bytes. The tracked `benchmarks/real_doc_v1/` release has 103 reference lines
+from six declared documents (one is a digital vector render) and a Tesseract
+5.5.4 baseline prediction file. Its `sources/*.txt` files are descriptors and
+its `crops/*.png` files contain small text placeholders, **not scan images**.
+The lock verifies these bytes and scores the tracked predictions; it does not
+verify document provenance, OCR execution or the reported origin of the text.
+`data_kind: real_document` is a manifest declaration, not proof that real
+images ship. To rerun recognition or evaluate another model, supply
+rights-reviewed real crops and predictions from an external OCR system; freeze
+a new suite after updating its manifest and assets. `data_kind: fixture` suites
+exercise the harness; every `compare` report carries an `evidence_note` about
+the declared kind.
 
 ```bash
 khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
@@ -223,6 +221,28 @@ root.
 `verify` and `compare` also accept `--expect-dataset-fingerprint` and
 `--expect-suite-fingerprint` to pin an exact release. Failures print `error: ...` to
 stderr and exit 2 with nothing on stdout; `freeze` writes no lock on failure.
+
+From the repository root, check and score the tracked baseline without changing
+the lock:
+
+```bash
+ocr-foundry benchmark verify --lock benchmarks/real_doc_v1/benchmark.lock.json
+ocr-foundry benchmark compare --lock benchmarks/real_doc_v1/benchmark.lock.json \
+  --baseline tesseract-5.5.4 --format markdown
+```
+
+To reproduce the freeze operation from the repository root, use an unused
+temporary path and delete `benchmark.lock.json` **only in the copy**:
+
+```bash
+cp -a benchmarks/real_doc_v1 /tmp/real_doc_v1
+rm /tmp/real_doc_v1/benchmark.lock.json
+ocr-foundry benchmark freeze --manifest /tmp/real_doc_v1/manifest.json
+ocr-foundry benchmark verify --lock /tmp/real_doc_v1/benchmark.lock.json
+```
+
+`freeze` rejects an existing lock, including the tracked one. The suite's
+fingerprints are documented in the [roadmap](MULTILINGUAL_ROADMAP.md#frozen-benchmark-release-real_doc_v1).
 
 ### Manifest
 

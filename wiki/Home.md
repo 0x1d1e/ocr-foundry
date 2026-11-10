@@ -10,14 +10,14 @@ install the `ocr-foundry` distribution (or legacy `khocr-gen` alias) and keep `k
 [branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md)
 for the technical identities and version output.
 
-OCR Foundry turns a plain text corpus into a labelled image dataset in one command. It renders
-each line of text onto a clean canvas with per-span font selection, samples variable canvas
-heights, decorations and Canva-style text effects, then applies exactly one augmentation from a
-27-method registry, optionally packing the result straight into LMDB for training.
+OCR Foundry renders corpus lines onto canvases with per-span font selection,
+variable heights and optional text effects. Generation selects at most one
+augmentation from a 27-method registry per image; the calibrated multilingual
+recipe also emits clean samples. Raw images, LMDB, or both can be written.
 
 ```text
 UTF-8 corpus                                                       training data
-text lines  ──▶  font selection ──▶  render ──▶  decorate/effect ──▶  1 augmentation  ──▶  images + labels.txt (+ LMDB)
+text lines  ──▶  font selection ──▶  render ──▶  decorate/effect ──▶  ≤1 augmentation ──▶  images + labels.txt (+ LMDB)
                   (Khmer/English)     (clean     (per line,          (27 methods,
                                        canvas)     optional)          isolated)
 ```
@@ -58,7 +58,20 @@ New here? Start with **[Getting Started](Getting-Started)**.
 | **Rust acceleration** | 21/27 augmentation methods plus font glyph checking via a native PyO3 extension, with pure-Python fallback |
 | **Throughput** | Multiprocess generation with auto worker/chunk sizing |
 | **Storage** | Raw images, LMDB, or both; n-way dataset merging with `combine` |
-| **Text handling** | Khmer normalization, filtering by length, rare-character oversampling, deterministic 3-way splits |
+| **Text handling** | Khmer normalization, filtering by length, rare-character oversampling, seeded splitting and per-sample rendering |
+
+With a fixed corpus, fonts, configuration and runtime, `generate --seed 42`
+(the default) seeds per-sample rendering and augmentation independently of
+worker count. Seeded augmentation uses Python methods in place of native Rust.
+See [Configuration](Configuration) for the calibrated multilingual recipe and
+[Corpus and Normalization](Corpus-and-Normalization) for split and seed limits.
+
+`benchmark` is an offline scorer, not a recognizer. The tracked
+[`real_doc_v1` suite](Evaluation) has 103 reference lines from six declared
+documents (one digital render) and a Tesseract prediction baseline; its crop
+paths contain placeholder bytes, not usable images. A separate Model Version 6
+experiment reported results on 757 real crops with a pretrained-model baseline.
+See [Evaluation](Evaluation) for commands and the distinction between cohorts.
 
 ## Documentation map
 
@@ -68,7 +81,8 @@ New here? Start with **[Getting Started](Getting-Started)**.
 |------|----------|
 | **[Getting Started](Getting-Started)** | Install → fonts → corpus → first dataset, end to end |
 | **[Installation](Installation)** | PyPI, source, `uv`, Rust toolchain, optional extras |
-| **[CLI Reference](CLI-Reference)** | Every command and flag: `generate`, `verify`, `view`, `combine` |
+| **[CLI Reference](CLI-Reference)** | Commands and flags: `generate`, `combine`, `layout`, `verify`, `view`, `evaluate`, `benchmark` |
+| **[Evaluation](Evaluation)** | Offline scoring, tracked benchmark lock, and the separate Model Version 6 report |
 | **[Configuration](Configuration)** | YAML recipes, precedence rules, full key reference |
 | **[Corpus and Normalization](Corpus-and-Normalization)** | Corpus format, filtering, splits, rare-character oversampling |
 | **[Fonts](Fonts)** | Directory layout, script selection, bold/italic variants, coverage checks |
@@ -83,6 +97,7 @@ New here? Start with **[Getting Started](Getting-Started)**.
 |------|----------|
 | **[Architecture](Architecture)** | Module map, generation pipeline, parallelism model |
 | **[Rust Acceleration](Rust-Acceleration)** | What is accelerated, how the extension is built, how to iterate on `rust/` |
+| **[Page Layout](Page-Layout)** | Document pages, tables, transforms and geometry annotations |
 | **[Development](Development)** | Dev setup, lint/test/type-check, CI, releasing |
 | **[FAQ](FAQ)** | Common questions answered briefly |
 | **[Troubleshooting](Troubleshooting)** | Symptom → cause → fix |

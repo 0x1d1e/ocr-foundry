@@ -63,9 +63,11 @@ frozen references. Strata cover language, script, domain, and resolution.
 `markdown` produces a formatted summary table). `verify` and `compare` also take
 `--expect-dataset-fingerprint` and `--expect-suite-fingerprint`. Run metadata is
 operator-declared and may nest at most 32 JSON container levels. Errors exit 2 with
-nothing on stdout. Note: this is an offline comparison harness only; real-document
-evaluation requires user-provided rights-reviewed external datasets and OCR model
-predictions. See [manifest, lock and report details](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md#frozen-benchmark-suites).
+nothing on stdout. The tracked `real_doc_v1` suite has 103 references and a
+Tesseract prediction file, but its crop paths hold placeholder bytes rather
+than runnable scan images. To run your own OCR, supply rights-reviewed crops
+and predictions externally. See [Evaluation](Evaluation) for runnable
+verify/compare/freeze steps and the distinct Model Version 6 cohort.
 
 ## `khocr-gen layout`
 
@@ -236,7 +238,7 @@ See **[Variable Line Height](Variable-Line-Height)**.
 | `--min-length N` | int | 1 | Minimum character length |
 | `--max-length N` | int | 260 | Maximum character length |
 | `--lines N` | int | 0 | Max lines to use (0 = all) |
-| `--seed N` | int | 42 | Random seed for deterministic train/val/test splitting |
+| `--seed N` | int or `none` | 42 | Controls split shuffling and per-sample rendering/augmentation across worker counts. Fixed inputs, fonts and runtime are needed for byte reproducibility; `none` disables per-sample seeding. Seeded augmentation uses Python instead of native Rust. |
 | `--val-percent PCT` | float | *(10.0 if unset)* | Validation split percentage [0, 100). If only this is set, test = 0. |
 | `--test-percent PCT` | float | *(10.0 if unset)* | Test split percentage [0, 100). If only this is set, val = 0. |
 | `--split-ratios TRAIN VAL TEST` | float×3 | *none* | Explicit ratios (e.g. `80 10 10`), normalised to sum to 1.0. Overrides `--val-percent`/`--test-percent`. Use `100 0 0` to disable splitting. |
