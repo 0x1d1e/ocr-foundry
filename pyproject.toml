@@ -59,9 +59,9 @@ ocr-foundry = "khocr_gen.cli:main"
 khocr-gen = "khocr_gen.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/LazyGreed/ocr-foundry"
-Issues = "https://github.com/LazyGreed/ocr-foundry/issues"
-Changelog = "https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/0x1d1e/ocr-foundry"
+Issues = "https://github.com/0x1d1e/ocr-foundry/issues"
+Changelog = "https://github.com/0x1d1e/ocr-foundry/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/khocr_gen"]

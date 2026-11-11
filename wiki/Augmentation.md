@@ -58,10 +58,10 @@ If no enabled method remains eligible, the guard emits the clean image.
 The threshold does not certify readability, protect every small glyph inside a
 tall line, or constrain intermediate downsample size. Foreground-cutting crops
 can still invalidate labels above the threshold; the separate
-[realistic multilingual recipe](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
+[realistic multilingual recipe](https://github.com/0x1d1e/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
 disables them. `--record-metadata` records method, intensity, decision reason,
 line-ink height and language for one-image text generation. Full semantics and
-limits are in the [reference](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/AUGMENTATION.md#minimum-text-height-guard).
+limits are in the [reference](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/AUGMENTATION.md#minimum-text-height-guard).
 
 ### Intensity
 

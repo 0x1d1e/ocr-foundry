@@ -5,7 +5,7 @@ Legacy generation draws Khmer and English text from separate pools. Opt-in
 explicit `--font-pool NAME`. Arbitrary top-level directories form named pools.
 Whole-line coverage is checked before selection; the new mode requires RAQM and
 does not use legacy Khmer/ASCII spans for general bidi text. See the
-[multilingual capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md).
+[multilingual capability matrix](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/MULTILINGUAL.md).
 
 ## Directory layout
 

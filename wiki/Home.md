@@ -1,14 +1,19 @@
 # OCR Foundry
 
 [![PyPI](https://img.shields.io/pypi/v/ocr-foundry.svg)](https://pypi.org/project/ocr-foundry/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/LazyGreed/ocr-foundry/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/0x1d1e/ocr-foundry/blob/main/LICENSE)
 
 **Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
 Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
-install the `ocr-foundry` distribution (or legacy `khocr-gen` alias) and keep `khocr_gen` Python imports. See
-[branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md)
+the v0.2 `ocr-foundry` distribution installs both executables and keeps `khocr_gen`
+Python imports. The old `khocr-gen` PyPI distribution is separate and is not
+automatically updated by this release. See
+[branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for the technical identities and version output.
+
+v0.2 package, tag and GitHub Release publication remain pending. See the
+[v0.2 release plan](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
 
 OCR Foundry renders corpus lines onto canvases with per-span font selection,
 variable heights and optional text effects. Generation selects at most one
@@ -104,10 +109,10 @@ See [Evaluation](Evaluation) for commands and the distinction between cohorts.
 
 ## Project links
 
-- **Repository:** <https://github.com/LazyGreed/ocr-foundry>
-- **Issues:** <https://github.com/LazyGreed/ocr-foundry/issues>
+- **Repository:** <https://github.com/0x1d1e/ocr-foundry>
+- **Issues:** <https://github.com/0x1d1e/ocr-foundry/issues>
 - **PyPI:** <https://pypi.org/project/ocr-foundry/>
-- **Changelog:** [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md)
+- **Changelog:** [CHANGELOG.md](https://github.com/0x1d1e/ocr-foundry/blob/main/CHANGELOG.md)
 
 ## Requirements
 
@@ -117,4 +122,4 @@ See [Evaluation](Evaluation) for commands and the distinction between cohorts.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/LazyGreed/ocr-foundry/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/0x1d1e/ocr-foundry/blob/main/LICENSE).

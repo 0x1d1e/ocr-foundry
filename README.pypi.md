@@ -2,12 +2,13 @@
 
 Synthetic OCR training data generator with legacy Khmer/English behavior and
 opt-in multilingual whole-line rendering. Use `ocr-foundry`; existing `khocr-gen`
-commands run the same CLI. The package distribution is `ocr-foundry` (with `khocr-gen`
-maintained for backwards compatibility), Python imports
-remain `khocr_gen`, and Rust and `KHOCR_GEN_*` environment contracts are unchanged.
+commands run the same CLI. The v0.2 distribution `ocr-foundry` installs both
+executables. Python imports remain `khocr_gen`, and Rust and `KHOCR_GEN_*`
+environment contracts are unchanged.
 
-See [branding and compatibility](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/BRANDING.md)
-for migration details. OCR Foundry is the product name; install `ocr-foundry` as shown below.
+See [branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
+for migration details. Repository links to `https://github.com/0x1d1e/ocr-foundry`
+are valid now. PyPI publication of `ocr-foundry` remains pending.
 
 ## Installation
 
@@ -15,7 +16,8 @@ for migration details. OCR Foundry is the product name; install `ocr-foundry` as
 pip install ocr-foundry
 ```
 
-For backwards compatibility with existing environments, `pip install khocr-gen` remains supported.
+The old `khocr-gen` PyPI distribution is separate and is not automatically renamed
+or updated by an `ocr-foundry` release. Install `ocr-foundry` for v0.2.
 
 ### Requirements
 
@@ -78,8 +80,8 @@ and foreground crops, and enables a measured line-ink height guard, with opt-in 
 (`ocr-foundry layout`) adds opt-in whitespace word annotations, native RAQM vertical writing (words and
 vertical modes requiring shared libraqm with linked FreeType), and paginated table hierarchy. Rendering
 checks are not a universal language-quality claim; see the
-[capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md) and
-[page layout contract](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/PAGE_LAYOUT.md).
+[capability matrix](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/MULTILINGUAL.md) and
+[page layout contract](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/PAGE_LAYOUT.md).
 
 ```bash
 ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl --normalization NFC
@@ -87,14 +89,14 @@ ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl
 
 The offline evaluator reports corpus CER, exact-line accuracy and reference-language
 groups from ID-keyed JSONL. It downloads no model. See the
-[schema and frozen real-document protocol](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md)
-and [provenance/migration roadmap](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md).
+[schema and frozen real-document protocol](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION.md)
+and [provenance/migration roadmap](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md).
 
 ## Configuration
 
 All generation parameters can be specified via CLI flags, a YAML config file, or both (CLI overrides YAML).
-See [CONFIG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/CONFIG.md) for details.
-Example: [generate.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/generate.yml)
+See [CONFIG.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/CONFIG.md) for details.
+Example: [generate.yml](https://github.com/0x1d1e/ocr-foundry/blob/main/configs/generate.yml)
 
 Config loading order (lowest to highest priority):
 1. argparse built-in defaults
@@ -103,13 +105,13 @@ Config loading order (lowest to highest priority):
 
 ## CLI Reference
 
-See [CLI_REFERENCE.md](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/CLI_REFERENCE.md) for complete command documentation.
+See [CLI_REFERENCE.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/CLI_REFERENCE.md) for complete command documentation.
 
 ## Documentation
 
-- [Getting Started](https://github.com/LazyGreed/ocr-foundry/wiki/Getting-Started) for a first dataset.
-- [GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki) for usage guides and troubleshooting.
-- [In-repository references](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/README.md) for
+- [Getting Started](https://github.com/0x1d1e/ocr-foundry/wiki/Getting-Started) for a first dataset.
+- [GitHub wiki](https://github.com/0x1d1e/ocr-foundry/wiki) for usage guides and troubleshooting.
+- [In-repository references](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/README.md) for
   the CLI, configuration, augmentation, and Rust extension.
 
 ## Acknowledgments

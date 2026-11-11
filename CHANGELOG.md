@@ -5,13 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Unreleased] - pending v0.2.0
+
+Package version `0.2.0` is prepared; tag `v0.2.0`, publication and the release date
+are pending. See the [transfer and release runbook](docs/RELEASE_0.2.md).
 
 ### Added
-- End-to-end retraining benchmark comparison with Model Version 6 (Conv-SE CTC, 1.03M parameters, 96px window height, 1-channel grayscale, downsample-stride 4, vocab size 284) across 757 fixed real document crops (`eval/synth_arms_20261105_wka37nvf/`): empirical calibration recipe (Arm C) established a new synthetic continuation state-of-the-art at 50.02% CER (4.89% exact; 50.15% CER best validation) vs. 52.21% baseline (`v6_stride4`), 52.12% plain continuation (Arm A), and 50.75% uncalibrated augmentation (Arm B). Diagnostic findings confirmed a >20% absolute error reduction on Latin script (90.79% baseline down to 66.48% best val / 70.29% epoch 5), prevention of under-transcription deletions (18.09% in Arm C vs. 25.55% in Arm B caused by heavy blur), balanced polarity gains (53.31% inverted vs. 55.85% baseline; 47.54% non-inverted vs. 49.46% baseline), and quantified the synthetic-to-real gap against authentic fine-tuning (`FT real ref` at 21.71% CER).
-- Visual inspection audit catalog completed and approved (`/tmp/expert_review/index.html`) verifying Khmer subscript clusters (coeng), bidi reordering, and cluster fallback font resolution.
-- Empirical calibration applied to `configs/multilingual-realistic.yml` based on authentic scan measurements: set `min-glyph-height-for-augmentation: 12` (calibrated against 6-10px coeng subscripts to protect fine features), `script-intensity-scale: {Khmr: 0.75, Latn: 0.90}` (calibrated against 3-tier vertical stacking vs single-tier Latin), `morphological-prob: 0.08` (photocopy toner spread), and `rotation-prob: 0.05` (slight scanner skew).
-- Frozen real-document benchmark suite `real_doc_v1` in `benchmarks/real_doc_v1/`: 103 real heldout samples across 6 documents (Khmer political scans, legal analysis, Seattle labor standards multilingual ordinance, English CFR regulations, and education vocabulary scans) frozen with byte-deterministic SHA-256 lock (`benchmark.lock.json`) and Tesseract 5.5.4 baseline run.
+- Separately reported Model Version 6 continuation-training comparison (Conv-SE CTC, 1.03M parameters, 96px window height, 1-channel grayscale, downsample-stride 4, vocab size 284) on 757 fixed real document crops (`eval/synth_arms_20261105_wka37nvf/`): calibrated Arm C reported 50.02% CER (4.89% exact; 50.15% CER best validation), the lowest reported CER among these synthetic continuation arms, versus 52.21% baseline (`v6_stride4`), 52.12% plain continuation (Arm A), and 50.75% uncalibrated augmentation (Arm B). Reported diagnostics include Latin CER 90.79% baseline to 66.48% best validation / 70.29% epoch 5 (24.31 / 20.50 percentage points); deletion rates 18.09% Arm C versus 25.55% Arm B; inverted CER 53.31% versus 55.85% baseline and non-inverted CER 47.54% versus 49.46%; real-data fine-tuning reference CER 21.71%. Inputs, predictions and checkpoints are not tracked here, so these are reported cohort-specific results, not a reproducible release benchmark or a general quality ranking ([details](docs/MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison)).
+- Rendering documentation describes Khmer subscript clusters (coeng), bidi reordering and cluster fallback font resolution. The previously cited temporary visual-review catalog is not a durable release artifact; independent visual approval remains unverified.
+- Empirical calibration recipe in `configs/multilingual-realistic.yml`: `min-glyph-height-for-augmentation: 12` (motivated by reported 6-10px coeng subscripts), `script-intensity-scale: {Khmr: 0.75, Latn: 0.90}` (Khmer stacking versus single-tier Latin), `morphological-prob: 0.08` (toner spread), and `rotation-prob: 0.05` (scanner skew). These settings do not guarantee individual-component legibility or downstream OCR quality.
+- Frozen `real_doc_v1` offline benchmark fixture in `benchmarks/real_doc_v1/`: 103 heldout reference lines across six documents (Khmer political scans, legal analysis, Seattle labor standards multilingual ordinance, English CFR regulations, and education vocabulary scans), SHA-256 lock (`benchmark.lock.json`) and Tesseract 5.5.4 prediction baseline. Tracked crop paths contain placeholder bytes, not runnable scan images; freeze/verify demonstrates the harness, not a rerun of real OCR.
 - Singular aliases `script_intensity_scale` and `font_intensity_scale` supported in `GenerationConfig.from_dict` matching YAML config keys and CLI arguments.
 - Cluster-aware font fallback (`--cluster-font-fallback` CLI flag, `cluster_font_fallback: true` in YAML): segments lines into grapheme clusters via `split_grapheme_clusters` (preserving combining marks and Khmer coeng sequences), resolves fallback fonts across the pool, and renders multi-run RAQM segments aligned to a common baseline.
 - Ground-truth labels preserve normalized logical text without visual reordering; raw source text remains separate when normalization changes it.
@@ -32,10 +35,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page flips in layout pipeline: `--page-flip {none,horizontal,vertical,both}` transforms raster pixels and all polygon/baseline coordinates together.
 - Page transform sampling ranges: `--page-scale-range MIN MAX` and `--page-rotation-range MIN MAX` sample scale and rotation deterministically per page from uniform ranges.
 - Opt-in layout schema v5: RAQM glyph-positioned Unicode-whitespace word annotations with logical code point offsets; native top-to-bottom vertical writing; paginated tables with cell/line hierarchy and partial final rows. Word/table/cell polygons follow affine, perspective and mesh transforms, with conservative crop validation. Explicit layout YAML and `configs/layout.yml` cover the option surface. Shared libraqm with linked FreeType and RAQM-enabled Pillow are required for word/vertical modes.
+- OCR Foundry display identity with an additive `ocr-foundry` executable. `khocr-gen`
+  remains the compatible executable; import package `khocr_gen`, Rust crate and
+  `KHOCR_GEN_*` environment namespace retain their identities
+  ([BRANDING.md](docs/BRANDING.md)). The legacy version output format remains
+  `khocr-gen <version>`; the version number follows the installed distribution.
+- `benchmark freeze|verify|compare`: offline frozen-suite harness with a deterministic
+  lock, exact-hash leakage checks and scoring through the `evaluate` metrics. It runs
+  no OCR; run metadata is limited to 32 nesting levels
+  ([EVALUATION.md](docs/EVALUATION.md#frozen-benchmark-suites)).
+- `layout` page schema v4 with fixed CLI options `--page-perspective` (eight corner
+  offsets), `--page-elastic-amplitude` (seeded bounded 5x5 piecewise-affine mesh),
+  `--page-contrast` and `--page-noise` (pointwise, after the crop). Annotations move
+  with the pixels, any effective option selects schema v4 (affine-only stays v3), and
+  neutral values keep earlier bytes. Unsafe geometry fails with exit 2 and, like any
+  later-page failure, rolls back the transactional export. Geometric and photometric
+  effects are covered by rendering tests; these fixtures do not establish real-document
+  or language-wide OCR quality ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
 
 ### Changed
 - Decoupled `dev` from `rust` optional packaging extras in `pyproject.toml`: `dev` installs pure-Python development and testing tools without requiring a Rust toolchain; `rust` builds and installs native acceleration crate `khocr-gen-core`.
-- Hardened CI workflow on Ubuntu 24.04: expanded test matrix across Python 3.12, 3.13, and 3.14 x Rust acceleration (native vs. pure-Python fallback); converted all linter (`ruff`), type checker (`ty`), formatter (`cargo fmt`), and Clippy checks into strictly enforced required merge gates (no `continue-on-error`); added CLI rendering smoke testing for word boxes, tables, geometric transforms, vertical CJK, and mixed font fallback.
+- CI workflow on Ubuntu 24.04: Python 3.12, 3.13, and 3.14 x Rust acceleration (native vs. pure-Python fallback); linter (`ruff`), type checker (`ty`), formatter (`cargo fmt`), and Clippy steps fail on errors (no `continue-on-error`); CLI rendering smoke tests cover word boxes, tables, geometric transforms, vertical CJK, and mixed font fallback. Whether repository rulesets require these checks is a separate configuration check.
+- Repository now lives at `https://github.com/0x1d1e/ocr-foundry`.
+  Release publication has not occurred.
+- The v0.2 build uses distribution name `ocr-foundry`, installing both `ocr-foundry`
+  and `khocr-gen` executables. The old `khocr-gen` PyPI project is separate and is
+  not automatically renamed or updated. Python imports remain `khocr_gen`, the
+  optional Rust acceleration crate remains `khocr-gen-core`, and `KHOCR_GEN_*`
+  environment variables remain unchanged.
+- `layout` exports are transactional: pages and annotations are staged in a hidden
+  sibling directory and published with one rename, so a failed or zero-page run no
+  longer leaves partial output. The destination must be absent or an empty directory
+  ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
 
 ### Fixed
 - Resolved all strict Rust Clippy warnings across `rust/src/utils.rs`, `rust/src/lib.rs`, and `rust/src/augmentation.rs` (slice iterators, integer parity checks, division fallbacks, closure cleanup, and 8x8 matrix elimination).
@@ -50,37 +81,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed unused native font manager/face bindings and their `fontdue`/`ttf-parser` dependencies; live native span splitting remains in `utils.rs`.
 - Removed the unused DPI rendering selector; `lowdpi` and `oversample` augmentations remain available.
 - Removed unreferenced Rust acceleration bindings and helpers: `apply_hsv`, `clamp_u8`, `image_is_blank_rust`, and `write_image_rust`.
-
-## [0.2.0] - 2026-11-06
-
-### Changed
-- Repository and PyPI package distribution renamed from `khocr-gen` to `ocr-foundry`.
-  The primary executable is now `ocr-foundry` with `khocr-gen` retained as a backwards-compatible
-  alias. Python imports remain `khocr_gen`, the optional Rust acceleration crate remains
-  `khocr-gen-core`, and `KHOCR_GEN_*` environment variables remain unchanged.
-- `layout` exports are transactional: pages and annotations are staged in a hidden
-  sibling directory and published with one rename, so a failed or zero-page run no
-  longer leaves partial output. The destination must be absent or an empty directory
-  ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
-
-### Added
-- OCR Foundry display identity with an additive `ocr-foundry` executable. `khocr-gen`
-  remains the legacy executable (its `--version` output is unchanged), import package,
-  Rust crate and `KHOCR_GEN_*` environment namespace
-  ([BRANDING.md](docs/BRANDING.md)).
-- `benchmark freeze|verify|compare`: offline frozen-suite harness with a deterministic
-  lock, exact-hash leakage checks and scoring through the `evaluate` metrics. It runs
-  no OCR and no real-document result ships with it; run metadata is limited to 32
-  nesting levels ([EVALUATION.md](docs/EVALUATION.md#frozen-benchmark-suites)).
-- `layout` page schema v4 with fixed CLI options `--page-perspective` (eight corner
-  offsets), `--page-elastic-amplitude` (seeded bounded 5x5 piecewise-affine mesh),
-  `--page-contrast` and `--page-noise` (pointwise, after the crop). Annotations move
-  with the pixels, any effective option selects schema v4 (affine-only stays v3), and
-  neutral values keep earlier bytes. Unsafe geometry fails with exit 2 and, like any
-  later-page failure, rolls back the transactional export. These are tested geometric
-  and photometric effects: nothing is validated on real documents or across
-  languages, and no real OCR benchmark results exist
-  ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
 
 ## [0.1.13] - 2026-10-27
 
