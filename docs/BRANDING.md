@@ -19,8 +19,11 @@ khocr-gen --help
 khocr-gen --version
 ```
 
-The old `khocr-gen` PyPI distribution is separate; publishing `ocr-foundry` does not
-rename or update it. Change dependency declarations to `ocr-foundry` for v0.2.
+v0.2.0 is the `ocr-foundry` release, and `khocr-gen` on PyPI is the deprecated
+redirect. `khocr-gen` 0.2.0 contains no code and depends on `ocr-foundry`;
+`khocr-gen==0.1.13` is the last standalone release. If 0.1.13 is installed,
+upgrade or remove it before installing `ocr-foundry`, because both distributions
+would otherwise provide the `khocr-gen` command.
 Both commands dispatch to `khocr_gen.cli:main`. Help and parser errors use the
 invoked command name. `python -m khocr_gen.cli` also works and displays
 `ocr-foundry` in usage. Both top-level help pages describe OCR Foundry.
@@ -36,7 +39,7 @@ distribution (with fallback to `khocr-gen`).
 | --- | --- |
 | Product and primary command | OCR Foundry / `ocr-foundry` |
 | Existing executable | `khocr-gen`, same CLI target |
-| Python distribution and dependency declarations | `ocr-foundry`; old `khocr-gen` distribution is separate |
+| Python distribution and dependency declarations | `ocr-foundry`; `khocr-gen` on PyPI is the deprecated redirect |
 | Python imports and source directory | `khocr_gen` / `src/khocr_gen/` |
 | Python version lookup | `importlib.metadata.version("ocr-foundry")` (with fallback to `"khocr-gen"`) and `khocr_gen.__version__` |
 | Optional Rust distribution and crate | `khocr-gen-core` |
@@ -55,17 +58,18 @@ ocr-foundry generate --config configs/generate.yml
 ```
 
 Existing pipelines can update to `pip install ocr-foundry`. Review old `khocr-gen`
-dependency pins explicitly; a compatible executable does not make the two PyPI
-projects aliases. Python imports (`khocr_gen`) and environment variable names
+dependency pins explicitly. `khocr-gen==0.1.13` stays the last standalone release;
+an unpinned install gets the 0.2.0 metadata-only redirect. The two PyPI projects
+are not the same distribution. Python imports (`khocr_gen`) and environment variable names
 (`KHOCR_GEN_*`) stay unchanged. Historical `khocr-gen` commands remain usable
 through the executable installed by `ocr-foundry`.
 
 ## Scope of the name change
 
 The repository and wiki base URL is `https://github.com/0x1d1e/ocr-foundry`.
-Transfer and rename are complete. The v0.2 package, tag and GitHub Release are
-not. The build still produces the `ocr-foundry` PyPI distribution. See the
-[release runbook](RELEASE_0.2.md) for the remaining publication gates.
+Transfer and rename are complete. v0.2.0 is the `ocr-foundry` release, and
+`khocr-gen` on PyPI is the deprecated redirect. See the
+[release runbook](RELEASE_0.2.md).
 Python imports remain `khocr_gen`, the optional Rust crate remains `khocr-gen-core`,
 and environment variables remain `KHOCR_GEN_*`.
 Source wiki edits take effect on the public wiki only after a separately authorized publication.

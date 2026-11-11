@@ -8,7 +8,7 @@ environment contracts are unchanged.
 
 See [branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for migration details. Repository links to `https://github.com/0x1d1e/ocr-foundry`
-are valid now. PyPI publication of `ocr-foundry` remains pending.
+are valid now.
 
 ## Installation
 
@@ -16,8 +16,17 @@ are valid now. PyPI publication of `ocr-foundry` remains pending.
 pip install ocr-foundry
 ```
 
-The old `khocr-gen` PyPI distribution is separate and is not automatically renamed
-or updated by an `ocr-foundry` release. Install `ocr-foundry` for v0.2.
+`pip install ocr-foundry` is the v0.2 distribution. It provides both the
+`ocr-foundry` and `khocr-gen` commands.
+
+The PyPI project `khocr-gen` is deprecated. Release 0.2.0 contains no code and
+depends on this package. `khocr-gen==0.1.13` is the last standalone release.
+If `khocr-gen==0.1.13` is already installed, upgrade or remove it before
+installing `ocr-foundry`, because both distributions would otherwise provide
+the `khocr-gen` command.
+
+The `rust` extra is not installable from PyPI because `khocr-gen-core` is not
+published. Native use is a source checkout with `uv sync --extra dev --extra rust`.
 
 ### Requirements
 

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "khocr-gen"
+version = "0.2.0"
+description = "Deprecated: metadata-only redirect to ocr-foundry. This release contains no code."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [
+    { name = "Kosal Seng" },
+]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "ocr-foundry>=0.2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/0x1d1e/ocr-foundry"
+Issues = "https://github.com/0x1d1e/ocr-foundry/issues"
+Changelog = "https://github.com/0x1d1e/ocr-foundry/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
