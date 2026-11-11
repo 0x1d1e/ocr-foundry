@@ -17,8 +17,9 @@ khocr-gen [-h] [-v] COMMAND ...
 Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
 `ocr-foundry` is the primary executable; the legacy `khocr-gen` executable accepts
 the same commands, and `khocr-gen --version` still prints exactly `khocr-gen <version>`.
-The distribution is `ocr-foundry` (with `khocr-gen` alias), `khocr_gen` import, `khocr-gen-core` Rust extension and
-`KHOCR_GEN_*` environment variables are unchanged.
+The v0.2 distribution `ocr-foundry` installs both executables; the old `khocr-gen`
+PyPI distribution is separate. `khocr_gen` imports, the `khocr-gen-core` Rust extension
+and `KHOCR_GEN_*` environment variables are unchanged.
 
 ### Offline evaluation
 
@@ -26,7 +27,7 @@ The distribution is `ocr-foundry` (with `khocr-gen` alias), `khocr_gen` import, 
 emits offline corpus CER, exact-line accuracy and reference-language groups as JSON.
 `--normalization NFC` adds NFC scores beside raw; `--word-tokenization whitespace`
 opts into WER with limitations for unspaced scripts. Duplicate or missing IDs fail
-explicitly. See [evaluation schema and protocol](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md).
+explicitly. See [evaluation schema and protocol](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION.md).
 
 For generation, multilingual options include `--multilingual`, `--cluster-font-fallback`
 (cluster-aware font fallback via grapheme cluster segmentation preserving combining marks
@@ -36,7 +37,7 @@ and coeng sequences, with multi-run RAQM baseline alignment and raw input text l
 `--min-text-height-for-augmentation PX` (default 0),
 `--min-glyph-height-for-augmentation PX` (default 0, using binary glyph mask), and
 `--script-intensity-scale SCRIPT=FACTOR,...` (per-script intensity multiplier).
-See [multilingual semantics and capability matrix](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
+See [multilingual semantics and capability matrix](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/MULTILINGUAL.md)
 and **[Augmentation](Augmentation)** for the precise size guard and script scaling.
 
 `generate`, `combine` and `layout` accept `-c, --config FILE` (YAML). Layout loads

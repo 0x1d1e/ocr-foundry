@@ -4,12 +4,13 @@
 
 Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
 multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
-`khocr-gen` commands keep working through the same CLI. Install the `ocr-foundry`
-distribution (with `khocr-gen` supported for backwards compatibility) and keep using
-`khocr_gen` in Python.
+`khocr-gen` commands keep working through the same CLI. The v0.2 distribution
+`ocr-foundry` installs both executables; Python imports remain `khocr_gen`.
 
 See [branding and compatibility](docs/BRANDING.md) for the name transition,
-version output, and compatibility contracts.
+version output, and compatibility contracts. Links to
+`https://github.com/0x1d1e/ocr-foundry` are current. The [v0.2 release plan](docs/RELEASE_0.2.md)
+remains pending for v0.2 publication, not for the transfer.
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 
@@ -28,14 +29,15 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 pip install ocr-foundry
 ```
 
-For backwards compatibility with existing environments, `pip install khocr-gen` remains supported.
+The old `khocr-gen` PyPI distribution is separate. It is not automatically renamed
+or updated by publishing `ocr-foundry`; update dependency declarations to install v0.2.
 
 Python 3.12+ is required.
 
 To work from source:
 
 ```bash
-git clone https://github.com/LazyGreed/ocr-foundry.git
+git clone https://github.com/0x1d1e/ocr-foundry.git
 cd ocr-foundry
 uv sync --extra dev               # pure-Python dev tools
 uv sync --extra dev --extra rust  # with optional native Rust extension
@@ -179,18 +181,22 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
 
-Python 3.12 and 3.13 are covered by CI. `ty`, Rust formatting, and Rust clippy are currently informational; Python lint/tests and the Rust release build are merge gates.
+CI tests Python 3.12, 3.13, and 3.14 with native Rust acceleration and pure-Python
+fallbacks. Ruff, `ty`, Rust formatting, Clippy, tests, and the Rust release build
+are enforced by the workflow. Repository rulesets and required-check settings
+must be verified separately before release.
 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Getting Started](https://github.com/LazyGreed/ocr-foundry/wiki/Getting-Started)
+- [Repository transfer and v0.2 release plan](docs/RELEASE_0.2.md)
+- [Getting Started](https://github.com/0x1d1e/ocr-foundry/wiki/Getting-Started)
 - [Configuration](docs/CONFIG.md)
 - [CLI Reference](docs/CLI_REFERENCE.md)
 - [Offline evaluation and benchmark suites](docs/EVALUATION.md)
 - [Augmentation](docs/AUGMENTATION.md)
 - [Rust acceleration](docs/RUST_ACCELERATION.md)
-- [GitHub wiki](https://github.com/LazyGreed/ocr-foundry/wiki)
+- [GitHub wiki](https://github.com/0x1d1e/ocr-foundry/wiki)
 
 Wiki source lives in `wiki/` and can be published with:
 

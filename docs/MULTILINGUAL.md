@@ -1,7 +1,8 @@
 # Multilingual whole-line generation
 
 OCR Foundry is the product name for this generator. The package distribution is
-`ocr-foundry` (with `khocr-gen` maintained as a backwards-compatible alias).
+`ocr-foundry`, which installs both executables. The old `khocr-gen` PyPI distribution
+is separate and is not automatically renamed or updated by an `ocr-foundry` release.
 `khocr_gen` imports, `khocr-gen-core`, and `KHOCR_GEN_*` environment variables retain
 their identities. The primary `ocr-foundry` executable and compatible `khocr-gen`
 executable call the same CLI.

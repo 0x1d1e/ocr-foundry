@@ -14,7 +14,7 @@ Raw codepoint CER and exact-line accuracy are always reported;
 `--normalization NFC` adds separate normalized metrics. Whitespace WER is
 opt-in (`--word-tokenization whitespace`) and is not linguistic segmentation
 for Khmer or other unspaced scripts. See the
-[evaluation reference](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md)
+[evaluation reference](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION.md)
 for schemas, metrics and the heldout-data protocol.
 
 ## Tracked frozen suite
@@ -49,12 +49,12 @@ ocr-foundry benchmark verify --lock /tmp/real_doc_v1/benchmark.lock.json
 
 To compare your own OCR runs, acquire rights-reviewed real crops, produce
 predictions externally and freeze a suite with the new assets and manifest.
-The [benchmark schema and commands](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/EVALUATION.md#frozen-benchmark-suites)
+The [benchmark schema and commands](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION.md#frozen-benchmark-suites)
 specify IDs, statuses, split isolation, fingerprints and baseline selection.
 
 ## Separate Model Version 6 report
 
-The [multilingual roadmap](https://github.com/LazyGreed/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison)
+The [multilingual roadmap](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison)
 reports a distinct 757-real-crop Model Version 6 continuation-training
 experiment. Its pretrained-model baseline was 52.21% CER on that cohort;
 calibrated synthetic continuation Arm C reported 50.02% CER at epoch 5. Its

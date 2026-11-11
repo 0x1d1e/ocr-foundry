@@ -12,7 +12,7 @@ RAQM-enabled Pillow; see [Page Layout](Page-Layout) for geometry and offset cont
 
 ## Multilingual recipe
 
-Use the separate [multilingual-realistic.yml](https://github.com/LazyGreed/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
+Use the separate [multilingual-realistic.yml](https://github.com/0x1d1e/ocr-foundry/blob/main/configs/multilingual-realistic.yml)
 for RAQM horizontal whole-line generation. Flat keys `multilingual`, `cluster-font-fallback`,
 `language`, `font-pool`, `direction`, `shaping-language`, `norm-policy`, `clean-prob`,
 `min-text-height-for-augmentation`, `min-glyph-height-for-augmentation`, and

@@ -18,7 +18,7 @@ fallback, so `pip install ocr-foundry` (or legacy `khocr-gen`) works anywhere.
 ### Does the PyPI wheel include the Rust extension?
 
 No. The PyPI wheel is pure Python; `HAS_RUST_ACCEL` will be `False` unless you build from source
-with the `rust` or `dev` extra.
+with the `rust` extra. The `dev` extra alone does not install native acceleration.
 
 ### How do I check whether acceleration is active?
 
@@ -165,6 +165,6 @@ interface is the CLI. See **[Architecture](Architecture)** for the module map.
 
 ### How do I report a bug?
 
-Open an issue at <https://github.com/LazyGreed/ocr-foundry/issues>. Include the exact command, the
+Open an issue at <https://github.com/0x1d1e/ocr-foundry/issues>. Include the exact command, the
 config file if you used one, the observed output, and the `khocr-gen --version` value. If images
 look wrong, attach a sample and the `verify_output` render for the method involved.

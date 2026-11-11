@@ -4,8 +4,9 @@ OCR Foundry is the display name. `ocr-foundry` is the preferred executable, and 
 legacy `khocr-gen` executable accepts the same commands and flags. Both call
 `khocr_gen.cli:main`; usage and error text use the invoked name, and
 `khocr-gen --version` still prints exactly `khocr-gen <version>`. The distribution is
-`ocr-foundry` (with `khocr-gen` maintained as an alias), import package is `khocr_gen`,
-and Rust extension (`khocr-gen-core`) and `KHOCR_GEN_*` environment
+`ocr-foundry`, which installs both executables; the old `khocr-gen` PyPI distribution
+is separate and is not automatically updated. The import package is `khocr_gen`,
+and the Rust extension (`khocr-gen-core`) and `KHOCR_GEN_*` environment
 variable names are unchanged. See [branding and compatibility](BRANDING.md).
 
 Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`.

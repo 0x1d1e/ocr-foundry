@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/LazyGreed/ocr-foundry.git
+git clone https://github.com/0x1d1e/ocr-foundry.git
 cd ocr-foundry
 
 uv sync --extra dev               # installs dev deps (pytest, ruff, ty) - pure Python
@@ -20,7 +20,7 @@ building and installing the native acceleration extension.
 uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run pytest            # tests (addopts + coverage config from pyproject.toml)
-uv run ty check          # type check (strict merge gate; 0 diagnostics)
+uv run ty check          # type check (CI fails on diagnostics)
 ```
 
 Run a single test file or test:
@@ -75,8 +75,9 @@ that would have caught it.
 
 ## Type checking
 
-`ty` runs against `src` with `extra-paths = ["typings"]`. It is a **strict merge gate** in CI;
-all diagnostics are fully resolved (0 diagnostics).
+`ty` runs against `src` with `extra-paths = ["typings"]`. Its CI step fails on
+diagnostics. Workflow checks become enforced merge requirements only through
+repository/organization rulesets or branch protection; verify those settings separately.
 
 ## CI
 
@@ -104,8 +105,9 @@ all diagnostics are fully resolved (0 diagnostics).
 3. `cargo build --release` — **gate**
 
 All formatting and clippy diagnostics have been completely eliminated.
-> The `python` job's cache comment notes the project intentionally has no `uv.lock`, and
-> `uv.lock` is listed in `.gitignore`.
+Local dependency resolution may create `uv.lock`, but the repository does not track
+it. Record the exact dependency resolution separately when preparing a reproducible
+release environment.
 
 ## Releasing
 
@@ -113,17 +115,18 @@ Publishing is automated by `.github/workflows/publish.yml`:
 
 - Triggered by **any tag push** or manually via `workflow_dispatch`.
 - Builds `sdist` and wheel with `uv build`, then runs `uv publish`.
-- The publish step is **skipped gracefully when the `PYPI_TOKEN` secret is not configured**
-  (`if: env.PYPI_TOKEN != ''`) instead of failing the run.
+- The publish step is skipped when `PYPI_TOKEN` is missing. A green run can mean no upload.
+- There is no dependency on the CI workflow, tag/version validation, or GitHub Release creation.
 
-Release checklist:
-
-1. Move the `[Unreleased]` entries in [CHANGELOG.md](https://github.com/LazyGreed/ocr-foundry/blob/main/CHANGELOG.md)
-   under a new version heading with today's date.
-2. Bump `version` in `pyproject.toml`.
-3. Commit, then create and push a tag that matches the version, such as `vX.Y.Z`.
-4. Confirm the publish workflow ran and the version appears on
-   [PyPI](https://pypi.org/project/ocr-foundry/).
+For pending v0.2.0, follow the
+[release runbook](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
+Repository transfer and rename are complete. Require all checks on the
+exact release commit before any tag push. Package version `0.2.0` is already set;
+the matching tag will be `v0.2.0`. Date the pending changelog only when release
+readiness is established. Tagging, uploading, publishing a GitHub Release and
+publishing wiki pages are separate external actions requiring authorization.
+Verify the actual files and version on [PyPI](https://pypi.org/project/ocr-foundry/),
+not only the Actions conclusion. No publishing action has been executed in preparation.
 
 The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
