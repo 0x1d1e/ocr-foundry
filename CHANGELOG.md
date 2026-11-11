@@ -5,10 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - pending v0.2.0
+## [0.2.0] - 2026-11-11
 
-Package version `0.2.0` is prepared; tag `v0.2.0`, publication and the release date
-are pending. See the [transfer and release runbook](docs/RELEASE_0.2.md).
+This is the published release.
 
 ### Added
 - Separately reported Model Version 6 continuation-training comparison (Conv-SE CTC, 1.03M parameters, 96px window height, 1-channel grayscale, downsample-stride 4, vocab size 284) on 757 fixed real document crops (`eval/synth_arms_20261105_wka37nvf/`): calibrated Arm C reported 50.02% CER (4.89% exact; 50.15% CER best validation), the lowest reported CER among these synthetic continuation arms, versus 52.21% baseline (`v6_stride4`), 52.12% plain continuation (Arm A), and 50.75% uncalibrated augmentation (Arm B). Reported diagnostics include Latin CER 90.79% baseline to 66.48% best validation / 70.29% epoch 5 (24.31 / 20.50 percentage points); deletion rates 18.09% Arm C versus 25.55% Arm B; inverted CER 53.31% versus 55.85% baseline and non-inverted CER 47.54% versus 49.46%; real-data fine-tuning reference CER 21.71%. Inputs, predictions and checkpoints are not tracked here, so these are reported cohort-specific results, not a reproducible release benchmark or a general quality ranking ([details](docs/MULTILINGUAL_ROADMAP.md#end-to-end-model-version-6-retraining--benchmark-comparison)).
@@ -57,12 +56,15 @@ are pending. See the [transfer and release runbook](docs/RELEASE_0.2.md).
 - Decoupled `dev` from `rust` optional packaging extras in `pyproject.toml`: `dev` installs pure-Python development and testing tools without requiring a Rust toolchain; `rust` builds and installs native acceleration crate `khocr-gen-core`.
 - CI workflow on Ubuntu 24.04: Python 3.12, 3.13, and 3.14 x Rust acceleration (native vs. pure-Python fallback); linter (`ruff`), type checker (`ty`), formatter (`cargo fmt`), and Clippy steps fail on errors (no `continue-on-error`); CLI rendering smoke tests cover word boxes, tables, geometric transforms, vertical CJK, and mixed font fallback. Whether repository rulesets require these checks is a separate configuration check.
 - Repository now lives at `https://github.com/0x1d1e/ocr-foundry`.
-  Release publication has not occurred.
 - The v0.2 build uses distribution name `ocr-foundry`, installing both `ocr-foundry`
-  and `khocr-gen` executables. The old `khocr-gen` PyPI project is separate and is
-  not automatically renamed or updated. Python imports remain `khocr_gen`, the
+  and `khocr-gen` executables. Python imports remain `khocr_gen`, the
   optional Rust acceleration crate remains `khocr-gen-core`, and `KHOCR_GEN_*`
   environment variables remain unchanged.
+- New PyPI project `ocr-foundry`. Deprecated `khocr-gen` 0.2.0 is a metadata-only
+  redirect that depends on `ocr-foundry>=0.2.0` and ships no Python modules and no
+  console scripts. `khocr-gen==0.1.13` remains the last standalone release and is not
+  yanked. An unpinned `khocr-gen` install gets the 0.2.0 redirect; a pin to
+  `khocr-gen==0.1.13` keeps that standalone release.
 - `layout` exports are transactional: pages and annotations are staged in a hidden
   sibling directory and published with one rename, so a failed or zero-page run no
   longer leaves partial output. The destination must be absent or an empty directory

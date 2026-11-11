@@ -1,0 +1,31 @@
+name: Publish deprecated khocr-gen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Build sdist and wheel
+        working-directory: packaging/khocr-gen
+        run: uv build
+
+      - name: Publish to PyPI
+        working-directory: packaging/khocr-gen
+        env:
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          if [ -z "${PYPI_TOKEN}" ]; then
+            echo "PYPI_TOKEN is empty; refusing to publish." >&2
+            exit 1
+          fi
+          uv publish --token "$PYPI_TOKEN"

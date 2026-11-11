@@ -23,5 +23,9 @@ jobs:
       - name: Publish to PyPI
         env:
           PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
-        if: env.PYPI_TOKEN != ''
-        run: uv publish --token "$PYPI_TOKEN"
+        run: |
+          if [ -z "${PYPI_TOKEN}" ]; then
+            echo "PYPI_TOKEN is empty; refusing to publish." >&2
+            exit 1
+          fi
+          uv publish --token "$PYPI_TOKEN"

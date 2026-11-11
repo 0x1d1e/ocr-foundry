@@ -9,8 +9,9 @@ multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
 
 See [branding and compatibility](docs/BRANDING.md) for the name transition,
 version output, and compatibility contracts. Links to
-`https://github.com/0x1d1e/ocr-foundry` are current. The [v0.2 release plan](docs/RELEASE_0.2.md)
-remains pending for v0.2 publication, not for the transfer.
+`https://github.com/0x1d1e/ocr-foundry` are current. v0.2.0 is the `ocr-foundry`
+release, and `khocr-gen` on PyPI is the deprecated redirect. See the
+[v0.2 release plan](docs/RELEASE_0.2.md).
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 
@@ -29,8 +30,10 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 pip install ocr-foundry
 ```
 
-The old `khocr-gen` PyPI distribution is separate. It is not automatically renamed
-or updated by publishing `ocr-foundry`; update dependency declarations to install v0.2.
+`khocr-gen` on PyPI is the deprecated redirect: release 0.2.0 contains no code and
+depends on `ocr-foundry`, while `khocr-gen==0.1.13` is the last standalone release.
+If 0.1.13 is installed, upgrade or remove it before installing `ocr-foundry`,
+because both distributions would otherwise provide the `khocr-gen` command.
 
 Python 3.12+ is required.
 

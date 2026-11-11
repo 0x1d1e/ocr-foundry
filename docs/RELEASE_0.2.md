@@ -2,9 +2,9 @@
 
 Transfer and rename completed on **2026-11-11**. The public repository is
 <https://github.com/0x1d1e/ocr-foundry>. This update publishes local `main` and
-the wiki, and sets the GitHub description. Release date, tag `v0.2.0`, package
-upload and GitHub Release remain pending. This document records the completed
-transfer and the gates that still block v0.2 publication.
+the wiki, and sets the GitHub description. v0.2.0 is released from the annotated
+tag `v0.2.0`. `ocr-foundry` is the new PyPI project, and `khocr-gen` 0.2.0 is
+the metadata-only deprecated redirect.
 
 ## Verified completion (2026-11-11)
 
