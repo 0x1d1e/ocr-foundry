@@ -11,6 +11,8 @@ whole-line exclusion/subcrop policy, and heldout pilot criteria, see
 [EVALUATION_SPEC.md](EVALUATION_SPEC.md).
 For per-script/complexity diagnostic axes, font taxonomy, degradation tiers, and
 CTC feasibility screening, see [DIAGNOSTICS_SPEC.md](DIAGNOSTICS_SPEC.md).
+For offline region matching, reading-order agreement, and structure-only table
+scoring (`khocr_gen.layout_eval`), see [LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md).
 
 ## Input contract
 
