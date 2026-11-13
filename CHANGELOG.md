@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Standard-library-only `khocr_gen.layout_eval` module (`iou`, `match_regions`, `reading_order_metrics`, `table_structure_teds`), [docs/LAYOUT_EVAL_SPEC.md](docs/LAYOUT_EVAL_SPEC.md) (`layout-eval/1.0`), and [docs/CPU_PROFILING_SPEC.md](docs/CPU_PROFILING_SPEC.md) (`cpu-profile/1.0`) for offline greedy IoU region correspondence, reading-order scoring, flat token TEDS-Struct table similarity, and external CPU profiling requirements; no authentic layout scores or CPU measurements are included.
 - Standard-library-only `khocr_gen.diagnostics` module (`ScriptProfile`, `extract_script_profile`, `calculate_ctc_min_bounds`, `evaluate_ctc_feasibility`, `diagnose_pair`, `stratify_by_features`) and [docs/DIAGNOSTICS_SPEC.md](docs/DIAGNOSTICS_SPEC.md) policy `khmer-script-diagnostics/1.0` (font taxonomy schema, operational D0-D3 degradation tiers, script complexity axes, CTC feasibility screen, and stratification).
   - Tooling and written policy only: no authentic font usage survey, measured degradation threshold calibration, or heldout OCR results are included.
 - Additive optional cluster bootstrap uncertainty in `khocr-gen benchmark compare` (`khocr_gen.benchmark.compare` and CLI):

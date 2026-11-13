@@ -17,6 +17,8 @@ project.
 - [Augmentation](AUGMENTATION.md) — augmentation methods and intensity ranges.
 - [Rust acceleration](RUST_ACCELERATION.md) — the native extension and Python fallback.
 - [Diagnostics specification](DIAGNOSTICS_SPEC.md) - khmer-script-diagnostics/1.0 font taxonomy, degradation tiers, script axes and CTC feasibility screen.
+- [Layout evaluation specification](LAYOUT_EVAL_SPEC.md) — `layout-eval/1.0` greedy IoU matching, reading-order metrics, and flat token TEDS-Struct rules.
+- [CPU profiling specification](CPU_PROFILING_SPEC.md) — `cpu-profile/1.0` external CPU inference profiling metadata, timing-scope, and latency/RSS protocol.
 
 The [wiki source](../wiki/README.md) covers installation, getting started, fonts, corpus handling,
 variable line height, output formats, [evaluation](../wiki/Evaluation.md), and troubleshooting.
