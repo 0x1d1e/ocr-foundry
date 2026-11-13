@@ -86,17 +86,22 @@ are `publications`, `forms`, `historical`, `vector_pdf`; choose one acquisition
 category per document and record overlapping attributes separately. Freeze these
 reference labels before scoring; the parser does not infer their meaning.
 
-Proposed manual sidecars, not implemented schemas: `evidence/annotations.jsonl`
-records exact candidate/retained IDs, both raw transcripts, annotator IDs, policy
-version, codepoint differences, reviewer/adjudicator, final text, decision/rationale,
-review dates, and disposition. `evidence/lineage.jsonl` records source/group/split,
-document/page/line/subcrop IDs, parent mappings, page geometry, transforms, and hashes.
-`evidence/audit.json` records source access/privacy/rights, exclusion counts,
-duplicate audits, policy decisions, release fields, and model exposure disclosures.
-These names are proposed storage conventions; current freeze/verify does not
-validate sidecars or close over their referenced evidence. Stage 3 must version
-and implement evidence-manifest/hash closure and reject missing, changed, unreadable
-evidence before strict publication. Until then human review is required.
+Stage 3 implements evidence-manifest and SHA-256 hash closure for the
+`strict-image-v1` profile. Strict manifests require an `evidence` object with exactly
+seven relative paths: `annotation_policy`, `annotations`, `exclusions`, `rights`,
+`lineage`, `duplicate_audit`, and `exposure`. Freeze and verify calculate SHA-256
+hashes of all seven files, record them in the lock, and verify closure against the
+suite root, rejecting missing, changed, or unreadable evidence. Legacy manifests and
+locks remain byte-opaque and do not validate or require evidence sidecars.
+
+Illustrative storage conventions for the seven evidence files: `evidence/annotations.jsonl`
+records exact candidate/retained IDs, raw transcripts, annotator IDs, policy version,
+codepoint differences, adjudicator, final text, decision rationale, dates, and disposition.
+`evidence/lineage.jsonl` records source/group/split, document/page/line/subcrop IDs,
+parent mappings, page geometry, transforms, and hashes. `evidence/duplicate_audit.json`
+records cross-split near-duplicate checks and manual adjudication. `evidence/rights.md`
+and `evidence/exposure.json` record underlying document permissions and model training
+exposure disclosures.
 
 Illustrative parser fixtures only, not authentic images, labels, or measured OCR.
 Reference JSONL:
@@ -246,12 +251,13 @@ All release fields below are requirements, not currently pinned values. Before s
    Pin external model/checkpoint, inference recipe, environment, and failure records.
 5. Use a new release ID; manually validate image decodability, geometry and annotation
    truth, run existing freeze/verify/compare commands from the guide, and archive
-   outputs. V1 validates byte closure only. Strict publication additionally requires
-   Stage 3's implemented, versioned image/evidence validation and SHA-256 closure
-   over the evidence manifest and every referenced artifact. For restricted evidence,
-   record custodian, access constraints/procedure, frozen hashes and authorized-review
-   method; public reproduction cannot certify unavailable evidence. Later baseline
-   execution and source-group uncertainty remain Stage 4 work.
+   outputs. Legacy v1 validates byte closure only. Strict publication requires
+   Stage 3's implemented `strict-image-v1` profile, enforcing image decodability,
+   page/crop geometry checks, and SHA-256 closure over the evidence manifest and
+   every referenced artifact. For restricted evidence, record custodian, access
+   constraints/procedure, frozen hashes and authorized-review method; public
+   reproduction cannot certify unavailable evidence. Later baseline execution and
+   source-group uncertainty remain Stage 4 work.
 
 Scoped repository inventory found only placeholder crops/source descriptors in
 `benchmarks/real_doc_v1/`, text/HTML in `corpus/` (including scene-text filenames and

@@ -65,16 +65,16 @@ These references support experimental direction; they do not freeze numeric thre
 
 ## Stage 3: Versioned strict integrity
 
-- [ ] Specify a versioned integrity policy in lock/schema versions or equivalent explicit profile metadata, with deterministic compatibility rules.
+- [x] Specify a versioned integrity policy in lock/schema versions or equivalent explicit profile metadata, with deterministic compatibility rules.
   Legacy locks retain original byte-opaque hash semantics even for `data_kind: real_document`; never infer strict validation from a suite name or declared kind.
 - [ ] Preserve `real_doc_v1`, its frozen artifacts, and historical fixture tests unchanged; publish authentic data under a new release/version.
   Historical verification establishes byte integrity only and cannot certify real-image validity or annotation truth.
-- [ ] Require a new strict publishable profile: image decoding, dimensions, allowed color modes, crop bounds against page geometry, transcript coverage, rights evidence, and lineage/group validation.
+- [x] Require a new strict publishable profile: image decoding, dimensions, allowed color modes, crop bounds against page geometry, transcript coverage, rights evidence, and lineage/group validation.
   State that decodability establishes technical image validity, not semantic transcription truth; retain human review/adjudication requirements.
-- [ ] Define a versioned evidence manifest covering annotation policy, adjudication records, exclusions or future masks, rights evidence, lineage/duplicate audits, and model training/tuning exposure disclosures.
+- [x] Define a versioned evidence manifest covering annotation policy, adjudication records, exclusions or future masks, rights evidence, lineage/duplicate audits, and model training/tuning exposure disclosures.
   Freeze and SHA-256 hash that manifest and every referenced evidence artifact as part of the strict release closure; strict verification must reject missing, changed, or unreadable evidence. This extends only the new strict profile, leaving legacy locks and `real_doc_v1` byte-opaque closure unchanged.
   For evidence that cannot be redistributed, record access limitations, custodians/access procedures, and how authorized reviewers obtain the frozen bytes and verify their hashes. Public verification cannot certify unavailable evidence; do not claim that restricted evidence is publicly reproducible.
-- [ ] At implementation, demonstrate unchanged legacy verification and rejection of invalid image bytes under the new strict profile.
+- [x] At implementation, demonstrate unchanged legacy verification and rejection of invalid image bytes under the new strict profile.
   Reuse deterministic/relocatable freeze and identical source/crop leakage regressions; add focused checks for the new profile and validation failures without weakening old tests.
 
 ## Stage 4: First authentic LINE benchmark and uncertainty

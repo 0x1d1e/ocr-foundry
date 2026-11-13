@@ -248,7 +248,23 @@ ocr-foundry benchmark verify --lock /tmp/real_doc_v1/benchmark.lock.json
 `freeze` rejects an existing lock, including the tracked one. The suite's
 fingerprints are documented in the [roadmap](MULTILINGUAL_ROADMAP.md#frozen-benchmark-release-real_doc_v1).
 
-### Manifest
+### Manifest and profiles
+
+A suite manifest may specify an optional `profile`. Two profiles are supported:
+
+1. **Legacy profile (`legacy-v1`, default when `profile` is omitted):** standard-library only.
+   Files are hashed as opaque bytes; no images are decoded and no evidence closure is enforced.
+   Specifying `profile: "legacy-v1"` normalizes to profile absence in the lock, producing
+   byte-identical legacy locks.
+2. **Strict profile (`strict-image-v1`):** requires `data_kind: "real_document"`, a top-level
+   `evidence` object with seven relative path keys, declared document `pages` geometry, and
+   reference `page_id` plus blank-crop metadata. Lazily loads Pillow to fully decode and
+   validate every page image and line crop.
+
+Strict validation is never inferred from suite names or `data_kind`; it requires explicit
+`profile: "strict-image-v1"`.
+
+#### Legacy manifest example
 
 The manifest's directory is the suite root. Every path is a relative POSIX path
 confined to that root (no absolute, `..`, backslash or drive paths; symlinks that
@@ -289,6 +305,99 @@ resolve outside are rejected). Unknown fields are errors.
   separately from failures. Every run must cover exactly the reference IDs, so a
   failed attempt stays in the fixed denominator and is never omitted.
 
+#### Strict profile manifest example (`strict-image-v1`)
+
+```json
+{
+  "schema_version": 1,
+  "profile": "strict-image-v1",
+  "release_id": "heldout-strict-2026-01",
+  "data_kind": "real_document",
+  "references": "refs.jsonl",
+  "evidence": {
+    "annotation_policy": "evidence/annotation_policy.md",
+    "annotations": "evidence/annotations.jsonl",
+    "exclusions": "evidence/exclusions.jsonl",
+    "rights": "evidence/rights.md",
+    "lineage": "evidence/lineage.jsonl",
+    "duplicate_audit": "evidence/duplicate_audit.json",
+    "exposure": "evidence/exposure.json"
+  },
+  "documents": [
+    {
+      "id": "doc-001",
+      "source_group": "collection-A",
+      "split": "test",
+      "source": "sources/doc-001.pdf",
+      "provenance": "operator-declared: scanned 2025-11 ...",
+      "rights": "operator-declared: permission granted by ...",
+      "pages": [
+        {"id": "p001", "image": "pages/doc-001-p001.png", "width": 2480, "height": 3508}
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "name": "baseline-v1",
+      "role": "baseline",
+      "predictions": "predictions/baseline-v1.jsonl",
+      "metadata": {"model": "m0", "seed": 1}
+    }
+  ]
+}
+```
+
+Strict manifest rules:
+
+- `profile` must be exactly `"strict-image-v1"`.
+- `data_kind` must be `"real_document"`. `"fixture"` is rejected under the strict profile.
+- `evidence` must contain exactly the seven required keys (`annotation_policy`, `annotations`,
+  `exclusions`, `rights`, `lineage`, `duplicate_audit`, `exposure`). Each value is a relative
+  suite path to an existing regular file.
+- Each document requires a nonempty `pages` list of objects with `id`, `image`, `width`, and
+  `height`. `id` is a nonempty string unique within the document; `image` is a suite-relative
+  path unique across all pages in the suite; `width` and `height` are positive non-boolean
+  integers.
+- Strict references require `metadata.page_id` naming a declared page in that document.
+- Strict references require `metadata.blank: true` if and only if `text` is empty (`""`).
+  When `metadata.blank` is true, a nonempty string `metadata.blank_reason` is required.
+  When `text` is nonempty, `metadata.blank` must be false (or omitted, defaulting to false)
+  and `metadata.blank_reason` is forbidden.
+- Extra JSONL fields in references and predictions remain ignored for backward compatibility,
+  but strict validation inspects and validates `page_id`, `blank`, and `blank_reason`.
+
+#### Strict image validation rules
+
+Freeze and verify lazily import Pillow once via a cached helper. Both page and crop images are
+fully loaded into memory via `Image.open(...).load()`.
+
+- Undecodable, truncated, corrupted, or non-image files raise a contextual `ValueError`.
+- Allowed image formats are exactly: `PNG`, `JPEG`, `TIFF`, `WEBP`, `BMP`.
+- Allowed decoded modes are exactly: `1`, `L`, `LA`, `P`, `RGB`, `RGBA`.
+- Decoded page pixel dimensions must equal declared page `width` and `height`.
+- Each crop's decoded pixel width and height must equal bounds `x1 - x0` and `y1 - y0`.
+- Crop bounds must lie within the declared page dimensions: `x0 >= 0`, `y0 >= 0`,
+  `x1 <= page.width`, `y1 <= page.height`, with positive width (`x1 > x0`) and height (`y1 > y0`).
+
+#### Evidence closure and limits
+
+Under `strict-image-v1`, `freeze` hashes every evidence file using SHA-256 and records each
+path and hash in `lock["evidence"]`. Document pages (with image hash and decoded metadata) and
+crops (with decoded metadata, `page_id`, `blank`, and `blank_reason`) are stored in the lock
+and bound into `dataset_fingerprint`. `verify` re-checks evidence hashes, page images, crop
+images, and declared dimensions.
+
+Explicit limits:
+
+1. **Technical validity versus transcription truth:** decoding and dimension checks confirm
+   that image bytes decode cleanly and geometry aligns with declared bounds. They do not verify
+   that reference text accurately transcribes printed marks or that OCR predictions are genuine.
+2. **Evidence hashing versus evidence truth:** SHA-256 evidence hashing confirms that the
+   referenced policy, rights, lineage, and audit files have not changed since freeze. It does not
+   certify that rights grants are legally sufficient or that lineage claims are factual.
+3. **Legacy compatibility:** legacy locks remain byte-opaque hash closures without Pillow or
+   image decoding. Existing legacy suites (including `benchmarks/real_doc_v1/`) verify and
+   re-freeze byte-for-byte identically.
 ### Lock, closure and leakage
 
 `freeze` validates and writes a sorted-key, byte-deterministic lock (never
@@ -301,10 +410,11 @@ runs. Adding a run keeps the dataset fingerprint and changes the suite fingerpri
 `verify` (run first by `compare`) parses the lock, rebuilds a fresh lock from the
 files it names, and requires every field to match by value and JSON type (`1` is not
 `1.0`; key order and whitespace are not significant, so a reformatted lock still
-verifies). Any changed, missing or unreadable file in the frozen closure (the
-reference file, declared sources, reference crops and run prediction files), any
-fingerprint fails. Only files the lock names are checked: unrelated or unreferenced
-files in the suite directory are ignored. It also enforces: unique document IDs, reference IDs,
+verifies). Any changed, missing or unreadable file in the frozen closure (references,
+declared sources, reference crops, prediction files, and evidence/pages under
+`strict-image-v1`), or any fingerprint mismatch fails verification. Only files the
+lock names are checked: unrelated or unreferenced files in the suite directory are ignored.
+It also enforces: unique document IDs, reference IDs,
 run names and prediction paths; every reference names a declared document and every
 document has references; a `source_group` lives in exactly one split; and no identical
 source bytes or crop bytes appear in different splits.

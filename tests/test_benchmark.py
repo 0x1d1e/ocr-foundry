@@ -923,3 +923,291 @@ def test_verify_cli_checks_near_duplicates_when_requested(suite, capsys):
         "--near-duplicate-threshold", "0.99",
     ]) == 0
     assert json.loads(capsys.readouterr().out)["near_duplicates_checked"] is True
+
+
+# --------------------------------------------------------------- strict images
+
+
+@pytest.fixture
+def strict_suite(suite):
+    from PIL import Image
+
+    spec = _spec(profile="strict-image-v1", data_kind="real_document")
+    (suite / "pages").mkdir()
+    for index, doc in enumerate(spec["documents"], 1):
+        page_path = f"pages/{doc['id']}.png"
+        Image.new("RGB", (20, 12), (index, 20, 30)).save(suite / page_path)
+        doc["pages"] = [{"id": "p1", "image": page_path, "width": 20, "height": 12}]
+    for index in range(1, 5):
+        Image.new("RGB", (10, 4), (index, 40, 50)).save(suite / f"crops/c{index}.png")
+    (suite / "evidence").mkdir()
+    spec["evidence"] = {}
+    for key in benchmark.EVIDENCE_KEYS:
+        relative = f"evidence/{key}.txt"
+        (suite / relative).write_text(f"synthetic test evidence: {key}\n", "utf-8")
+        spec["evidence"][key] = relative
+    rows = [json.loads(line) for line in (suite / "refs.jsonl").read_text().splitlines()]
+    for row in rows:
+        row["metadata"]["page_id"] = "p1"
+        if row["text"] == "":
+            row["metadata"].update(blank=True, blank_reason="intentionally selected blank fixture")
+    _write_jsonl(suite / "refs.jsonl", rows)
+    (suite / "manifest.json").write_text(json.dumps(spec), "utf-8")
+    return suite
+
+
+def _edit_strict_manifest(root, edit):
+    path = root / "manifest.json"
+    spec = json.loads(path.read_text("utf-8"))
+    edit(spec)
+    path.write_text(json.dumps(spec), "utf-8")
+
+
+def test_strict_freeze_is_deterministic_relocatable_and_scores(strict_suite, tmp_path):
+    import hashlib
+
+    path = _frozen(strict_suite)
+    original = path.read_bytes()
+    loaded = load_suite(path)
+    lock = loaded.lock
+    assert lock["profile"] == "strict-image-v1"
+    assert set(lock["evidence"]) == set(benchmark.EVIDENCE_KEYS)
+    for evidence in lock["evidence"].values():
+        assert evidence["sha256"] == hashlib.sha256(
+            (strict_suite / evidence["path"]).read_bytes()
+        ).hexdigest()
+    page = lock["documents"][0]["pages"][0]
+    assert page["decoded"] == {"format": "PNG", "mode": "RGB", "width": 20, "height": 12}
+    assert page["image"]["sha256"] == hashlib.sha256(
+        (strict_suite / page["image"]["path"]).read_bytes()
+    ).hexdigest()
+    assert lock["crops"][0]["decoded"] == {
+        "format": "PNG", "mode": "RGB", "width": 10, "height": 4,
+    }
+    assert lock["crops"][0]["page_id"] == "p1"
+    assert loaded.references["d3/2"].blank is True
+    assert lock["crops"][-1]["blank_reason"] == "intentionally selected blank fixture"
+    moved = tmp_path / "strict-moved"
+    shutil.copytree(strict_suite, moved)
+    assert verify(moved / path.name)["status"] == "ok"
+    (moved / path.name).unlink()
+    _frozen(moved)
+    assert (moved / path.name).read_bytes() == original
+    report = compare(path, splits=["dev", "test"], normalization="NFC")
+    assert _ids(report["runs"], "base")["normalized"]["overall"]["metrics"]["cer"] == 0
+
+
+@pytest.mark.parametrize("relative", ["crops/c1.png", "pages/d1.png"])
+@pytest.mark.parametrize("content", [b"not an image", b"\x89PNG\r\n\x1a\n"])
+def test_strict_rejects_invalid_image_bytes(strict_suite, relative, content):
+    (strict_suite / relative).write_bytes(content)
+    with pytest.raises(ValueError, match=r"(?:reference 'd1/1' crop|document 'd1' page 'p1').*cannot decode"):
+        freeze(strict_suite / "manifest.json")
+    assert not (strict_suite / "benchmark.lock.json").exists()
+
+
+@pytest.mark.parametrize("relative", ["crops/c1.png", "pages/d1.png"])
+def test_strict_rejects_truncated_pixel_data(strict_suite, relative):
+    from PIL import Image
+
+    path = strict_suite / relative
+    Image.new("RGB", (80, 80), (10, 20, 30)).save(path, format="BMP")
+    path.write_bytes(path.read_bytes()[:-100])
+    with pytest.raises(ValueError, match="cannot decode image"):
+        freeze(strict_suite / "manifest.json")
+
+
+@pytest.mark.parametrize("bounds", [[11, 0, 21, 4], [0, 9, 10, 13], [0, 0, 9, 4]])
+def test_strict_rejects_bounds_and_crop_pixel_mismatch(strict_suite, bounds):
+    rows = [json.loads(line) for line in (strict_suite / "refs.jsonl").read_text().splitlines()]
+    rows[0]["metadata"]["crop"]["bounds"] = bounds
+    _write_jsonl(strict_suite / "refs.jsonl", rows)
+    with pytest.raises(ValueError, match=r"outside page|crop dimensions differ"):
+        freeze(strict_suite / "manifest.json")
+
+
+@pytest.mark.parametrize(
+    ("row_index", "edit", "message"),
+    [
+        (0, lambda m: m.pop("page_id"), "page_id"),
+        (0, lambda m: m.update(page_id="absent"), "unknown page"),
+        (0, lambda m: m.update(page_id=" "), "page_id"),
+        (3, lambda m: m.pop("blank"), "blank must be true"),
+        (0, lambda m: m.update(blank=True), "blank must be true"),
+        (0, lambda m: m.update(blank=0), "blank must be a boolean"),
+        (3, lambda m: m.pop("blank_reason"), "blank_reason"),
+        (3, lambda m: m.update(blank_reason=" "), "blank_reason"),
+        (0, lambda m: m.update(blank_reason="unexpected"), "blank_reason"),
+    ],
+)
+def test_strict_reference_page_and_blank_policy(strict_suite, row_index, edit, message):
+    rows = [json.loads(line) for line in (strict_suite / "refs.jsonl").read_text().splitlines()]
+    edit(rows[row_index]["metadata"])
+    _write_jsonl(strict_suite / "refs.jsonl", rows)
+    with pytest.raises(ValueError, match=message):
+        freeze(strict_suite / "manifest.json")
+
+
+@pytest.mark.parametrize("relative", ["crops/c1.png", "pages/d1.png"])
+@pytest.mark.parametrize(("mode", "format", "message"), [
+    ("CMYK", "JPEG", "disallowed image mode 'CMYK'"),
+    ("RGB", "GIF", "disallowed image format 'GIF'"),
+])
+def test_strict_rejects_disallowed_modes_and_formats(strict_suite, relative, mode, format, message):
+    from PIL import Image
+
+    size = (20, 12) if relative.startswith("pages/") else (10, 4)
+    Image.new(mode, size).save(strict_suite / relative, format=format)
+    with pytest.raises(ValueError, match=message):
+        freeze(strict_suite / "manifest.json")
+
+
+@pytest.mark.parametrize(("mode", "format"), [
+    ("1", "PNG"), ("L", "JPEG"), ("LA", "PNG"), ("P", "PNG"),
+    ("RGB", "TIFF"), ("RGBA", "WEBP"), ("RGB", "BMP"),
+])
+def test_strict_accepts_supported_modes_and_formats(strict_suite, mode, format):
+    from PIL import Image
+
+    Image.new(mode, (10, 4)).save(strict_suite / "crops/c1.png", format=format)
+    lock = load_suite(_frozen(strict_suite)).lock
+    assert lock["crops"][0]["decoded"]["format"] == format
+    assert lock["crops"][0]["decoded"]["mode"] == mode
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (lambda s: s.update(data_kind="fixture"), "requires data_kind real_document"),
+        (lambda s: s.pop("evidence"), "missing fields"),
+        (lambda s: s["evidence"].pop("rights"), "missing fields"),
+        (lambda s: s["evidence"].update(extra="evidence/rights.txt"), "unknown fields"),
+        (lambda s: s["evidence"].update(rights="../outside.txt"), "relative path"),
+        (lambda s: s["documents"][0].pop("pages"), "missing fields"),
+        (lambda s: s["documents"][0].update(pages=[]), "pages must be a nonempty list"),
+        (lambda s: s["documents"][0]["pages"][0].update(width=True), "positive integer"),
+        (lambda s: s["documents"][0]["pages"][0].update(height=0), "positive integer"),
+        (lambda s: s["documents"][0]["pages"][0].update(width=20.0), "positive integer"),
+        (lambda s: s["documents"][0]["pages"][0].update(width=21), "page dimensions differ"),
+        (lambda s: s["documents"][0]["pages"][0].update(id=""), "nonempty string"),
+        (lambda s: s["documents"][0]["pages"].append(dict(s["documents"][0]["pages"][0])), "duplicate page id"),
+        (lambda s: s["documents"][1]["pages"][0].update(image="pages/d1.png"), "shared with another page"),
+        (lambda s: s["documents"][0]["pages"][0].update(extra=1), "unknown fields"),
+        (lambda s: s["documents"][0].update(extra=1), "unknown fields"),
+        (lambda s: s.update(extra=1), "unknown fields"),
+    ],
+)
+def test_strict_manifest_schema(strict_suite, edit, message):
+    _edit_strict_manifest(strict_suite, edit)
+    with pytest.raises(ValueError, match=message):
+        freeze(strict_suite / "manifest.json")
+    assert not (strict_suite / "benchmark.lock.json").exists()
+
+
+@pytest.mark.parametrize("key", benchmark.EVIDENCE_KEYS)
+def test_strict_evidence_tamper_missing_and_fingerprint(strict_suite, key):
+    lock_path = _frozen(strict_suite)
+    original = json.loads(lock_path.read_text())
+    path = strict_suite / original["evidence"][key]["path"]
+    path.write_bytes(path.read_bytes() + b"changed")
+    with pytest.raises(ValueError, match="does not match its files"):
+        verify(lock_path)
+    lock_path.unlink()
+    changed = json.loads(_frozen(strict_suite).read_text())
+    assert original["dataset_fingerprint"] != changed["dataset_fingerprint"]
+    tampered_lock = json.loads(lock_path.read_text())
+    tampered_lock["evidence"][key]["sha256"] = "0" * 64
+    lock_path.write_text(json.dumps(tampered_lock))
+    with pytest.raises(ValueError, match=f"lock.evidence.{key}.sha256"):
+        verify(lock_path)
+    lock_path.write_text(json.dumps(original))
+    path.unlink()
+    with pytest.raises(ValueError, match=r"evidence.*missing"):
+        verify(lock_path)
+
+
+@pytest.mark.parametrize("relative", ["crops/c1.png", "pages/d1.png"])
+def test_strict_detects_changed_decodable_images(strict_suite, relative):
+    from PIL import Image
+
+    path = _frozen(strict_suite)
+    original_lock = path.read_text()
+    target = strict_suite / relative
+    original_image = target.read_bytes()
+    size = (20, 12) if relative.startswith("pages/") else (10, 4)
+    Image.new("RGB", size, (200, 100, 50)).save(target)
+    with pytest.raises(ValueError, match="does not match its files"):
+        verify(path)
+    target.write_bytes(original_image)
+    tampered_lock = json.loads(original_lock)
+    if relative.startswith("pages/"):
+        tampered_lock["documents"][0]["pages"][0]["image"]["sha256"] = "0" * 64
+        path.write_text(json.dumps(tampered_lock))
+        with pytest.raises(ValueError, match=r"lock\.documents\[0\]\.pages\[0\]\.image\.sha256"):
+            verify(path)
+    else:
+        tampered_lock["crops"][0]["sha256"] = "0" * 64
+        path.write_text(json.dumps(tampered_lock))
+        with pytest.raises(ValueError, match=r"lock\.crops\[0\]\.sha256"):
+            verify(path)
+    path.write_text(original_lock)
+
+
+def test_strict_rejects_tampered_declared_page_dimensions(strict_suite):
+    path = _frozen(strict_suite)
+    lock = json.loads(path.read_text())
+    lock["documents"][0]["pages"][0]["width"] = 21
+    path.write_text(json.dumps(lock))
+    with pytest.raises(ValueError, match="page dimensions differ"):
+        verify(path)
+
+
+def test_strict_ignores_extra_jsonl_fields(strict_suite):
+    for relative in ("refs.jsonl", "preds/base.jsonl"):
+        path = strict_suite / relative
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        for row in rows:
+            row["extra"] = {"ignored": True}
+            row.setdefault("metadata", {})["extra"] = "ignored"
+        _write_jsonl(path, rows)
+    assert verify(_frozen(strict_suite))["status"] == "ok"
+
+
+def test_explicit_legacy_profile_produces_identical_opaque_lock(suite, monkeypatch):
+    def no_pillow():
+        pytest.fail("legacy suites must not import Pillow")
+
+    monkeypatch.setattr(benchmark, "_image_module", no_pillow)
+    path = _frozen(suite)
+    before = path.read_bytes()
+    lock = json.loads(before)
+    assert "profile" not in lock and "evidence" not in lock
+    assert all("pages" not in doc for doc in lock["documents"])
+    _mutate_manifest(suite, lambda s: s.update(profile="legacy-v1"))
+    path.unlink()
+    assert _frozen(suite).read_bytes() == before
+    assert verify(path)["status"] == "ok"
+
+
+@pytest.mark.parametrize("profile", [None, "legacy-v1", "unknown-v1"])
+def test_legacy_rejects_strict_fields_and_unknown_profile(suite, profile):
+    spec = _spec()
+    if profile is not None:
+        spec["profile"] = profile
+    if profile != "unknown-v1":
+        spec["evidence"] = {}
+    (suite / "manifest.json").write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match=r"unknown fields|profile must be one of"):
+        freeze(suite / "manifest.json")
+
+
+def test_historical_real_doc_v1_lock_verifies_and_refreezes_identically(tmp_path):
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "benchmarks" / "real_doc_v1"
+    original = (root / "benchmark.lock.json").read_bytes()
+    assert verify(root / "benchmark.lock.json")["references"] == 103
+    moved = tmp_path / "historical"
+    shutil.copytree(root, moved)
+    (moved / "benchmark.lock.json").unlink()
+    assert _frozen(moved).read_bytes() == original
