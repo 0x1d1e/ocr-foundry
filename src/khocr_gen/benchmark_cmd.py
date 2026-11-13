@@ -61,6 +61,30 @@ def add_args(parser: argparse.ArgumentParser) -> None:
         default="text",
         help="Output format (default: text)",
     )
+    p.add_argument(
+        "--bootstrap-replicates",
+        type=int,
+        default=0,
+        help="Bootstrap replicates for cluster uncertainty (default: 0, disabled)",
+    )
+    p.add_argument(
+        "--bootstrap-seed",
+        type=int,
+        default=0,
+        help="Random seed for bootstrap resampling (default: 0)",
+    )
+    p.add_argument(
+        "--bootstrap-cluster",
+        choices=["source_group", "document"],
+        default="source_group",
+        help="Cluster unit for bootstrap resampling (default: source_group)",
+    )
+    p.add_argument(
+        "--bootstrap-confidence",
+        type=float,
+        default=0.95,
+        help="Confidence level for bootstrap intervals (default: 0.95)",
+    )
     _expectations(p)
 
 
@@ -80,12 +104,27 @@ def run(args: argparse.Namespace) -> int:
                 **expected,
             )
         else:
+            bootstrap = None
+            if getattr(args, "bootstrap_replicates", 0) != 0:
+                bootstrap = {
+                    "replicates": args.bootstrap_replicates,
+                    "seed": args.bootstrap_seed,
+                    "cluster": args.bootstrap_cluster,
+                    "confidence": args.bootstrap_confidence,
+                }
+            elif getattr(args, "bootstrap_confidence", 0.95) != 0.95 and not (
+                0.0 < args.bootstrap_confidence < 1.0
+            ):
+                raise ValueError(
+                    f"bootstrap confidence must be a float between 0 and 1 exclusive, got {args.bootstrap_confidence!r}"
+                )
             report = compare(
                 args.lock,
                 splits=args.split or ["test"],
                 baseline=args.baseline,
                 normalization=args.normalization,
                 word_tokenization=args.word_tokenization,
+                bootstrap=bootstrap,
                 **expected,
             )
         fmt = getattr(args, "format", "json")

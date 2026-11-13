@@ -256,8 +256,10 @@ All release fields below are requirements, not currently pinned values. Before s
    page/crop geometry checks, and SHA-256 closure over the evidence manifest and
    every referenced artifact. For restricted evidence, record custodian, access
    constraints/procedure, frozen hashes and authorized-review method; public
-   reproduction cannot certify unavailable evidence. Later baseline execution and
-   source-group uncertainty remain Stage 4 work.
+   reproduction cannot certify unavailable evidence. Stage 4 implements source-group
+   cluster bootstrap uncertainty analysis for benchmark comparison (optional,
+   deterministic resampling analysis of the collected corpus); authentic baseline
+   execution and published scores remain pending authentic real-document collection.
 
 Scoped repository inventory found only placeholder crops/source descriptors in
 `benchmarks/real_doc_v1/`, text/HTML in `corpus/` (including scene-text filenames and
