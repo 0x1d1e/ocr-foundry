@@ -11,6 +11,7 @@ import math
 import re
 import string
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -184,10 +185,12 @@ def _get_char_script(c: str) -> str:
     # Khmer Unicode block
     if (0x1780 <= cp <= 0x17FF) or (0x19E0 <= cp <= 0x19FF):
         return "Khmr"
+    if cat.startswith("M"):
+        return "Neutral"
     name = unicodedata.name(c, "")
     if name.startswith("LATIN "):
         return "Latn"
-    if cat.startswith("L") or cat.startswith("M"):
+    if cat.startswith("L"):
         return name.split()[0] if name else "Other"
     return "Neutral"
 
@@ -395,7 +398,7 @@ class _BucketCounts:
             "cer": (
                 (self.character_edits / self.reference_characters)
                 if self.reference_characters > 0
-                else (0.0 if self.samples > 0 else None)
+                else None
             ),
         }
 
@@ -435,8 +438,8 @@ def _bucket_ctc(headroom: int) -> str:
 
 
 def stratify_by_features(
-    references: dict[str, tuple[str, dict[str, Any]] | str],
-    predictions: dict[str, str],
+    references: Mapping[str, tuple[str, Mapping[str, Any]] | str],
+    predictions: Mapping[str, str],
     stride: int = 4,
 ) -> dict[str, Any]:
     """Stratify OCR evaluation across script, length, and CTC complexity axes.
@@ -451,6 +454,8 @@ def stratify_by_features(
         buckets (0, 1, 2+), length buckets (1-10, 11-25, 26-50, 51+), and
         CTC headroom status (feasible, tight, infeasible).
     """
+    if stride <= 0:
+        raise ValueError("stride must be a positive integer")
     coeng_strata = {k: _BucketCounts() for k in ("0", "1", "2+")}
     trans_strata = {k: _BucketCounts() for k in ("0", "1", "2+")}
     length_strata = {k: _BucketCounts() for k in ("1-10", "11-25", "26-50", "51+")}
@@ -459,7 +464,9 @@ def stratify_by_features(
     for sample_id, ref_val in references.items():
         if isinstance(ref_val, tuple):
             ref_text = ref_val[0]
-            meta = ref_val[1] if len(ref_val) > 1 and isinstance(ref_val[1], dict) else {}
+            meta: Mapping[str, Any] = (
+                ref_val[1] if len(ref_val) > 1 and isinstance(ref_val[1], Mapping) else {}
+            )
         else:
             ref_text = str(ref_val)
             meta = {}
@@ -496,7 +503,9 @@ def stratify_by_features(
         l_acc.reference_characters += ref_len
 
         # 4. CTC headroom status (if width is specified)
-        width = meta.get("width") or meta.get("image_width")
+        width = meta.get("width")
+        if width is None:
+            width = meta.get("image_width")
         if width is not None:
             feasibility = evaluate_ctc_feasibility(ref_text, int(width), stride=stride)
             ctc_b = _bucket_ctc(feasibility["headroom"])

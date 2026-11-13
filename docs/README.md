@@ -16,6 +16,7 @@ project.
 - [Configuration](CONFIG.md) — YAML keys and precedence.
 - [Augmentation](AUGMENTATION.md) — augmentation methods and intensity ranges.
 - [Rust acceleration](RUST_ACCELERATION.md) — the native extension and Python fallback.
+- [Diagnostics specification](DIAGNOSTICS_SPEC.md) - khmer-script-diagnostics/1.0 font taxonomy, degradation tiers, script axes and CTC feasibility screen.
 
 The [wiki source](../wiki/README.md) covers installation, getting started, fonts, corpus handling,
 variable line height, output formats, [evaluation](../wiki/Evaluation.md), and troubleshooting.

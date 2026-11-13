@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Standard-library-only `khocr_gen.diagnostics` module (`ScriptProfile`, `extract_script_profile`, `calculate_ctc_min_bounds`, `evaluate_ctc_feasibility`, `diagnose_pair`, `stratify_by_features`) and [docs/DIAGNOSTICS_SPEC.md](docs/DIAGNOSTICS_SPEC.md) policy `khmer-script-diagnostics/1.0` (font taxonomy schema, operational D0-D3 degradation tiers, script complexity axes, CTC feasibility screen, and stratification).
+  - Tooling and written policy only: no authentic font usage survey, measured degradation threshold calibration, or heldout OCR results are included.
 - Additive optional cluster bootstrap uncertainty in `khocr-gen benchmark compare` (`khocr_gen.benchmark.compare` and CLI):
   - Flags: `--bootstrap-replicates N` (default `0`/off, $\ge 2$ when enabled), `--bootstrap-seed` (non-boolean int, default `0`), `--bootstrap-cluster {source_group,document}` (default `source_group`), and `--bootstrap-confidence` (default `0.95`).
   - Resamples independent clusters with replacement (source group by default; document only when requested), keeping all lines within a cluster intact.

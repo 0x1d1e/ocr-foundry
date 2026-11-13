@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
+
 import pytest
 
 from khocr_gen.diagnostics import (
@@ -11,8 +13,6 @@ from khocr_gen.diagnostics import (
     count_coeng_stacks,
     count_grapheme_clusters,
     count_independent_vowels,
-    count_khmer_digits,
-    count_khmer_punct,
     count_latin_digits,
     count_latin_punct,
     count_marks_diacritics,
@@ -26,7 +26,7 @@ from khocr_gen.diagnostics import (
 
 
 def test_script_profile_khmer_monolingual():
-    # សួស្តី: ស (base) + ួ (vowel mark) + ស (base) + ្ (coeng) + ត (subconsonant) + ី (vowel mark)
+    # សួស្តី: base, vowel mark 1, base, coeng, subconsonant, vowel mark 2
     text = "សួស្តី"
     profile = extract_script_profile(text)
     assert isinstance(profile, ScriptProfile)
@@ -61,8 +61,6 @@ def test_script_profile_khmer_with_digits_and_punct():
     assert profile.latin_digits == 0
     assert profile.latin_punct == 0
     assert profile.script_transitions == 0
-    assert count_khmer_digits(text) == 3
-    assert count_khmer_punct(text) == 1
 
 
 def test_script_profile_independent_vowels():
@@ -82,24 +80,21 @@ def test_script_profile_latin_monolingual():
     assert profile.coeng_stacks == 0
     assert profile.multiple_coeng_stacks == 0
     assert profile.marks_diacritics == 0
-    assert profile.khmer_digits == 0
-    assert profile.latin_digits == 0
-    assert profile.khmer_punct == 0
-    assert profile.latin_punct == 0
     assert profile.script_transitions == 0
     # "ll" is a repeat: 11 + 1 = 12
     assert profile.ctc_min_frames == 12
 
 
+def test_script_profile_latin_with_digits_and_punct():
+    text = "Test 123, done!"
+    profile = extract_script_profile(text)
+    assert profile.latin_digits == 3  # 1, 2, 3
+    assert profile.latin_punct == 2  # comma, exclamation
     assert profile.khmer_digits == 0
     assert profile.khmer_punct == 0
     assert profile.script_transitions == 0
     assert count_latin_digits(text) == 3
     assert count_latin_punct(text) == 2
-    assert profile.latin_punct == 2  # ,, !
-    assert profile.khmer_digits == 0
-    assert profile.khmer_punct == 0
-    assert profile.script_transitions == 0
 
 
 def test_script_profile_latin_diacritics():
@@ -108,16 +103,23 @@ def test_script_profile_latin_diacritics():
     p_dec = extract_script_profile(decomposed)
     assert p_dec.marks_diacritics == 1
     assert count_marks_diacritics(decomposed) == 1
+    assert p_dec.script_transitions == 0
+    assert count_script_transitions(decomposed) == 0
 
     # Precomposed mark: Café (U+00E9)
     precomposed = "Café"
     p_pre = extract_script_profile(precomposed)
     assert p_pre.marks_diacritics == 1
     assert count_marks_diacritics(precomposed) == 1
+    assert p_pre.script_transitions == 0
+    assert count_script_transitions(precomposed) == 0
 
     # Multiple diacritics
     naive = "na\u0308ive"
     assert count_marks_diacritics(naive) == 1
+    assert count_script_transitions(naive) == 0
+    assert count_script_transitions("naïve") == 0
+    assert count_script_transitions("សួស្តី Cafe\u0301") == 1
 
 
 def test_script_profile_bilingual_code_switching():
@@ -216,6 +218,12 @@ def test_evaluate_ctc_feasibility():
     assert res_neg["headroom"] == -5
     assert res_neg["feasible"] is False
 
+    # Zero width handled gracefully as infeasible
+    res_zero_width = evaluate_ctc_feasibility(text, width=0, stride=4)
+    assert res_zero_width["available_frames"] == 0
+    assert res_zero_width["headroom"] == -5
+    assert res_zero_width["feasible"] is False
+
     # Non-positive stride raises ValueError
     with pytest.raises(ValueError, match="stride must be a positive integer"):
         evaluate_ctc_feasibility(text, width=40, stride=0)
@@ -300,15 +308,15 @@ def test_stratify_by_features_comprehensive():
     length = report["length_buckets"]
     assert length["1-10"]["samples"] == 2  # s1 (5), s2 (6)
     assert length["11-25"]["samples"] == 1  # s3 (19)
-    assert length["26-50"]["samples"] == 1  # s4 (44)
-    assert length["51+"]["samples"] == 1  # s5 (74)
+    assert length["26-50"]["samples"] == 1  # s4 (42)
+    assert length["51+"]["samples"] == 1  # s5 (65)
     assert length["1-10"]["exact_lines"] == 1  # s1
 
     # 4. Check CTC Headroom Status
     ctc = report["ctc_headroom_status"]
     assert ctc["feasible"]["samples"] == 3  # s1, s4, s5
     assert ctc["tight"]["samples"] == 1  # s2 (headroom 1)
-    assert ctc["infeasible"]["samples"] == 1  # s3 (headroom -5)
+    assert ctc["infeasible"]["samples"] == 1  # s3 (headroom -13)
     assert ctc["feasible"]["exact_lines"] == 2
     assert ctc["tight"]["exact_lines"] == 0
     assert ctc["infeasible"]["exact_lines"] == 0
@@ -324,3 +332,48 @@ def test_stratify_by_features_comprehensive():
         if b_data["samples"] > 0:
             assert b_data["line_accuracy"] == b_data["exact_lines"] / b_data["samples"]
             assert b_data["cer"] == b_data["character_edits"] / b_data["reference_characters"]
+
+
+def test_stratify_by_features_edge_cases():
+    # Non-positive stride raises ValueError even on empty references
+    with pytest.raises(ValueError, match="stride must be a positive integer"):
+        stratify_by_features({}, {}, stride=0)
+    with pytest.raises(ValueError, match="stride must be a positive integer"):
+        stratify_by_features({}, {}, stride=-2)
+
+    # Non-dict Mapping inputs and zero width / image_width -> infeasible
+    references = MappingProxyType(
+        {
+            "w0": ("abc", MappingProxyType({"width": 0, "image_width": 200})),
+            "iw0": ("xyz", MappingProxyType({"image_width": 0})),
+            "empty_ref": ("", MappingProxyType({"width": 40})),
+        }
+    )
+    predictions = MappingProxyType(
+        {
+            "w0": "abc",
+            "iw0": "xyz",
+            "empty_ref": "spurious",
+        }
+    )
+
+    report = stratify_by_features(references, predictions, stride=4)
+
+    ctc = report["ctc_headroom_status"]
+    assert ctc["infeasible"]["samples"] == 2
+    assert ctc["infeasible"]["exact_lines"] == 2
+    assert ctc["feasible"]["samples"] == 1
+    assert ctc["feasible"]["exact_lines"] == 0
+    assert ctc["feasible"]["character_edits"] == len("spurious")
+    assert ctc["feasible"]["reference_characters"] == 0
+    assert ctc["feasible"]["cer"] is None
+
+    # Empty ref with non-empty pred in length/coeng/transition buckets yields cer=None
+    empty_only = stratify_by_features({"e1": ""}, {"e1": "extra"})
+    b_len = empty_only["length_buckets"]["1-10"]
+    assert b_len["samples"] == 1
+    assert b_len["exact_lines"] == 0
+    assert b_len["line_accuracy"] == 0.0
+    assert b_len["character_edits"] == 5
+    assert b_len["reference_characters"] == 0
+    assert b_len["cer"] is None

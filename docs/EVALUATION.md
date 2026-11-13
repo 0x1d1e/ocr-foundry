@@ -9,6 +9,8 @@ predictions from the OCR system being evaluated.
 For the Stage 1 annotation specification, ground-truth transcription rules,
 whole-line exclusion/subcrop policy, and heldout pilot criteria, see
 [EVALUATION_SPEC.md](EVALUATION_SPEC.md).
+For per-script/complexity diagnostic axes, font taxonomy, degradation tiers, and
+CTC feasibility screening, see [DIAGNOSTICS_SPEC.md](DIAGNOSTICS_SPEC.md).
 
 ## Input contract
 
