@@ -1,9 +1,9 @@
 """Frozen, verifiable OCR benchmark suites around the offline scorer.
 
-See docs/EVALUATION.md ("Frozen benchmark suites"). Stdlib only: this module hashes
-supplied bytes, validates their relationships, and scores supplied prediction files
-with ``evaluation.score_records``. It never runs OCR, decodes images, downloads data
-or fabricates results. Source and crop files are treated as opaque bytes.
+See docs/EVALUATION.md ("Frozen benchmark suites"). Legacy suites hash opaque
+bytes using only the standard library. The optional strict-image-v1 profile
+lazily loads Pillow to validate page/crop images and freezes evidence hashes.
+This module scores supplied predictions; it never runs OCR or downloads data.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import platform
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, Any
 
@@ -30,6 +31,13 @@ DEFAULT_LOCK = "benchmark.lock.json"
 SPLITS = ("train", "dev", "test")
 ROLES = ("baseline", "recipe", "ablation")
 DATA_KINDS = ("fixture", "real_document")
+STRICT_PROFILE = "strict-image-v1"
+EVIDENCE_KEYS = (
+    "annotation_policy", "annotations", "exclusions", "rights", "lineage",
+    "duplicate_audit", "exposure",
+)
+_IMAGE_FORMATS = ("PNG", "JPEG", "TIFF", "WEBP", "BMP")
+_IMAGE_MODES = ("1", "L", "LA", "P", "RGB", "RGBA")
 STRATA = ("language", "script", "domain", "resolution")
 METADATA_KEYS = ("model", "checkpoint", "training", "recipe", "inference", "seed", "environment")
 STATUSES = ("ok", "failed")
@@ -141,6 +149,34 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+@cache
+def _image_module() -> Any:
+    """Import Pillow only for strict suites, once per process."""
+    from PIL import Image
+
+    return Image
+
+
+def _decode_image(path: Path, context: str) -> dict[str, Any]:
+    image_module = _image_module()
+    try:
+        with image_module.open(path) as image:
+            image.load()
+            decoded = {
+                "format": image.format,
+                "mode": image.mode,
+                "width": image.width,
+                "height": image.height,
+            }
+    except Exception as exc:
+        raise ValueError(f"{context}: cannot decode image {path.name!r}: {exc}") from exc
+    if decoded["format"] not in _IMAGE_FORMATS:
+        raise ValueError(f"{context}: disallowed image format {decoded['format']!r}")
+    if decoded["mode"] not in _IMAGE_MODES:
+        raise ValueError(f"{context}: disallowed image mode {decoded['mode']!r}")
+    return decoded
+
+
 def _jsonl(data: bytes, context: str) -> list[tuple[str, dict[str, Any]]]:
     try:
         text = data.decode("utf-8")
@@ -172,8 +208,13 @@ class Reference:
     crop_path: str
     bounds: tuple[int, int, int, int]
     resolution: str = "unknown"
+    page_id: str | None = None
+    blank: bool = False
+    blank_reason: str | None = None
 
-def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
+def _parse_references(
+    data: bytes, context: str, *, strict: bool = False
+) -> dict[str, Reference]:
     references: dict[str, Reference] = {}
     for where, record in _jsonl(data, context):
         sample_id = _string(record.get("id"), "id", where)
@@ -198,6 +239,20 @@ def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
                 f"{where}: metadata.crop.bounds must be [x0, y0, x1, y1] "
                 "nonnegative integers with x1 > x0 and y1 > y0"
             )
+        page_id = None
+        blank = False
+        blank_reason = None
+        if strict:
+            page_id = _string(metadata.get("page_id"), "metadata.page_id", where)
+            blank = metadata.get("blank", False)
+            if not isinstance(blank, bool):
+                raise ValueError(f"{where}: metadata.blank must be a boolean")
+            if blank != (text == ""):
+                raise ValueError(f"{where}: metadata.blank must be true iff text is empty")
+            if blank:
+                blank_reason = _string(metadata.get("blank_reason"), "metadata.blank_reason", where)
+            elif "blank_reason" in metadata:
+                raise ValueError(f"{where}: metadata.blank_reason is only allowed when blank is true")
         res = metadata.get("resolution")
         if res is None:
             res = metadata.get("dpi")
@@ -212,6 +267,9 @@ def _parse_references(data: bytes, context: str) -> dict[str, Reference]:
             crop_path=_rel_path(crop.get("path"), "metadata.crop.path", where),
             bounds=(bounds[0], bounds[1], bounds[2], bounds[3]),
             resolution=res_str,
+            page_id=page_id,
+            blank=blank,
+            blank_reason=blank_reason,
         )
     return references
 
@@ -273,7 +331,23 @@ def _parse_spec(raw: object, context: str) -> dict[str, Any]:
         raw,
         context,
         ("schema_version", "release_id", "data_kind", "references", "documents", "runs"),
+        ("profile", "evidence"),
     )
+    profile = _choice(spec.get("profile", "legacy-v1"), "profile", context,
+                      ("legacy-v1", STRICT_PROFILE))
+    strict = profile == STRICT_PROFILE
+    required = ("schema_version", "release_id", "data_kind", "references", "documents", "runs")
+    _fields(spec, context, (*required, "evidence") if strict else required, ("profile",))
+    spec = dict(spec)
+    if strict:
+        if spec["data_kind"] != "real_document":
+            raise ValueError(f"{context}: {STRICT_PROFILE} requires data_kind real_document")
+        evidence = _fields(spec["evidence"], f"{context}: evidence", EVIDENCE_KEYS)
+        spec["evidence"] = {
+            key: _rel_path(evidence[key], key, f"{context}: evidence") for key in EVIDENCE_KEYS
+        }
+    else:
+        spec.pop("profile", None)
     if spec["schema_version"] != SCHEMA_VERSION or isinstance(spec["schema_version"], bool):
         raise ValueError(f"{context}: schema_version must be {SCHEMA_VERSION}")
     _name(spec["release_id"], "release_id", context)
@@ -287,12 +361,14 @@ def _parse_spec(raw: object, context: str) -> dict[str, Any]:
 
     seen_ids: set[str] = set()
     seen_paths: dict[str, str] = {}
+    page_paths: set[str] = set()
     group_split: dict[str, str] = {}
     typed_documents: list[dict[str, Any]] = []
     for index, doc in enumerate(documents):
         where = f"{context}: documents[{index}]"
         doc_fields = _fields(
             doc, where, ("id", "source_group", "split", "source", "provenance", "rights")
+            + (("pages",) if strict else ())
         )
         doc_id = _string(doc_fields["id"], "id", where)
         if doc_id in seen_ids:
@@ -310,6 +386,29 @@ def _parse_spec(raw: object, context: str) -> dict[str, Any]:
             raise ValueError(f"{where}: source {path!r} is shared with another document")
         _string(doc_fields["provenance"], "provenance", where)
         _string(doc_fields["rights"], "rights", where)
+        if strict:
+            pages = doc_fields["pages"]
+            if not isinstance(pages, list) or not pages:
+                raise ValueError(f"{where}: pages must be a nonempty list")
+            page_ids: set[str] = set()
+            typed_pages = []
+            for page_index, page in enumerate(pages):
+                page_where = f"{where}: pages[{page_index}]"
+                fields = _fields(page, page_where, ("id", "image", "width", "height"))
+                page_id = _string(fields["id"], "id", page_where)
+                if page_id in page_ids:
+                    raise ValueError(f"{page_where}: duplicate page id {page_id!r}")
+                page_ids.add(page_id)
+                image = _rel_path(fields["image"], "image", page_where)
+                if image in page_paths:
+                    raise ValueError(f"{page_where}: page image {image!r} is shared with another page")
+                page_paths.add(image)
+                for dimension in ("width", "height"):
+                    value = fields[dimension]
+                    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                        raise ValueError(f"{page_where}: {dimension} must be a positive integer")
+                typed_pages.append(fields)
+            doc_fields = {**doc_fields, "pages": sorted(typed_pages, key=lambda p: p["id"])}
         typed_documents.append(doc_fields)
 
     run_names: set[str] = set()
@@ -349,10 +448,11 @@ class Suite:
 
 
 def _build(root: Path, spec: dict[str, Any]) -> tuple[dict[str, Any], Suite]:
-    """Read every file once, validate closure/relationships, and derive the lock."""
+    """Validate file closure/relationships and derive the deterministic lock."""
     ref_rel = spec["references"]
     ref_data = _locate(root, ref_rel, "references").read_bytes()
-    references = _parse_references(ref_data, ref_rel)
+    strict = spec.get("profile") == STRICT_PROFILE
+    references = _parse_references(ref_data, ref_rel, strict=strict)
 
     documents = {doc["id"]: doc for doc in spec["documents"]}
     used = {ref.document_id for ref in references.values()}
@@ -374,7 +474,22 @@ def _build(root: Path, spec: dict[str, Any]) -> tuple[dict[str, Any], Suite]:
     for doc_id, doc in documents.items():
         digest = _sha256_file(_locate(root, doc["source"], f"document {doc_id!r} source"))
         note("source", digest, doc["split"], doc_id)
-        doc_entries.append({**doc, "source": {"path": doc["source"], "sha256": digest}})
+        entry = {**doc, "source": {"path": doc["source"], "sha256": digest}}
+        if strict:
+            pages = []
+            for page in doc["pages"]:
+                where = f"document {doc_id!r} page {page['id']!r}"
+                path = _locate(root, page["image"], where)
+                decoded = _decode_image(path, where)
+                if (decoded["width"], decoded["height"]) != (page["width"], page["height"]):
+                    raise ValueError(f"{where}: decoded page dimensions differ from declared width/height")
+                pages.append({
+                    **page,
+                    "image": {"path": page["image"], "sha256": _sha256_file(path)},
+                    "decoded": decoded,
+                })
+            entry["pages"] = pages
+        doc_entries.append(entry)
 
     crop_entries = []
     crop_paths: set[str] = set()
@@ -382,17 +497,32 @@ def _build(root: Path, spec: dict[str, Any]) -> tuple[dict[str, Any], Suite]:
         if ref.crop_path in crop_paths:
             raise ValueError(f"crop path {ref.crop_path!r} is used by more than one reference")
         crop_paths.add(ref.crop_path)
-        digest = _sha256_file(_locate(root, ref.crop_path, f"reference {ref.id!r} crop"))
+        where = f"reference {ref.id!r} crop"
+        path = _locate(root, ref.crop_path, where)
+        digest = _sha256_file(path)
         note("crop", digest, split_of[ref.document_id], ref.id)
-        crop_entries.append(
-            {
-                "id": ref.id,
-                "document_id": ref.document_id,
-                "path": ref.crop_path,
-                "sha256": digest,
-                "bounds": list(ref.bounds),
-            }
-        )
+        entry = {
+            "id": ref.id,
+            "document_id": ref.document_id,
+            "path": ref.crop_path,
+            "sha256": digest,
+            "bounds": list(ref.bounds),
+        }
+        if strict:
+            pages_by_id = {page["id"]: page for page in documents[ref.document_id]["pages"]}
+            if ref.page_id not in pages_by_id:
+                raise ValueError(f"{where}: metadata.page_id {ref.page_id!r} names an unknown page")
+            page = pages_by_id[ref.page_id]
+            x0, y0, x1, y1 = ref.bounds
+            if x1 > page["width"] or y1 > page["height"]:
+                raise ValueError(f"{where}: crop bounds extend outside page {ref.page_id!r}")
+            decoded = _decode_image(path, where)
+            if (decoded["width"], decoded["height"]) != (x1 - x0, y1 - y0):
+                raise ValueError(f"{where}: decoded crop dimensions differ from bounds width/height")
+            entry.update(page_id=ref.page_id, blank=ref.blank, decoded=decoded)
+            if ref.blank:
+                entry["blank_reason"] = ref.blank_reason
+        crop_entries.append(entry)
     for (kind, digest), by_split in sorted(leaks.items()):
         if len(by_split) > 1:
             owners = {s: sorted(o) for s, o in sorted(by_split.items())}
@@ -440,6 +570,15 @@ def _build(root: Path, spec: dict[str, Any]) -> tuple[dict[str, Any], Suite]:
         "documents": doc_entries,
         "crops": crop_entries,
     }
+    if strict:
+        dataset["profile"] = STRICT_PROFILE
+        dataset["evidence"] = {
+            key: {
+                "path": spec["evidence"][key],
+                "sha256": _sha256_file(_locate(root, spec["evidence"][key], f"evidence {key!r}")),
+            }
+            for key in EVIDENCE_KEYS
+        }
     dataset_fp = _sha256_bytes(_canonical(dataset))
     suite_fp = _sha256_bytes(_canonical({"dataset_fingerprint": dataset_fp, "runs": run_entries}))
     lock = {
@@ -551,6 +690,19 @@ def _spec_from_lock(lock: object) -> dict[str, Any]:
                 raise TypeError
             doc_entry: dict[str, Any] = {k: v for k, v in doc.items() if k != "source"}
             doc_entry["source"] = doc_src["path"]
+            if lock_dict.get("profile") == STRICT_PROFILE:
+                raw_pages = doc["pages"]
+                if not isinstance(raw_pages, list):
+                    raise TypeError
+                pages = []
+                for page in raw_pages:
+                    if not isinstance(page, dict) or not isinstance(page["image"], dict):
+                        raise TypeError
+                    pages.append({
+                        "id": page["id"], "image": page["image"]["path"],
+                        "width": page["width"], "height": page["height"],
+                    })
+                doc_entry["pages"] = pages
             docs.append(doc_entry)
         runs: list[dict[str, Any]] = []
         for run in raw_runs:
@@ -575,6 +727,11 @@ def _spec_from_lock(lock: object) -> dict[str, Any]:
             "documents": docs,
             "runs": runs,
         }
+        if "profile" in lock_dict:
+            spec["profile"] = lock_dict["profile"]
+        if lock_dict.get("profile") == STRICT_PROFILE:
+            evidence = _fields(lock_dict["evidence"], "lock: evidence", EVIDENCE_KEYS)
+            spec["evidence"] = {key: evidence[key]["path"] for key in EVIDENCE_KEYS}
     except (KeyError, TypeError, AttributeError, AssertionError) as exc:
         raise ValueError("lock: malformed structure") from exc
     return _parse_spec(spec, "lock")
