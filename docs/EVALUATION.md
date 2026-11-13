@@ -6,6 +6,10 @@ nothing, and has no model dependency. It does not run recognition or invent an O
 benchmark. Supply real heldout line crops, their reviewed transcripts, and the
 predictions from the OCR system being evaluated.
 
+For the Stage 1 annotation specification, ground-truth transcription rules,
+whole-line exclusion/subcrop policy, and heldout pilot criteria, see
+[EVALUATION_SPEC.md](EVALUATION_SPEC.md).
+
 ## Input contract
 
 Both files are UTF-8 JSONL: one JSON object per physical line, with a nonempty

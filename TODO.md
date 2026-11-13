@@ -1,0 +1,133 @@
+# Khmer-English OCR Benchmark Plan
+
+FinTech OCR is an arbitrary project name, with no financial-domain restriction. Scope covers ~1M-parameter CPU line recognition, layout blocks, reading order (OrderNet), and tables. Model training and inference remain external, including ONNX Runtime and optional `fintech_ocr_rs`; OCR-Foundry owns synthesis, dataset packaging, and offline scoring.
+
+Extend the existing evaluator and benchmark harness incrementally. Preserve existing outputs, `unicode_version`, regression tests, and frozen artifacts. This document changes no code and claims no executed tests, authentic corpus collection, or measured baseline results.
+
+## Existing foundation (inspected, not test-executed)
+
+| Foundation | Supported behavior to reuse |
+| --- | --- |
+| [evaluation.py](src/khocr_gen/evaluation.py) | `schema_version: 1`, `unicode_version = unicodedata.unidata_version`; raw logical-codepoint corpus CER, exact-line accuracy, optional separate NFC report, reference-language grouping; exact ID pairing with errors instead of partial scores. |
+| [benchmark.py](src/khocr_gen/benchmark.py) | Deterministic, relocatable freeze/verify/compare; opaque source/crop byte hashes; one split per `source_group`; cross-split identical source/crop rejection; prediction failure and empty-output counts. |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | Existing individual language/script/domain/resolution strata, text/JSON/Markdown reports, input/failure contracts and offline CLI usage. New font/complexity axes and joint strata need explicit extensions. |
+| [benchmark.py leakage checks](src/khocr_gen/benchmark.py) | Optional text near-duplicate checking: character-trigram Jaccard, default threshold 0.8. Plain freeze/verify/compare enforce exact-byte leakage rules only; perceptual image checks are new work. |
+| [test_evaluation.py](tests/test_evaluation.py) | Existing corpus CER/reference-language grouping, unit-cost alignment, NFC/raw codepoint counting, case/whitespace/zero-width preservation, and ID-mismatch regression fixtures. |
+| [test_benchmark.py](tests/test_benchmark.py) | Existing deterministic/relocatable freeze and identical source/crop cross-split leakage fixtures, plus harness contract coverage. |
+
+`benchmarks/real_doc_v1/` remains an unmodified historical 103-line fixture with placeholder crop bytes. Its declared `data_kind: real_document` and verified hashes cannot certify an authentic image benchmark.
+
+## Evidence and candidate sources
+
+These references support experimental direction; they do not freeze numeric thresholds or establish universal font popularity or OCR accuracy.
+
+- [Font-specific OCR performance](https://arxiv.org/html/2506.23963): model/font results from a Pytesseract experiment, not a population font ranking.
+- [KHOB](https://github.com/EKYCSolutions/khmer-ocr-benchmark-dataset): candidate documents; related scan variants require shared ancestry.
+- [KEPTA](https://huggingface.co/datasets/SoyVitou/KEPTA): candidate packaged as a single train split, not independent evaluation evidence.
+- [WildKhmerST](https://doi.org/10.1007/978-3-032-04630-7_20): candidate scene-text collection and capture attributes; access and lineage require audit.
+- [End-to-End Khmer OCR with Font Awareness](https://seanghay.com/assets/End-to-End-Khmer-OCR-2026.pdf): project report on within-line styles; self-split validation is not independent benchmark evidence or an accuracy target.
+- [Khmer Typography Styles](https://www.khmerfonts.info/styles.php): source-specific terminology, requiring attributed taxonomy rather than a universal style list.
+- [Unicode UAX #29](https://www.unicode.org/reports/tr29/): generic text segmentation, not an expert Khmer orthographic-syllable specification.
+- [OmniDocBench](https://github.com/opendatalab/OmniDocBench): document evaluation and structure methodology.
+- [ImageNet-C](https://arxiv.org/abs/1903.12261): classification-corruption analogy for systematic experiments, not calibrated OCR degradation thresholds.
+
+## Stage 1: Evaluation specification
+
+- [x] Write the [Stage 1 evaluation/annotation policy](docs/EVALUATION_SPEC.md): printed Khmer/English/mixed line crops from publications, forms, historical scans, and vector PDFs; coverage-directed convenience selection and descriptive unweighted corpus edit/reference ratio.
+- [ ] Select the initial authentic accessible subset and document its actual rights, capture/category/language coverage, exclusions, and remaining population gaps. No authentic source/release freeze has occurred.
+- [x] Specify existing v1 reference/prediction fields and separate proposed evidence sidecars; stable document/page/line/subcrop IDs, ancestry/splits, page geometry, language labels, dual independent human transcription, adjudication, blank crops, whole-line exclusions and readable subcrops.
+- [ ] Freeze actual source registry, image geometry, final annotations, exclusion/subcrop mappings and exact retained IDs before scoring the authentic release.
+- [x] Specify raw/NFC logical-codepoint unit-edit corpus CER, exact-line accuracy, failures/successful empty outputs, pairing errors, null denominators and CER above 1. Raw case/whitespace/punctuation/combining sequences and ZWSP/ZWJ/ZWNJ remain preserved; NFC is a separate scoring view.
+- [x] Keep future case-folding, whitespace-collapse and Khmer normalization diagnostics separately named/versioned; require exact release Python/UCD/scorer/policy/normalization provenance and retain `unicode_version`.
+- [ ] Pin the actual release environment, policy hash, input/prediction hashes and reproduction commands when authentic artifacts exist.
+- [x] Document NFC limitations, distinguish generic extended grapheme clusters from expert Khmer orthographic syllables, and defer syllable metrics pending reviewed versioned segmentation.
+- [x] Declare optional whitespace WER for Latin/mixed diagnostics and its limitations for Khmer; default pilot diagnostics remain disabled.
+- [x] Reuse existing behavior tests; add regression tests only for later new runtime behavior. Preserve `test_corpus_cer_exact_lines_and_reference_language_grouping`, `test_unit_cost_alignment_fixtures`, `test_nfc_preserves_raw_and_counts_logical_codepoints`, `test_raw_preserves_case_whitespace_and_zero_width_characters`, and `test_id_mismatches_fail_instead_of_scoring_partial_corpus`.
+
+## Stage 2: Authentic real-document pilot
+
+- [ ] Plan approximately 25-50 independent documents / 500-1000 verified lines across Khmer, English, mixed text, digital rendering, and scans.
+  This is an adjustable collection target, not a power minimum or an assertion that the corpus already exists; record coverage gaps against Stage 1's population.
+- [ ] Establish independent dual human transcription, review, discrepancy adjudication, and an auditable decision record.
+  The current evaluator scores complete strings without masked-span alignment. For the initial pilot, freeze whole-line exclusions for unreadable content or create separately identified readable subcrops with independently verified transcripts before scoring.
+  Preserve each subcrop's ancestor/source-group split lineage and crop coordinates; freeze the retained ID set and require exactly paired references/predictions for those IDs. Record excluded parent/line IDs, reasons, subcrop mappings, retained/excluded counts, and scoring denominators; never remove characters only from reference strings or inject literal unreadable tags into CER.
+  Retain failed recognitions and empty outputs under the existing contract. Any future partial-span scoring requires an explicitly versioned alignment/scoring contract defining masks, insertion attribution, denominators, and exact-line semantics before use; it must never silently alter raw/NFC semantics.
+- [ ] Assign stable source/page/crop ancestry and source/book/template groups before producing variants, crops, or train/dev/test partitions.
+  Keep related rescans, revisions, templates, and KHOB capture variants under one ancestor and split; retain page context and crop coordinates.
+- [ ] Reserve development source groups for choosing fonts, degradation/duplicate thresholds, models/checkpoints, synthetic recipes, preprocessing/decoders, and all other tuning; freeze choices before scoring heldout test groups.
+  Test outcomes must not guide tuning while retaining a heldout claim. Log any test inspection or tuning exposure and its use; once test outcomes inform tuning, require a fresh independent heldout release for subsequent heldout claims.
+- [ ] Audit candidate access, privacy, source rights, redistribution permissions, lineage, and overlap; pin source revisions/checksums.
+  Public repository/dataset licensing does not clear underlying document rights. KEPTA's single train packaging supplies no heldout evidence; audit optional KhmerST/WildKhmerST separately.
+- [ ] Disclose contamination per external model as confirmed training/tuning exposure, confirmed heldout with evidence, or unknown; include font and text tuning history as well as training.
+  Do not label unknown exposure "unseen". External black boxes may prevent proof of heldout status; retain that limitation in every comparison.
+- [ ] Reuse existing exact-byte and opt-in text near-duplicate checks; choose and document their use in the pilot protocol.
+  Add a new perceptual image/rescan/revision/near-identical-PDF audit with algorithm/version, calibrated threshold, and manual adjudication evidence; text similarity is not image duplicate detection.
+
+## Stage 3: Versioned strict integrity
+
+- [ ] Specify a versioned integrity policy in lock/schema versions or equivalent explicit profile metadata, with deterministic compatibility rules.
+  Legacy locks retain original byte-opaque hash semantics even for `data_kind: real_document`; never infer strict validation from a suite name or declared kind.
+- [ ] Preserve `real_doc_v1`, its frozen artifacts, and historical fixture tests unchanged; publish authentic data under a new release/version.
+  Historical verification establishes byte integrity only and cannot certify real-image validity or annotation truth.
+- [ ] Require a new strict publishable profile: image decoding, dimensions, allowed color modes, crop bounds against page geometry, transcript coverage, rights evidence, and lineage/group validation.
+  State that decodability establishes technical image validity, not semantic transcription truth; retain human review/adjudication requirements.
+- [ ] Define a versioned evidence manifest covering annotation policy, adjudication records, exclusions or future masks, rights evidence, lineage/duplicate audits, and model training/tuning exposure disclosures.
+  Freeze and SHA-256 hash that manifest and every referenced evidence artifact as part of the strict release closure; strict verification must reject missing, changed, or unreadable evidence. This extends only the new strict profile, leaving legacy locks and `real_doc_v1` byte-opaque closure unchanged.
+  For evidence that cannot be redistributed, record access limitations, custodians/access procedures, and how authorized reviewers obtain the frozen bytes and verify their hashes. Public verification cannot certify unavailable evidence; do not claim that restricted evidence is publicly reproducible.
+- [ ] At implementation, demonstrate unchanged legacy verification and rejection of invalid image bytes under the new strict profile.
+  Reuse deterministic/relocatable freeze and identical source/crop leakage regressions; add focused checks for the new profile and validation failures without weakening old tests.
+
+## Stage 4: First authentic LINE benchmark and uncertainty
+
+- [ ] Freeze external baseline choices using development groups before running independent external baselines on identical frozen real test line crops; archive model/checkpoint, exposure disclosure, preprocessing, decoder, and prediction-generation details.
+  Use existing exact-ID contracts: failed attempts stay present with empty text; benchmark failures retain `status: failed` and reason, distinct from successful empty output.
+- [ ] Reuse existing raw/NFC CER, exact-line accuracy, counts, and individual language/script/domain/resolution strata; retain all edit and reference totals.
+  Report attempts, successes, failures, empty outputs, lines, documents, and source groups. Do not publish uncollected baseline scores.
+- [ ] Add source-group cluster uncertainty: resample independent documents only when justified; use book/template clusters when those induce correlation.
+  Recompute total edits / total reference characters per draw; compare systems with the same paired draws and report seed, replicate count, interval method, and sparse-group limitations.
+- [ ] Publish actual decodable licensed images, adjudicated references, dataset manifest/lock, Stage 3's frozen evidence manifest and redistributable evidence, scorer/environment revisions, prediction checksums, and offline reproduction commands.
+  Disclose restricted evidence and authorized-review hash verification procedures under Stage 3's access policy; distinguish public reproduction from checks requiring authorized access. Label recognition as scoring supplied ground-truth line crops; full detection/recognition performance is a distinct later evaluation.
+
+## Stage 5: Controlled font, script, and degradation diagnostics
+
+- [ ] Measure font usage in a named, dated collection: document frequency, running-text share, and body/heading/title roles; report collection-specific evidence without universal rankings.
+- [ ] Define `typeface_family`, `font_face`, `typographic_style`, taxonomy ID/version, attribution confidence, and explicit unknowns.
+  Support multiple attributed taxonomies; distinguish Chrieng/Khom/Mul and Chhor according to the specific source rather than asserting a universal equivalence or exhaustive list.
+- [ ] Record font version/hash, rights, renderer/rasterization parameters, HarfBuzz/shaping versions, and legacy encoding independently of visual style.
+  Keep non-Unicode legacy visual substitutions separate from Unicode typeface/style labels.
+- [ ] Annotate within-line spans and intended versus actual fallback fonts; compare single fonts, same-script font mixtures, and Khmer-English switch transitions.
+  Design comparisons on development groups, then freeze matched heldout text, size, shaping, and degradation for evaluation; inspect coeng/mark shaping at transitions on development groups and retain identical intended transcription.
+- [ ] Record font-family versus related-face holdouts and training/tuning exposure. A heldout face from a known family is not an unseen-family result.
+  Add version-compatible font/complexity axes and prespecified joint strata beyond the existing individual strata; keep unknown attribution visible.
+- [ ] Define independent script/text axes: coeng stacks, marks/diacritics, independent vowels, Khmer/Latin/Roman numerals, punctuation, code-switching, token length, and line length.
+- [ ] Record original resolution and actual pixel geometry, post-resize height/width, aspect distortion, width distribution, and physical context.
+  Audit vocabulary/tokenizer coverage, CTC label lengths/repeats against output-frame `T` bounds, encoder downsampling, and width caps on long Khmer lines.
+- [ ] Label natural capture/scene blur, lighting, curvature, occlusion, reflection, and background separately from synthetic parameter values and severity.
+- [ ] Calibrate degradation-only D0 clean / D1 mild / D2 substantial / D3 severe-but-transcribable tiers using only pilot development source groups; freeze thresholds before heldout scoring under Stage 2's tuning policy.
+  Calibrate duplicate thresholds on development groups as well. Do not impose universal DPI/CER cutoffs or assign font/script complexity to degradation tiers; include clean complex stacks and clean controls for every font.
+- [ ] Freeze seeds and deterministic generation order; test one factor first (blur, contrast, noise, skew, bleed-through), then limited prespecified interactions.
+  Include font x size, marks x blur, JPEG x blur, and script x length; review transcribability across degradation levels.
+- [ ] Keep clean/degraded descendants under the same ancestor and split, paired within bootstrap draws; maintain synthetic diagnostics separately from real headline results.
+  Handwriting and scene text are optional modalities with separate scores; layout and table structure remain separate complexity axes.
+- [ ] Report raw/NFC CER and exact-line accuracy per font, mixture/transition, script, degradation, and capture attribute, with line/document/group counts and uncertainty.
+  Distinguish balanced per-font weighting from measured prevalence weighting and state each denominator; optional font-classifier accuracy stays separate and never becomes a requirement.
+
+## Stage 6: Layout, OrderNet, tables, and CPU profiling
+
+- [ ] Freeze deterministic REGION correspondence before reading-order scoring: matching algorithm/version, IoU thresholds, ties, eligible classes, and unmatched-region handling.
+  Define omission, duplicate, split, merge, and spurious-detection penalties before inversion/sequence-edit metrics; omitted blocks must not disappear from the evaluation.
+- [ ] Score layout localization, recognition, reading order, and tables separately; distinguish supplied ground-truth regions from predicted regions and full-page pipelines.
+- [ ] Define table correspondence/localization separately from content and structure errors; pin evaluator and HTML canonicalization versions.
+  Report TEDS content+structure versus TEDS-Struct structure-only explicitly; add adjacency/grid diagnostics if useful without conflating them with table matching.
+- [ ] Pin processor, OS/hardware settings, ONNX Runtime version/provider, ONNX opset, graph/model checksum, and relevant runtime/Rust versions for external CPU profiling.
+  Record actual threads, decoder, preprocessing/postprocessing, warmup, batch size, input geometry/width distributions, and timing scope (recognizer versus full pipeline).
+- [ ] Measure p50/p95 latency, peak RSS, model size/parameter count, and FP32/INT8 accuracy alongside thread and dynamic-width behavior.
+  A ~1M-parameter model alone guarantees neither CPU latency nor memory/accuracy suitability; measure full-page layout overhead explicitly.
+
+## Release acceptance and open decisions
+
+- [ ] Freeze the release gate: strict-profile decodable licensed images, adjudicated references, audited lineage/exposure, Stage 3's SHA-256 closure over the evidence manifest and all referenced evidence, reproducible baseline predictions, uncertainty, and offline commands.
+  Require development-only tuning and independent heldout test groups for heldout claims under Stage 2's exposure policy; retain external-training unknowns explicitly. Record coverage/exclusions, known script/model failures, sparse strata, annotation limits, and restricted-evidence access/verification limits; do not claim public reproducibility for unavailable evidence. Fixtures and synthetic diagnostics cannot substitute for authentic evidence.
+- [ ] During implementation, update only affected docs/wiki/config interfaces and tests when contracts change; preserve existing interfaces and fixtures through explicit versioning.
+- [ ] Resolve release ID/naming, authentic source access and measured coverage, actual pilot size, annotation staffing and policy training, cluster unit, and development-pilot calibration of degradation/duplicate thresholds. The written agreement/adjudication policy is in [EVALUATION_SPEC.md](docs/EVALUATION_SPEC.md#annotation-procedure); actual annotations and adjudication remain pending.
+- [ ] Next action: obtain and audit authentic source access/rights, choose and document the accessible pilot subset, assign source-group/page/crop lineage and independent annotators/adjudicator, then collect and review crops under the Stage 1 policy before freezing retained IDs and release provenance. Scoped repository inventory found no authentic image collection with rights/lineage/adjudication evidence in inspected benchmark/corpus paths; `real_doc_v1` placeholders and transcript-only files cannot supply it. Stage 3 strict enforcement and Stage 4 external baselines remain future work.

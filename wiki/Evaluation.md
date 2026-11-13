@@ -15,7 +15,8 @@ Raw codepoint CER and exact-line accuracy are always reported;
 opt-in (`--word-tokenization whitespace`) and is not linguistic segmentation
 for Khmer or other unspaced scripts. See the
 [evaluation reference](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION.md)
-for schemas, metrics and the heldout-data protocol.
+and [evaluation specification](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/EVALUATION_SPEC.md)
+for schemas, metrics, ground-truth annotation policy, and the heldout-data protocol.
 
 ## Tracked frozen suite
 
