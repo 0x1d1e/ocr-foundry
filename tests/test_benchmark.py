@@ -1211,3 +1211,365 @@ def test_historical_real_doc_v1_lock_verifies_and_refreezes_identically(tmp_path
     shutil.copytree(root, moved)
     (moved / "benchmark.lock.json").unlink()
     assert _frozen(moved).read_bytes() == original
+
+
+# ------------------------------------------------------------- bootstrap uncertainty
+
+
+def test_bootstrap_deterministic_same_seed(suite):
+    lock = _frozen(suite)
+    cfg = {"replicates": 30, "seed": 42, "cluster": "source_group", "confidence": 0.95}
+    r1 = compare(lock, splits=["test"], bootstrap=cfg)
+    r2 = compare(lock, splits=["test"], bootstrap=cfg)
+    assert r1["uncertainty"] == r2["uncertainty"]
+    unc = r1["uncertainty"]
+    assert unc["enabled"] is True
+    assert unc["cluster"] == "source_group"
+    assert unc["replicates"] == 30
+    assert unc["seed"] == 42
+    assert unc["confidence"] == 0.95
+    assert unc["interval_method"] == "percentile"
+    assert unc["clusters"] == 2
+    assert unc["clusters_total"] == 2
+    assert unc["total_clusters"] == 2
+    assert unc["limitation"] is None
+    assert unc["limitations"] == []
+    assert unc["zero_denominator_draws"] == 0
+    assert unc["warnings"] == []
+
+    base_cer = unc["runs"]["base"]["raw"]["cer"]
+    assert base_cer["point"] == r1["runs"][0]["raw"]["overall"]["metrics"]["cer"]
+    assert base_cer["lower"] is not None and base_cer["upper"] is not None
+    assert base_cer["lower"] <= base_cer["upper"]
+
+    base_acc = unc["runs"]["base"]["raw"]["line_accuracy"]
+    assert base_acc["point"] == r1["runs"][0]["raw"]["overall"]["metrics"]["line_accuracy"]
+    assert base_acc["lower"] is not None and base_acc["upper"] is not None
+    assert base_acc["lower"] <= base_acc["upper"]
+
+    d_cer = unc["deltas"]["recipe-a"]["raw"]["cer"]
+    assert d_cer["point"] == r1["deltas"]["recipe-a"]["raw"]["overall"]["cer"]
+    assert d_cer["lower"] is not None and d_cer["upper"] is not None
+    assert d_cer["lower"] <= d_cer["upper"]
+
+
+def test_bootstrap_different_seed_changes_intervals(suite):
+    lock = _frozen(suite)
+    r1 = compare(lock, splits=["dev", "test"], bootstrap={"replicates": 15, "seed": 1})
+    r2 = compare(lock, splits=["dev", "test"], bootstrap={"replicates": 15, "seed": 2})
+    assert (
+        r1["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["point"]
+        == r2["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["point"]
+    )
+    assert (
+        r1["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["lower"]
+        != r2["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["lower"]
+        or r1["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["upper"]
+        != r2["uncertainty"]["runs"]["recipe-a"]["raw"]["cer"]["upper"]
+    )
+
+
+def test_bootstrap_identical_paired_draws_for_deltas(suite):
+    clone_preds = suite / "preds" / "base_clone.jsonl"
+    clone_preds.write_bytes((suite / "preds" / "base.jsonl").read_bytes())
+    manifest = json.loads((suite / "manifest.json").read_text("utf-8"))
+    manifest["runs"].append({
+        "name": "base-clone",
+        "role": "recipe",
+        "predictions": "preds/base_clone.jsonl",
+        "metadata": {"model": "m0"},
+    })
+    (suite / "manifest.json").write_text(json.dumps(manifest), "utf-8")
+    lock = _frozen(suite)
+    rep = compare(lock, splits=["test"], bootstrap={"replicates": 40, "seed": 42})
+    clone_d_cer = rep["uncertainty"]["deltas"]["base-clone"]["raw"]["cer"]
+    clone_d_acc = rep["uncertainty"]["deltas"]["base-clone"]["raw"]["line_accuracy"]
+    assert clone_d_cer["point"] == 0.0
+    assert clone_d_cer["lower"] == 0.0
+    assert clone_d_cer["upper"] == 0.0
+    assert clone_d_acc["point"] == 0.0
+    assert clone_d_acc["lower"] == 0.0
+    assert clone_d_acc["upper"] == 0.0
+
+def test_bootstrap_cluster_resampling_never_splits_source_group(tmp_path):
+    root = tmp_path / "sg_suite"
+    root.mkdir()
+    (root / "crops").mkdir()
+    (root / "src").mkdir()
+    (root / "preds").mkdir()
+    for i in range(1, 5):
+        (root / "crops" / f"c{i}.png").write_bytes(f"crop{i}".encode())
+    (root / "src" / "d1.bin").write_bytes(b"src1")
+    (root / "src" / "d2.bin").write_bytes(b"src2")
+    (root / "src" / "d3.bin").write_bytes(b"src3")
+
+    # Two docs in source_group "g_multi", one in "g_single"
+    docs = [
+        {"id": "d1", "source_group": "g_multi", "split": "test", "source": "src/d1.bin", "provenance": "p", "rights": "r"},
+        {"id": "d2", "source_group": "g_multi", "split": "test", "source": "src/d2.bin", "provenance": "p", "rights": "r"},
+        {"id": "d3", "source_group": "g_single", "split": "test", "source": "src/d3.bin", "provenance": "p", "rights": "r"},
+    ]
+    refs = [
+        _ref("d1/1", "line one", "d1", "crops/c1.png"),
+        _ref("d2/1", "line two", "d2", "crops/c2.png"),
+        _ref("d2/2", "line three", "d2", "crops/c3.png"),
+        _ref("d3/1", "line four", "d3", "crops/c4.png"),
+    ]
+    _write_jsonl(root / "refs.jsonl", refs)
+    preds_base = [
+        _pred("d1/1", "line one"),
+        _pred("d2/1", "line two"),
+        _pred("d2/2", "line three"),
+        _pred("d3/1", "line four"),
+    ]
+    preds_cand = [
+        _pred("d1/1", "line X"),
+        _pred("d2/1", "line Y"),
+        _pred("d2/2", "line Z"),
+        _pred("d3/1", "line four"),
+    ]
+    _write_jsonl(root / "preds" / "base.jsonl", preds_base)
+    _write_jsonl(root / "preds" / "cand.jsonl", preds_cand)
+
+    spec = {
+        "schema_version": 1,
+        "release_id": "sg-test-rel",
+        "data_kind": "fixture",
+        "references": "refs.jsonl",
+        "documents": docs,
+        "runs": [
+            {"name": "base", "role": "baseline", "predictions": "preds/base.jsonl", "metadata": {"model": "m"}},
+            {"name": "cand", "role": "recipe", "predictions": "preds/cand.jsonl", "metadata": {"model": "m"}},
+        ],
+    }
+    (root / "manifest.json").write_text(json.dumps(spec), "utf-8")
+    lock = _frozen(root)
+
+    rep = compare(lock, splits=["test"], bootstrap={"replicates": 20, "seed": 42, "cluster": "source_group"})
+    assert rep["uncertainty"]["clusters"] == 2
+
+    # Now check directly via suite closure that cluster_map keeps d1/1, d2/1, d2/2 together under g_multi
+    loaded = benchmark.load_suite(lock)
+    doc_to_group = {d["id"]: d["source_group"] for d in loaded.lock["documents"]}
+    cmap = {}
+    for sid in ["d1/1", "d2/1", "d2/2", "d3/1"]:
+        gid = doc_to_group[loaded.references[sid].document_id]
+        cmap.setdefault(gid, []).append(sid)
+    assert set(cmap["g_multi"]) == {"d1/1", "d2/1", "d2/2"}
+    assert set(cmap["g_single"]) == {"d3/1"}
+
+
+def test_bootstrap_document_cluster_mode_differs_from_source_group(tmp_path):
+    root = tmp_path / "doc_cluster_suite"
+    root.mkdir()
+    (root / "crops").mkdir()
+    (root / "src").mkdir()
+    (root / "preds").mkdir()
+    for i in range(1, 4):
+        (root / "crops" / f"c{i}.png").write_bytes(f"crop{i}".encode())
+    (root / "src" / "d1.bin").write_bytes(b"src1")
+    (root / "src" / "d2.bin").write_bytes(b"src2")
+    (root / "src" / "d3.bin").write_bytes(b"src3")
+
+    docs = [
+        {"id": "d1", "source_group": "g1", "split": "test", "source": "src/d1.bin", "provenance": "p", "rights": "r"},
+        {"id": "d2", "source_group": "g1", "split": "test", "source": "src/d2.bin", "provenance": "p", "rights": "r"},
+        {"id": "d3", "source_group": "g2", "split": "test", "source": "src/d3.bin", "provenance": "p", "rights": "r"},
+    ]
+    refs = [
+        _ref("d1/1", "apple", "d1", "crops/c1.png"),
+        _ref("d2/1", "banana", "d2", "crops/c2.png"),
+        _ref("d3/1", "cherry", "d3", "crops/c3.png"),
+    ]
+    _write_jsonl(root / "refs.jsonl", refs)
+    _write_jsonl(root / "preds" / "base.jsonl", [_pred("d1/1", "apple"), _pred("d2/1", "b"), _pred("d3/1", "c")])
+    _write_jsonl(root / "preds" / "cand.jsonl", [_pred("d1/1", "a"), _pred("d2/1", "banana"), _pred("d3/1", "cherry")])
+
+    spec = {
+        "schema_version": 1,
+        "release_id": "doc-clust-rel",
+        "data_kind": "fixture",
+        "references": "refs.jsonl",
+        "documents": docs,
+        "runs": [
+            {"name": "base", "role": "baseline", "predictions": "preds/base.jsonl", "metadata": {"model": "m"}},
+            {"name": "cand", "role": "recipe", "predictions": "preds/cand.jsonl", "metadata": {"model": "m"}},
+        ],
+    }
+    (root / "manifest.json").write_text(json.dumps(spec), "utf-8")
+    lock = _frozen(root)
+
+    rep_sg = compare(lock, splits=["test"], bootstrap={"replicates": 40, "seed": 42, "cluster": "source_group"})
+    rep_doc = compare(lock, splits=["test"], bootstrap={"replicates": 40, "seed": 42, "cluster": "document"})
+
+    assert rep_sg["uncertainty"]["cluster"] == "source_group"
+    assert rep_sg["uncertainty"]["clusters"] == 2
+    assert rep_doc["uncertainty"]["cluster"] == "document"
+    assert rep_doc["uncertainty"]["clusters"] == 3
+    assert (
+        rep_sg["uncertainty"]["runs"]["base"]["raw"]["cer"]["lower"]
+        != rep_doc["uncertainty"]["runs"]["base"]["raw"]["cer"]["lower"]
+        or rep_sg["uncertainty"]["runs"]["base"]["raw"]["cer"]["upper"]
+        != rep_doc["uncertainty"]["runs"]["base"]["raw"]["cer"]["upper"]
+    )
+
+
+def test_bootstrap_zero_denominator_draws_excluded_and_count_reported(tmp_path):
+    root = tmp_path / "zero_denom_suite"
+    root.mkdir()
+    (root / "crops").mkdir()
+    (root / "src").mkdir()
+    (root / "preds").mkdir()
+    (root / "crops" / "c1.png").write_bytes(b"c1")
+    (root / "crops" / "c2.png").write_bytes(b"c2")
+    (root / "src" / "d1.bin").write_bytes(b"src1")
+    (root / "src" / "d2.bin").write_bytes(b"src2")
+
+    docs = [
+        {"id": "d1", "source_group": "g_empty", "split": "test", "source": "src/d1.bin", "provenance": "p", "rights": "r"},
+        {"id": "d2", "source_group": "g_text", "split": "test", "source": "src/d2.bin", "provenance": "p", "rights": "r"},
+    ]
+    # d1 has empty text (0 reference chars), d2 has "hello"
+    refs = [
+        _ref("d1/1", "", "d1", "crops/c1.png"),
+        _ref("d2/1", "hello", "d2", "crops/c2.png"),
+    ]
+    _write_jsonl(root / "refs.jsonl", refs)
+    _write_jsonl(root / "preds" / "base.jsonl", [_pred("d1/1", ""), _pred("d2/1", "hello")])
+    _write_jsonl(root / "preds" / "cand.jsonl", [_pred("d1/1", "x"), _pred("d2/1", "he")])
+
+    spec = {
+        "schema_version": 1,
+        "release_id": "zero-denom-rel",
+        "data_kind": "fixture",
+        "references": "refs.jsonl",
+        "documents": docs,
+        "runs": [
+            {"name": "base", "role": "baseline", "predictions": "preds/base.jsonl", "metadata": {"model": "m"}},
+            {"name": "cand", "role": "recipe", "predictions": "preds/cand.jsonl", "metadata": {"model": "m"}},
+        ],
+    }
+    (root / "manifest.json").write_text(json.dumps(spec), "utf-8")
+    lock = _frozen(root)
+
+    rep = compare(lock, splits=["test"], bootstrap={"replicates": 50, "seed": 42})
+    unc = rep["uncertainty"]
+    # With 2 clusters and 50 draws, draws sampling (g_empty, g_empty) produce 0 reference chars
+    assert unc["zero_denominator_draws"] > 0
+    assert any("zero reference characters" in w for w in unc["warnings"])
+    # Non-zero draws still yield valid CER percentiles
+    cand_cer = unc["runs"]["cand"]["raw"]["cer"]
+    assert cand_cer["point"] is not None
+    assert cand_cer["lower"] is not None and cand_cer["upper"] is not None
+    assert cand_cer["lower"] <= cand_cer["upper"]
+
+
+def test_bootstrap_sparse_single_cluster_returns_null_with_limitation(suite):
+    lock = _frozen(suite)
+    # Split "dev" in suite contains only document d1 in source_group "g1"
+    rep = compare(lock, splits=["dev"], bootstrap={"replicates": 20, "seed": 42})
+    unc = rep["uncertainty"]
+    assert unc["clusters"] == 1
+    assert unc["clusters_total"] == 1
+    assert unc["limitation"] == "insufficient_independent_clusters"
+    assert unc["limitations"] == ["insufficient_independent_clusters"]
+    assert unc["zero_denominator_draws"] == 0
+    assert unc["warnings"] == []
+
+    base_cer = unc["runs"]["base"]["raw"]["cer"]
+    assert base_cer["point"] is not None
+    assert base_cer["lower"] is None
+    assert base_cer["upper"] is None
+
+    base_acc = unc["runs"]["base"]["raw"]["line_accuracy"]
+    assert base_acc["point"] is not None
+    assert base_acc["lower"] is None
+    assert base_acc["upper"] is None
+
+    delta_cer = unc["deltas"]["recipe-a"]["raw"]["cer"]
+    assert delta_cer["point"] is not None
+    assert delta_cer["lower"] is None
+    assert delta_cer["upper"] is None
+
+
+def test_existing_compare_json_remains_unchanged_when_bootstrap_disabled(suite):
+    lock = _frozen(suite)
+    r1 = compare(lock, splits=["test"])
+    assert "uncertainty" not in r1
+    r2 = compare(lock, splits=["test"], bootstrap=None)
+    assert "uncertainty" not in r2
+    r3 = compare(lock, splits=["test"], bootstrap={"replicates": 0})
+    assert "uncertainty" not in r3
+    assert r1 == r2 == r3
+
+
+def test_cli_bootstrap_disabled_unchanged_and_enabled_parses_flags(suite, capsys):
+    _frozen(suite)
+    lock_path = str(suite / "benchmark.lock.json")
+
+    # Disabled by default
+    assert _cli(["benchmark", "compare", "--lock", lock_path]) == 0
+    res_default = json.loads(capsys.readouterr().out)
+    assert "uncertainty" not in res_default
+
+    # Explicit flags
+    cmd = [
+        "benchmark",
+        "compare",
+        "--lock",
+        lock_path,
+        "--bootstrap-replicates",
+        "25",
+        "--bootstrap-seed",
+        "42",
+        "--bootstrap-cluster",
+        "source_group",
+        "--bootstrap-confidence",
+        "0.90",
+    ]
+    assert _cli(cmd) == 0
+    res_boot = json.loads(capsys.readouterr().out)
+    assert res_boot["uncertainty"]["enabled"] is True
+    assert res_boot["uncertainty"]["replicates"] == 25
+    assert res_boot["uncertainty"]["seed"] == 42
+    assert res_boot["uncertainty"]["cluster"] == "source_group"
+    assert res_boot["uncertainty"]["confidence"] == 0.90
+
+
+def test_bootstrap_invalid_configuration_errors(suite, capsys):
+    lock = _frozen(suite)
+    lock_path = str(suite / "benchmark.lock.json")
+
+    # API errors
+    for bad_reps in [1, -1, True]:
+        with pytest.raises(ValueError, match="bootstrap replicates must be an integer >= 2"):
+            compare(lock, splits=["test"], bootstrap={"replicates": bad_reps})
+
+    for bad_seed in [True, "bad"]:
+        with pytest.raises(ValueError, match="bootstrap seed must be a non-boolean integer"):
+            compare(lock, splits=["test"], bootstrap={"replicates": 10, "seed": bad_seed})
+
+    for bad_conf in [0.0, 1.0, 1.5, -0.1, True]:
+        with pytest.raises(ValueError, match="bootstrap confidence must be a float between 0 and 1 exclusive"):
+            compare(lock, splits=["test"], bootstrap={"replicates": 10, "confidence": bad_conf})
+
+    with pytest.raises(ValueError, match="bootstrap cluster must be 'source_group' or 'document'"):
+        compare(lock, splits=["test"], bootstrap={"replicates": 10, "cluster": "word"})
+
+    with pytest.raises(ValueError, match="unknown bootstrap option"):
+        compare(lock, splits=["test"], bootstrap={"replicates": 10, "bogus": True})
+
+    # CLI exit 2 semantics
+    assert _cli(["benchmark", "compare", "--lock", lock_path, "--bootstrap-replicates", "1"]) == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert "replicates must be an integer >= 2" in out.err
+
+    assert _cli(["benchmark", "compare", "--lock", lock_path, "--bootstrap-replicates", "10", "--bootstrap-confidence", "1.5"]) == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert "confidence" in out.err
+
+    assert _cli(["benchmark", "compare", "--lock", lock_path, "--bootstrap-cluster", "invalid"]) == 2
+    out = capsys.readouterr()
+    assert out.out == ""

@@ -215,7 +215,9 @@ khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
 khocr-gen benchmark verify  --lock suite/benchmark.lock.json
 khocr-gen benchmark compare --lock suite/benchmark.lock.json \
   [--split test ...] [--baseline NAME] [--normalization NFC] [--word-tokenization whitespace] \
-  [--format {text,json,markdown}]
+  [--format {text,json,markdown}] \
+  [--bootstrap-replicates N] [--bootstrap-seed SEED] \
+  [--bootstrap-cluster {source_group,document}] [--bootstrap-confidence CONF]
 ```
 The lock is written directly beside the manifest (default `benchmark.lock.json`);
 `--lock` is a bare file name, and a nested name such as `locks/x.json` is rejected
@@ -440,3 +442,27 @@ baseline is `--baseline` or the single `baseline`-role run. The report also reco
 the lock hashes and fingerprints, per-run metadata, the sorted selection digest,
 options, and Python, Unicode database and package versions. WER keeps the
 whitespace-tokenization limitation described above.
+
+#### Cluster bootstrap uncertainty
+
+`compare` supports optional deterministic cluster bootstrap uncertainty estimation,
+disabled by default (`--bootstrap-replicates 0`). When enabled, it computes percentile
+confidence intervals for overall CER, exact-line accuracy, and candidate-minus-baseline
+deltas on raw (and normalized when NFC is selected) views.
+
+CLI flags:
+- `--bootstrap-replicates N`: number of bootstrap resamples (default `0`, off; must be an integer $\ge 2$ when enabled).
+- `--bootstrap-seed SEED`: random seed for deterministic cluster draws (non-boolean integer, default `0`).
+- `--bootstrap-cluster {source_group,document}`: cluster unit for resampling (default `source_group`).
+- `--bootstrap-confidence CONF`: confidence level in $(0, 1)$ (default `0.95` for 95% intervals).
+
+Python API: pass `bootstrap={"replicates": int, "seed": int, "cluster": "source_group"|"document", "confidence": float}` to `compare()`.
+
+Statistical details:
+- **Resampling unit and cluster structure:** In each replicate, independent clusters are resampled **with replacement** (`source_group` by default; `document` when requested). Lines within a cluster are never resampled or partitioned.
+- **Exact statistics:** Corpus CER is recomputed for each draw as $\sum \text{character\_edits} / \sum \text{reference\_characters}$ from per-line reference and prediction text. Exact-line accuracy is recomputed as $\text{exact\_lines} / \text{total\_samples}$.
+- **Paired-draw rule for deltas:** A local deterministic RNG is seeded once per `compare` call, generating cluster draw indices independent of run order. For each replicate, candidate and baseline runs are evaluated on the exact same cluster draw, so candidate-minus-baseline deltas ($\Delta\text{CER} = \text{CER}_{\text{candidate}} - \text{CER}_{\text{baseline}}$, $\Delta\text{Acc} = \text{Acc}_{\text{candidate}} - \text{Acc}_{\text{baseline}}$) reflect paired differences across identical resampled line sets.
+- **Percentile intervals:** Confidence intervals use empirical percentiles with linear interpolation (Type 7 / standard linear method) at $\alpha/2$ and $1 - \alpha/2$ (e.g. 2.5% and 97.5% for 95% confidence).
+- **Zero-denominator handling:** Any bootstrap draw whose total reference characters sum to zero is excluded from CER intervals rather than fabricating zeros; the count of excluded draws is recorded under `zero_denominator_draws` alongside a counted warning in `warnings`.
+- **Sparse clusters:** If fewer than 2 eligible clusters exist in the chosen splits, resampling is skipped; `uncertainty` reports null intervals (`lower: null`, `upper: null`), retains point estimates, and emits an explicit limitation `"insufficient_independent_clusters"`.
+- **Scope and limitation:** This is a resampling analysis of the collected corpus and its cluster structure, **not population inference** to unseen external documents, unrepresented fonts, or unmeasured deployment distributions.

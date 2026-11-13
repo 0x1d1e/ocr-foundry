@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Additive optional cluster bootstrap uncertainty in `khocr-gen benchmark compare` (`khocr_gen.benchmark.compare` and CLI):
+  - Flags: `--bootstrap-replicates N` (default `0`/off, $\ge 2$ when enabled), `--bootstrap-seed` (non-boolean int, default `0`), `--bootstrap-cluster {source_group,document}` (default `source_group`), and `--bootstrap-confidence` (default `0.95`).
+  - Resamples independent clusters with replacement (source group by default; document only when requested), keeping all lines within a cluster intact.
+  - Recomputes overall corpus CER ($\sum \text{character\_edits} / \sum \text{reference\_characters}$) and exact-line accuracy ($\text{exact\_lines} / \text{total\_samples}$) across identical paired cluster draws for candidate and baseline runs.
+  - Computes empirical percentile confidence intervals (Type 7 linear interpolation) for raw (and normalized when NFC is selected) metrics and candidate-minus-baseline deltas.
+  - Excludes draws with zero reference characters with a counted warning rather than fabricating zero CER; reports null intervals with explicit `insufficient_independent_clusters` limitation when fewer than 2 eligible clusters exist while retaining point estimates.
+  - Fully backward compatible: bootstrap is disabled by default, leaving existing compare JSON output and tests unchanged.
+
 ## [0.2.0] - 2026-11-11
 
 This is the published release.

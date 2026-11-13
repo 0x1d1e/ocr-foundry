@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import random
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, Any
 
 from . import __version__
-from .evaluation import score_records
+from .evaluation import _edit_distance, score_records
 
 if TYPE_CHECKING:
     import os
@@ -882,6 +883,21 @@ def format_comparison_markdown(report: dict[str, Any], *, variant: str = "raw") 
 
         lines.append(f"| {name} | {role} | {cer_str} | {acc_str} | {d_cer_str} | {d_acc_str} |")
 
+    unc = report.get("uncertainty")
+    if unc and unc.get("enabled"):
+        lines.append("")
+        lines.append("## Uncertainty")
+        lines.append("")
+        lines.append(f"- **Cluster**: {unc.get('cluster')}")
+        lines.append(f"- **Replicates**: {unc.get('replicates')}")
+        lines.append(f"- **Confidence**: {unc.get('confidence')}")
+        lines.append(f"- **Interval Method**: {unc.get('interval_method')}")
+        lines.append(f"- **Clusters Total**: {unc.get('clusters_total')}")
+        if unc.get("limitation"):
+            lines.append(f"- **Limitation**: {unc.get('limitation')}")
+        for w in unc.get("warnings", []):
+            lines.append(f"- **Warning**: {w}")
+
     return "\n".join(lines)
 
 # ------------------------------------------------------------------------ comparison
@@ -960,6 +976,275 @@ def _deltas(candidate: dict[str, Any], baseline: dict[str, Any]) -> dict[str, An
             }
     return result
 
+def _percentile(values: Sequence[float], p: float) -> float | None:
+    """Empirical percentile with linear interpolation (Type 7)."""
+    if not values:
+        return None
+    s = sorted(values)
+    n = len(s)
+    if n == 1:
+        return float(s[0])
+    idx = p * (n - 1)
+    k = int(idx)
+    f = idx - k
+    if k >= n - 1:
+        return float(s[-1])
+    if k < 0:
+        return float(s[0])
+    return float(s[k] + f * (s[k + 1] - s[k]))
+
+
+def _compute_cluster_bootstrap(
+    suite: Suite,
+    ids: list[str],
+    scored: dict[str, dict[str, Any]],
+    baseline: str,
+    normalization: str,
+    bootstrap_config: Mapping[str, Any],
+) -> dict[str, Any]:
+    unknown_opts = set(bootstrap_config.keys()) - {
+        "replicates",
+        "seed",
+        "cluster",
+        "confidence",
+    }
+    if unknown_opts:
+        raise ValueError(f"unknown bootstrap option(s): {', '.join(sorted(unknown_opts))}")
+
+    replicates = bootstrap_config.get("replicates", 0)
+    if not isinstance(replicates, int) or isinstance(replicates, bool) or replicates < 2:
+        raise ValueError(f"bootstrap replicates must be an integer >= 2, got {replicates!r}")
+
+    seed = bootstrap_config.get("seed", 0)
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise ValueError(f"bootstrap seed must be a non-boolean integer, got {seed!r}")
+
+    cluster = bootstrap_config.get("cluster", "source_group")
+    if cluster not in ("source_group", "document"):
+        raise ValueError(
+            f"bootstrap cluster must be 'source_group' or 'document', got {cluster!r}"
+        )
+
+    confidence = bootstrap_config.get("confidence", 0.95)
+    if (
+        isinstance(confidence, bool)
+        or not isinstance(confidence, (int, float))
+        or not (0.0 < float(confidence) < 1.0)
+    ):
+        raise ValueError(
+            f"bootstrap confidence must be a float between 0 and 1 exclusive, got {confidence!r}"
+        )
+    confidence = float(confidence)
+
+    doc_to_group = {doc["id"]: doc["source_group"] for doc in suite.lock["documents"]}
+    cluster_map: dict[str, list[str]] = {}
+    for sample_id in ids:
+        ref = suite.references[sample_id]
+        cid = doc_to_group[ref.document_id] if cluster == "source_group" else ref.document_id
+        cluster_map.setdefault(cid, []).append(sample_id)
+
+    cluster_keys = sorted(cluster_map.keys())
+    total_clusters = len(cluster_keys)
+
+    run_names = [run["name"] for run in suite.lock["runs"]]
+    candidate_names = [name for name in run_names if name != baseline]
+    variants = ["raw"]
+    if normalization == "NFC":
+        variants.append("normalized")
+
+    def _extract_point_runs() -> dict[str, Any]:
+        res: dict[str, Any] = {}
+        for name in run_names:
+            run_block: dict[str, Any] = {}
+            for var in variants:
+                m = scored[name][var]["overall"]["metrics"]
+                run_block[var] = {
+                    "cer": {"point": m["cer"], "lower": None, "upper": None},
+                    "line_accuracy": {"point": m["line_accuracy"], "lower": None, "upper": None},
+                }
+            res[name] = run_block
+        return res
+
+    def _extract_point_deltas() -> dict[str, Any]:
+        res: dict[str, Any] = {}
+        for name in candidate_names:
+            cand_block: dict[str, Any] = {}
+            for var in variants:
+                base_m = scored[baseline][var]["overall"]["metrics"]
+                cand_m = scored[name][var]["overall"]["metrics"]
+                d_cer = (
+                    None
+                    if cand_m["cer"] is None or base_m["cer"] is None
+                    else cand_m["cer"] - base_m["cer"]
+                )
+                d_acc = (
+                    None
+                    if cand_m["line_accuracy"] is None or base_m["line_accuracy"] is None
+                    else cand_m["line_accuracy"] - base_m["line_accuracy"]
+                )
+                cand_block[var] = {
+                    "cer": {"point": d_cer, "lower": None, "upper": None},
+                    "line_accuracy": {"point": d_acc, "lower": None, "upper": None},
+                }
+            res[name] = cand_block
+        return res
+
+    if total_clusters < 2:
+        return {
+            "enabled": True,
+            "cluster": cluster,
+            "replicates": replicates,
+            "seed": seed,
+            "confidence": confidence,
+            "interval_method": "percentile",
+            "clusters": total_clusters,
+            "clusters_total": total_clusters,
+            "total_clusters": total_clusters,
+            "limitation": "insufficient_independent_clusters",
+            "limitations": ["insufficient_independent_clusters"],
+            "zero_denominator_draws": 0,
+            "warnings": [],
+            "runs": _extract_point_runs(),
+            "deltas": _extract_point_deltas(),
+        }
+
+    rng = random.Random(seed)
+    draws = [rng.choices(range(total_clusters), k=total_clusters) for _ in range(replicates)]
+
+    alpha = 1.0 - confidence
+    p_low = alpha / 2.0
+    p_high = 1.0 - (alpha / 2.0)
+
+    runs_unc: dict[str, Any] = {name: {} for name in run_names}
+    deltas_unc: dict[str, Any] = {name: {} for name in candidate_names}
+    zero_denom_total = 0
+
+    for var in variants:
+        cluster_samples: list[int] = []
+        cluster_ref_chars: list[int] = []
+        cluster_edits: dict[str, list[int]] = {name: [] for name in run_names}
+        cluster_exact: dict[str, list[int]] = {name: [] for name in run_names}
+
+        for c_key in cluster_keys:
+            c_line_ids = cluster_map[c_key]
+            cluster_samples.append(len(c_line_ids))
+            tot_chars = 0
+            tot_edits: dict[str, int] = dict.fromkeys(run_names, 0)
+            tot_exact: dict[str, int] = dict.fromkeys(run_names, 0)
+            for lid in c_line_ids:
+                ref_txt = suite.references[lid].text
+                if var == "normalized":
+                    ref_txt = unicodedata.normalize("NFC", ref_txt)
+                tot_chars += len(ref_txt)
+                for name in run_names:
+                    pred_txt = suite.predictions[name][lid].text
+                    if var == "normalized":
+                        pred_txt = unicodedata.normalize("NFC", pred_txt)
+                    tot_edits[name] += _edit_distance(ref_txt, pred_txt)
+                    tot_exact[name] += int(ref_txt == pred_txt)
+
+            cluster_ref_chars.append(tot_chars)
+            for name in run_names:
+                cluster_edits[name].append(tot_edits[name])
+                cluster_exact[name].append(tot_exact[name])
+
+        rep_cer: dict[str, list[float]] = {name: [] for name in run_names}
+        rep_delta_cer: dict[str, list[float]] = {name: [] for name in candidate_names}
+        rep_acc: dict[str, list[float]] = {name: [] for name in run_names}
+        rep_delta_acc: dict[str, list[float]] = {name: [] for name in candidate_names}
+
+        zero_denom_count = 0
+        for draw in draws:
+            tot_samples = sum(cluster_samples[c] for c in draw)
+            tot_chars = sum(cluster_ref_chars[c] for c in draw)
+
+            acc_per_run: dict[str, float] = {}
+            for name in run_names:
+                acc = sum(cluster_exact[name][c] for c in draw) / tot_samples
+                acc_per_run[name] = acc
+                rep_acc[name].append(acc)
+            for name in candidate_names:
+                rep_delta_acc[name].append(acc_per_run[name] - acc_per_run[baseline])
+
+            if tot_chars == 0:
+                zero_denom_count += 1
+            else:
+                cer_per_run: dict[str, float] = {}
+                for name in run_names:
+                    cer = sum(cluster_edits[name][c] for c in draw) / tot_chars
+                    cer_per_run[name] = cer
+                    rep_cer[name].append(cer)
+                for name in candidate_names:
+                    rep_delta_cer[name].append(cer_per_run[name] - cer_per_run[baseline])
+
+        if var == "raw":
+            zero_denom_total = zero_denom_count
+
+        for name in run_names:
+            m = scored[name][var]["overall"]["metrics"]
+            runs_unc[name][var] = {
+                "cer": {
+                    "point": m["cer"],
+                    "lower": _percentile(rep_cer[name], p_low),
+                    "upper": _percentile(rep_cer[name], p_high),
+                },
+                "line_accuracy": {
+                    "point": m["line_accuracy"],
+                    "lower": _percentile(rep_acc[name], p_low),
+                    "upper": _percentile(rep_acc[name], p_high),
+                },
+            }
+
+        for name in candidate_names:
+            base_m = scored[baseline][var]["overall"]["metrics"]
+            cand_m = scored[name][var]["overall"]["metrics"]
+            d_cer = (
+                None
+                if cand_m["cer"] is None or base_m["cer"] is None
+                else cand_m["cer"] - base_m["cer"]
+            )
+            d_acc = (
+                None
+                if cand_m["line_accuracy"] is None or base_m["line_accuracy"] is None
+                else cand_m["line_accuracy"] - base_m["line_accuracy"]
+            )
+            deltas_unc[name][var] = {
+                "cer": {
+                    "point": d_cer,
+                    "lower": _percentile(rep_delta_cer[name], p_low),
+                    "upper": _percentile(rep_delta_cer[name], p_high),
+                },
+                "line_accuracy": {
+                    "point": d_acc,
+                    "lower": _percentile(rep_delta_acc[name], p_low),
+                    "upper": _percentile(rep_delta_acc[name], p_high),
+                },
+            }
+
+    warnings: list[str] = []
+    if zero_denom_total > 0:
+        warnings.append(
+            f"{zero_denom_total} bootstrap draw(s) with zero reference characters excluded from CER intervals"
+        )
+
+    return {
+        "enabled": True,
+        "cluster": cluster,
+        "replicates": replicates,
+        "seed": seed,
+        "confidence": confidence,
+        "interval_method": "percentile",
+        "clusters": total_clusters,
+        "clusters_total": total_clusters,
+        "total_clusters": total_clusters,
+        "limitation": None,
+        "limitations": [],
+        "zero_denominator_draws": zero_denom_total,
+        "warnings": warnings,
+        "runs": runs_unc,
+        "deltas": deltas_unc,
+    }
+
 
 def compare(
     lock_path: str | os.PathLike[str],
@@ -970,6 +1255,7 @@ def compare(
     word_tokenization: str | None = None,
     expect_dataset_fingerprint: str | None = None,
     expect_suite_fingerprint: str | None = None,
+    bootstrap: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Verify the suite, then score every named run on the selected frozen references.
 
@@ -1021,7 +1307,7 @@ def compare(
         for name, blocks in scored.items()
         if name != baseline
     }
-    return {
+    report = {
         "schema_version": SCHEMA_VERSION,
         "scorer_schema_version": 1,
         "release_id": lock["release_id"],
@@ -1043,3 +1329,8 @@ def compare(
         "runs": runs,
         "deltas": deltas,
     }
+    if bootstrap is not None and bootstrap.get("replicates", 0) != 0:
+        report["uncertainty"] = _compute_cluster_bootstrap(
+            suite, ids, scored, baseline, normalization, bootstrap
+        )
+    return report
