@@ -10,6 +10,7 @@ project.
 - [Multilingual whole-line generation](MULTILINGUAL.md) — shaping, normalization, fonts and capability limits.
 - [Multilingual migration roadmap](MULTILINGUAL_ROADMAP.md) — calibrated recipe and the separately reported 757-crop Model Version 6 experiment.
 - [Offline OCR evaluation](EVALUATION.md) — scorer contract, runnable `real_doc_v1` freeze/verify/compare commands and the limits of its tracked placeholder crop bytes.
+- [Local corpus audit and evaluation inventory](LOCAL_CORPUS_AUDIT.md) — audit of external local OCR corpora and generated evaluation artifacts under `/nixcord/data/ocr/` (outside git), exact CLI reproduction commands, and open human/rights/calibration gates.
 - [Evaluation and annotation specification](EVALUATION_SPEC.md) — Stage 1 ground-truth annotation policy, sample schemas, metric definitions, and heldout pilot criteria.
 - [Page layout](PAGE_LAYOUT.md) — page geometry, transforms and transactional export.
 - [CLI reference](CLI_REFERENCE.md) — commands and flags.

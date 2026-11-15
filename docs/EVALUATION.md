@@ -254,6 +254,82 @@ ocr-foundry benchmark verify --lock /tmp/real_doc_v1/benchmark.lock.json
 `freeze` rejects an existing lock, including the tracked one. The suite's
 fingerprints are documented in the [roadmap](MULTILINGUAL_ROADMAP.md#frozen-benchmark-release-real_doc_v1).
 
+### Environment-specific local suites (outside git)
+
+A separate audit of external corpora and generated evaluation artifacts held
+outside version control under `/nixcord/data/ocr/` is documented in
+[LOCAL_CORPUS_AUDIT.md](LOCAL_CORPUS_AUDIT.md). No dataset bytes, images, PDFs,
+or model weights from that local root are committed to this repository.
+
+Current status of local artifacts (all updates finished and lock-verified
+2026-11-15; scores are agreement against non-human-verified references, and
+timings are informal local CPU runs, not `cpu-profile/1.0`):
+
+- `holdout-line-v1` is archived and superseded (`reports/holdout-line-v1-CORRECTIONS.md`);
+  do not cite it as an ordinary baseline.
+- `holdout-line-v2` (2,917 lines, 86 documents, 97 pages) is frozen under a
+  verified `strict-image-v1` lock; its sole run `tesseract-fixed` (fixed
+  `khm+eng`, `psm 7`) scores CER 0.452674 with 95% source-group bootstrap CI
+  [0.441112, 0.463286] (2,000 replicates, seed 0, 86 PDF clusters) and line
+  accuracy 0.007542. Labels remain unverified PDF text-layer extraction
+  (`stage1_met: false`), and 80/86 retained PDFs overlap the local `datalab`
+  training corpus by source SHA-256.
+- `wild-scene-v1` (6,760 scene crops) carries the finished fixed-language
+  baseline `tesseract-5.5.4-fixed-khm-eng` (CER 0.612680, line accuracy
+  0.174704) plus the reference-derived `tesseract-5.5.4-oracle-language` run
+  preserved as a diagnostic ablation (CER 0.582089), never a deployment
+  baseline. Its bootstrap spans only three aggregate collection clusters and
+  carries that explicit limitation.
+- `sala-gold-v1` (100 whole-page references, 55 books) and
+  `sala-multifont-v1` (393 pages, 10 fonts) each hold one finished
+  `tesseract-5.5.4-khm-eng-psm3` run: CER 0.236897 (CI [0.185427, 0.292517],
+  55 book clusters; page-level exact accuracy 0.0) and CER 0.283631
+  (bootstrap intentionally disabled: font groups are diagnostic, not
+  independent documents). All 55 gold-test books also appear in the upstream
+  train split; test-page model exposure is unknown.
+- Identity `self` echo runs are contract smoke checks only, never model
+  baselines or improvement deltas; they have been removed from every active
+  local suite manifest and lock.
+- `layout-holdout-v1` is a documentation-only inventory (`frozen: false`); its
+  stored-output Marker diagnostic (`reports/marker-layout-baseline.json`) reflects
+  machine-label agreement (`source=llm`, `reviewed=false`), not human accuracy.
+- `real-tables-v1` is packaged and hash/grid-verified (`status: PASS`, no
+  learned baseline); the reproduced compendium/table figures are parser and
+  grid checks, not model scores, and `teds-struct-token/1.0` in
+  `khocr_gen.layout_eval` is a flat-token structure approximation, not
+  Zhang-Shasha full or content TEDS ([LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md)).
+
+When `/nixcord/data/ocr/` is present, reproduce verification and scoring on the
+verified local frozen suites from the repository root:
+
+```bash
+uv run ocr-foundry benchmark verify \
+  --lock /nixcord/data/ocr/benchmarks/holdout-line-v2/benchmark.lock.json \
+  --expect-dataset-fingerprint 6f6057cb77e760cf75c922dd2f2eec0e7cdf39a35dab5c879fff286881ca5da3 \
+  --expect-suite-fingerprint b90aeb3019f87d1ff37c7047cce54e2324c87139cbd7b2c7ad4a2f09e247372e
+uv run ocr-foundry benchmark compare \
+  --lock /nixcord/data/ocr/benchmarks/holdout-line-v2/benchmark.lock.json \
+  --baseline tesseract-fixed --format json \
+  --bootstrap-replicates 2000 --bootstrap-seed 0 --bootstrap-cluster source_group
+uv run ocr-foundry benchmark verify \
+  --lock /nixcord/data/ocr/benchmarks/wild-scene-v1/benchmark.lock.json \
+  --expect-dataset-fingerprint d10c742c0aa858068d7047f1d853a7b018c774d0e710bd4be346e1432b125794 \
+  --expect-suite-fingerprint ca32af80c87235cd4d9a7b635ba85d9752e1397cbe15678549f25a0d0f55ee58
+uv run ocr-foundry benchmark verify \
+  --lock /nixcord/data/ocr/benchmarks/sala-gold-v1/benchmark.lock.json \
+  --expect-dataset-fingerprint 339160ba1d445274f9f29285975a7f2ffb8c593c58c60e4009a8ac9f22986c53 \
+  --expect-suite-fingerprint 7a5e99fc7efa68a2498b131ab03bebebc042f8dd4f4d89114b70b5f4b90f2613
+uv run ocr-foundry benchmark verify \
+  --lock /nixcord/data/ocr/benchmarks/sala-multifont-v1/benchmark.lock.json \
+  --expect-dataset-fingerprint 7f56eca4060873e62c9a74c1b5c5ea548ad8526b6eef1ddae009ed07508c9405 \
+  --expect-suite-fingerprint aaaf3e8f79b7fa8121721793900e4ef3d73a869fc41d663f588e85cac4adc130
+uv run python -I /nixcord/data/ocr/benchmarks/real-tables-v1/tools/build_package.py verify \
+  --package /nixcord/data/ocr/benchmarks/real-tables-v1
+```
+
+The full artifact status table with every CER, confidence interval, wall time,
+and fingerprint is in [LOCAL_CORPUS_AUDIT.md](LOCAL_CORPUS_AUDIT.md).
+
 ### Manifest and profiles
 
 A suite manifest may specify an optional `profile`. Two profiles are supported:
