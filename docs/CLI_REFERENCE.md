@@ -358,7 +358,7 @@ config-build time; omitted flags keep their defaults.
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--extrusion-depth F` | float | 0.12 | Extrusion depth as a fraction of ink height, `(0, 0.5]` |
+| `--extrusion-depth F` | float | 0.12 | Extrusion depth as a fraction of ink height, `(0, 0.5]`. Upper bound: walls are capped at half the line's narrowest interior ink-free column gap so dense scripts do not fuse neighbouring glyphs |
 | `--extrusion-yaw DEG` | float | 26 | Maximum absolute page yaw in degrees, `[0, 60)` |
 | `--extrusion-pitch DEG` | float | 18 | Maximum absolute page pitch in degrees, `[0, 60)` |
 | `--extrusion-shadow F` | float | 0.55 | Cast-shadow opacity, `[0, 1]` |

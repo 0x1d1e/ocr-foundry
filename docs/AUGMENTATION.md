@@ -338,7 +338,7 @@ line stays a valid OCR label. Not the render-time `shadow`/`echo` effects (those
 are stylised text fills with no perspective).
 
 - **Knobs** (CLI `--extrusion-<knob>`, YAML `extrusion-<knob>`):
-  - `depth` `(0, 0.5]`, default `0.12` -- extrusion depth as a fraction of ink height
+  - `depth` `(0, 0.5]`, default `0.12` -- extrusion depth as a fraction of ink height, an *upper bound* (see the legibility clamp below)
   - `yaw` `[0, 60)`, default `26` -- maximum absolute yaw in degrees
   - `pitch` `[0, 60)`, default `18` -- maximum absolute pitch in degrees
   - `shadow` `[0, 1]`, default `0.55` -- cast-shadow opacity
@@ -372,6 +372,27 @@ are stylised text fills with no perspective).
     their height on the border, so more tilt survives: a 128 px canvas keeps
     the configured pose (baseline slope > 0.02 at intensity 1.0 with `yaw=30`,
     `pitch=22`).
+- **Legibility clamp on wall depth.** `depth` is an upper bound, not the exact
+  wall height. The wall depth in pixels is capped at **half the line's
+  narrowest interior ink-free column gap**, measured from the ink mask;
+  leading and trailing page margins are not gaps. Why: a wall moves the
+  silhouette by about its depth, so a wall deeper than half a gap meets the
+  neighbouring glyph's wall and fuses the pair into one connected blob. Dense
+  scripts (Khmer stacks and diacritics) leave only 1-2 px between marks, where
+  the configured depth bridges them: measured at `h=64`/seed 21,
+  `zoom`/`depth 0.22` kept `0.88 / 0.08 / 0.40 / 0.75` of the clean connected
+  components on four Khmer corpus lines, and the fix raises that to
+  `1.00 / 0.31 / 0.80 / 1.00` (`damp`: `1.00 / 0.46 / 0.80 / 1.50` to
+  `1.00 / 0.69 / 0.80 / 1.00`; the `1.50` is extra shadow-split blobs, not
+  glyphs). The shipped `configs/extrusion-3d.yml` now renders at 128 px,
+  where the same four lines keep `1.41 / 0.69 / 1.00 / 3.25` (values above 1
+  are cast shadow counted as extra components; the worst line goes `0.31` ->
+  `0.69`). The line's label never changes either way -- the label-integrity
+  invariant is untouched -- so this is a legibility bound, not a label one.
+  If no interior gap is measurable (one touching blob), the configured depth
+  is used unchanged. The clamp draws no RNG, so the seeded pose sequence is
+  identical with and without it; `damp`/`zoom` fitting, the guards and the
+  RNG draw order are unchanged. Appearance gives way, not the sample.
 - **Margin** is 2% of the *short* side, minimum 3 px and capped at 24 px (it does not grow with the line), and nothing is clipped at the border: the plate sits entirely inside the canvas. On a 48 px canvas the two 3 px borders are inside the fitted height, which is why even a frontal pose tops out near 0.88x clean glyph height
 - Grayscale input returns grayscale; RGB stays RGB. `face-color: ink` needs the rendered pixels and is the only path that keeps per-pixel ink colours
 - No-op guards return the input unchanged, and only these: an unsupported channel count, a side shorter than 6 px, no ink, a mostly-ink page (>90%), ink shorter than 6 px, a line at least 4096 times wider than tall, a projection that would clip the near plane, or a quad that loses convex orientation. Realistic wide lines are posed rather than passed through; only the 4096:1 bound skips one. In `damp` mode, if eight halvings still miss the span/glyph budget (not reachable for realistic crops), the input is returned unchanged rather than downscaled; in `zoom` mode the full pose either projects inside the near plane or is returned untouched. The only size guard left is a memory bound (`out_w * out_h > 16 * h * w`), which realistic lines never reach in either mode
@@ -394,7 +415,7 @@ JPEG-degraded and clean samples with no code:
 
 ```yaml
 extrusion-prob: 0.55     # raised lettering on a tilted page
-extrusion-depth: 0.22
+extrusion-depth: 0.12    # upper bound; walls are capped at half the min glyph gap
 extrusion-yaw: 30
 extrusion-pitch: 20
 extrusion-shadow: 0.6

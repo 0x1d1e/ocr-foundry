@@ -5,7 +5,8 @@
 # by probability weight, and clean-prob takes its share first.
 # Run: khocr-gen generate -c configs/extrusion-3d.yml --corpus corpus/corpus.txt
 # (override corpus/fonts/output on the command line as needed)
-height: 64                       # taller canvas: a tilted page is foreshortened
+height: 128                      # zoom spends glyph size: 64 px resamples dense Khmer
+                                 # lines to ~0.31x component retention, 128 px keeps ~0.69x
 width: null                      # variable width (wrap tight to the line)
 color-mode: 3                    # RGB so extrusion-face-color: ink keeps real pixels
 fonts: fonts/
@@ -42,7 +43,7 @@ clean-prob: 0.1
 extrusion-prob: 0.55
 extrusion-min: 0.3               # intensity scales the pose: 0.5 + 0.5 * intensity
 extrusion-max: 0.9
-extrusion-depth: 0.22            # (0, 0.5]: wall height as a fraction of ink height
+extrusion-depth: 0.12            # Keep the walls shallow: deeper ones merge adjacent glyphs on dense scripts
 extrusion-yaw: 30                # [0, 60): max absolute yaw in degrees
 extrusion-pitch: 20              # [0, 60): max absolute pitch in degrees
 extrusion-shadow: 0.6            # [0, 1]: cast-shadow opacity

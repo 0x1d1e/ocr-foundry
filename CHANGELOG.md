@@ -46,6 +46,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Excludes draws with zero reference characters with a counted warning rather than fabricating zero CER; reports null intervals with explicit `insufficient_independent_clusters` limitation when fewer than 2 eligible clusters exist while retaining point estimates.
   - Fully backward compatible: bootstrap is disabled by default, leaving existing compare JSON output and tests unchanged.
 
+### Changed
+- `extrusion` wall depth is now a *legibility-bounded* knob: `--extrusion-depth`
+  (YAML `extrusion-depth`) remains the upper bound, but the effective wall height in
+  pixels is capped at half the line's narrowest interior ink-free column gap, measured
+  from the ink mask. Deeper walls met the neighbouring glyph's walls and fused dense
+  Khmer lines into single blobs while the label still matched; the cap preserves
+  connected components, does not draw from the RNG (seeded pose sequences are
+  unchanged), and leaves `damp`/`zoom` fitting, the guards and the label-integrity
+  invariant untouched. Measured on four Khmer corpus lines at `h=64`, seed 21,
+  component retention vs the clean render: `zoom` depth `0.22`
+  `0.88 / 0.08 / 0.40 / 0.75` -> `1.00 / 0.31 / 0.80 / 1.00`; `damp` depth `0.22`
+  `1.00 / 0.46 / 0.80 / 1.50` -> `1.00 / 0.69 / 0.80 / 1.00` (the `1.50` is extra
+  shadow-split blobs, not glyphs). Depth `0.12` was already closer to the cap:
+  `zoom` is unchanged at `1.00 / 0.31 / 0.80 / 1.00`, `damp` improves from
+  `1.00 / 0.54 / 0.80 / 1.00` to `1.00 / 0.69 / 0.80 / 1.00`.
+  `configs/extrusion-3d.yml` now uses `extrusion-depth: 0.12` because deeper walls
+  merge adjacent glyphs on dense scripts.
+
 ## [0.2.0] - 2026-11-11
 
 This is the published release.
