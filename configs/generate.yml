@@ -216,3 +216,16 @@ anisotropic-dilation-max: 0.5
 luminous-halo-prob: 0.3
 luminous-halo-min: 0.1
 luminous-halo-max: 0.75
+
+# Raised (extruded) lettering on a page tilted in 3D.
+# prob/min/max behave like every other method; the knobs below configure the
+# geometry and are forwarded to apply_extrusion as keyword arguments.
+extrusion-prob: 0.0                  # 0 = disabled; see configs/extrusion-3d.yml
+extrusion-min: 0.3                   # intensity -> pose strength (0.5 + 0.5 * intensity)
+extrusion-max: 0.9
+extrusion-depth: 0.12                # (0, 0.5]: depth as a fraction of ink height
+extrusion-yaw: 26                    # [0, 60): max absolute yaw in degrees
+extrusion-pitch: 18                  # [0, 60): max absolute pitch in degrees
+extrusion-shadow: 0.55               # [0, 1]: cast-shadow opacity
+extrusion-face-color: auto           # auto = sampled ink colour | ink = rendered pixels
+extrusion-pose-fit: damp             # damp = fade tilt to keep glyph size | zoom = full tilt, smaller glyphs

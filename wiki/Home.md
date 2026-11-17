@@ -20,13 +20,13 @@ installing `ocr-foundry`, because both distributions would otherwise provide the
 
 OCR Foundry renders corpus lines onto canvases with per-span font selection,
 variable heights and optional text effects. Generation selects at most one
-augmentation from a 27-method registry per image; the calibrated multilingual
+augmentation from a 28-method registry per image; the calibrated multilingual
 recipe also emits clean samples. Raw images, LMDB, or both can be written.
 
 ```text
 UTF-8 corpus                                                       training data
 text lines  ──▶  font selection ──▶  render ──▶  decorate/effect ──▶  ≤1 augmentation ──▶  images + labels.txt (+ LMDB)
-                  (Khmer/English)     (clean     (per line,          (27 methods,
+                  (Khmer/English)     (clean     (per line,          (28 methods,
                                        canvas)     optional)          isolated)
 ```
 
@@ -62,8 +62,8 @@ New here? Start with **[Getting Started](Getting-Started)**.
 | **Text decorations** | Per-line color, underline, subscript/superscript, italic, bold; combinable |
 | **Text effects** | Canva-style huge/tiny, transparent, shadow, glow, outline, hollow, echo, background, neon, glitch, pixel; mutually exclusive |
 | **Backgrounds** | 6 colour palettes (paper tones, pastels, dark mode, gradient, random) and 8 procedural paper textures |
-| **Augmentation** | 27 methods in one registry, one effect per image, configurable `[min, max]` intensity |
-| **Rust acceleration** | 21/27 augmentation methods plus font glyph checking via a native PyO3 extension, with pure-Python fallback |
+| **Augmentation** | 28 methods in one registry, one effect per image, configurable `[min, max]` intensity |
+| **Rust acceleration** | 21/28 augmentation methods plus font glyph checking via a native PyO3 extension, with pure-Python fallback |
 | **Throughput** | Multiprocess generation with auto worker/chunk sizing |
 | **Storage** | Raw images, LMDB, or both; n-way dataset merging with `combine` |
 | **Text handling** | Khmer normalization, filtering by length, rare-character oversampling, seeded splitting and per-sample rendering |
@@ -96,7 +96,7 @@ See [Evaluation](Evaluation) for commands and the distinction between cohorts.
 | **[Fonts](Fonts)** | Directory layout, script selection, bold/italic variants, coverage checks |
 | **[Variable Line Height](Variable-Line-Height)** | Height modes, proportional font sizing, padding, metadata sidecar |
 | **[Text Decorations and Effects](Text-Decorations-and-Effects)** | All `--text-deco-*` and `--text-effect-*` options |
-| **[Augmentation](Augmentation)** | The 27 methods, selection rules, intensity → physical-unit mapping |
+| **[Augmentation](Augmentation)** | The 28 methods, selection rules, intensity → physical-unit mapping |
 | **[Output and Storage](Output-and-Storage)** | Dataset layout, `labels.txt`, `vocab.json`, `metadata.jsonl`, LMDB, `combine` |
 
 ### Understanding and extending it

@@ -236,6 +236,17 @@ anisotropic-dilation-max: 0.9
 luminous-halo-prob: 0.3
 luminous-halo-min: 0.1
 luminous-halo-max: 0.75
+
+# Raised (extruded) lettering on a tilted page. Knobs beyond prob/min/max.
+extrusion-prob: 0.0
+extrusion-min: 0.3
+extrusion-max: 0.9
+extrusion-depth: 0.12        # (0, 0.5] extrusion depth as a fraction of ink height
+extrusion-yaw: 26            # [0, 60) maximum absolute yaw in degrees
+extrusion-pitch: 18          # [0, 60) maximum absolute pitch in degrees
+extrusion-shadow: 0.55       # [0, 1] cast-shadow opacity
+extrusion-face-color: auto   # auto = sampled ink colour, ink = rendered pixels
+extrusion-pose-fit: damp     # damp = fade tilt to keep glyph size, zoom = full tilt, smaller glyphs
 ```
 
 > **Augmentation keys must be flat.** The YAML loader reads top-level keys only;
@@ -298,6 +309,20 @@ the default is kept. (A key matching no flag warns separately with
 **Exception:** `extreme_resize`'s `min`/`max` are absolute target heights in *pixels*
 (default `8`/`1920`, clamped to `min ≥ 1` and `max ≥ min`), not normalized `[0, 1]`
 values. See [AUGMENTATION.md](AUGMENTATION.md#extreme_resize-extreme-source-resolution-simulation).
+
+**Method-specific knobs:** `extrusion` carries six extra flat keys beyond
+`<method>-prob/min/max`: `extrusion-depth` `(0, 0.5]` (default `0.12`),
+`extrusion-yaw` `[0, 60)` (default `26`), `extrusion-pitch` `[0, 60)`
+(default `18`), `extrusion-shadow` `[0, 1]` (default `0.55`),
+`extrusion-face-color` `auto|ink` (default `auto`), and `extrusion-pose-fit`
+`damp|zoom` (default `damp`; `damp` fades the tilt to protect glyph size,
+`zoom` keeps the full sampled tilt and lets the glyphs shrink -- the canvas
+height is unchanged either way). Non-finite or out-of-range
+values are rejected when the config is built; omitted keys keep their defaults,
+so older config files keep working. The renderer forwards them to
+`apply_extrusion` as keyword arguments -- the pattern for any future method that
+needs more than the shared triple. See
+[AUGMENTATION.md](AUGMENTATION.md#extrusion-raised-extruded-lettering).
 
 **How intensities work:** The actual intensity for a given image is sampled uniformly from `[min, max]`.
 The method maps this normalized value to physical units (pixel displacements, kernel sizes, noise sigmas, etc.).

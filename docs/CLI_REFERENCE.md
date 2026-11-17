@@ -309,6 +309,7 @@ The legacy flags below are still supported:
 #### Augmentation Methods
 
 Each method has three flags: `--<name>-prob`, `--<name>-min`, `--<name>-max`.
+`extrusion` additionally has geometry flags listed after the table below.
 
 `--font-intensity-scale FONT=FACTOR,...` (YAML `font_intensity_scales`) multiplies
 the script factor by a font factor. Use an exact font path or a unique filename
@@ -347,6 +348,22 @@ Factors must be finite and non-negative. Normalized intensities clamp to `[0,1]`
 | `morphological` | 0.0 | 0.1 | 0.9 | Morphological erode/dilate |
 | `anisotropic-dilation` | 0.0 | 0.1 | 0.9 | Anisotropic dilation |
 | `luminous-halo` | 0.0 | 0.1 | 0.75 | Near-white fill with a soft colored bloom (color needs `--color-mode 3`) |
+| `extrusion` | 0.0 | 0.3 | 0.9 | Raised (extruded) lettering on a tilted page; extra geometry flags below |
+
+#### Extrusion flags
+
+`extrusion` is the first method with knobs beyond `--<name>-prob/-min/-max`.
+Each is forwarded to the augmentation as a keyword argument and is validated at
+config-build time; omitted flags keep their defaults.
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--extrusion-depth F` | float | 0.12 | Extrusion depth as a fraction of ink height, `(0, 0.5]` |
+| `--extrusion-yaw DEG` | float | 26 | Maximum absolute page yaw in degrees, `[0, 60)` |
+| `--extrusion-pitch DEG` | float | 18 | Maximum absolute page pitch in degrees, `[0, 60)` |
+| `--extrusion-shadow F` | float | 0.55 | Cast-shadow opacity, `[0, 1]` |
+| `--extrusion-face-color {auto,ink}` | str | `auto` | Top-face colour: `auto` samples the ink colour, `ink` keeps rendered pixels |
+| `--extrusion-pose-fit {damp,zoom}` | str | `damp` | `damp` fades the tilt to keep glyph size; `zoom` uses the full sampled tilt and lets glyphs shrink. Canvas height is unchanged in both |
 
 ---
 

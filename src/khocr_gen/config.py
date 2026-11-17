@@ -7,7 +7,10 @@ Each augmentation method has three tunable knobs exposed to CLI and config YAML:
 * `max` : maximum intensity level [0, 1]
 
 One exception: `extreme_resize`'s `min`/`max` are absolute pixel heights
-(see `ExtremeResizeConfig`), not normalised [0, 1] values.
+(see `ExtremeResizeConfig`), not normalised [0, 1] values. `extrusion` adds
+geometry knobs (`depth`, `yaw`, `pitch`, `shadow`, `face_color`, `pose_fit`)
+beyond the shared `{prob, min, max}` triple (see `ExtrusionConfig`); they are
+forwarded to the augmentation function as keyword arguments.
 
 The augmentation system is *isolated*:
 a single generated image receives exactly one augmentation method on a clean rendered canvas (no stacked effects).
@@ -74,6 +77,91 @@ class ExtremeResizeConfig(AugMethodConfig):
         self.prob = float(max(0.0, min(1.0, self.prob)))
         self.min = float(max(1.0, self.min))
         self.max = float(max(self.min, self.max))
+
+
+# Extrusion face colour choices: sampled ink colour, or the rendered pixels.
+_EXTRUSION_FACE_COLORS: frozenset[str] = frozenset({"auto", "ink"})
+
+# Extrusion pose fitting: damp the tilt to protect glyph size, or spend glyph
+# size on the full sampled tilt.
+_EXTRUSION_POSE_FITS: frozenset[str] = frozenset({"damp", "zoom"})
+
+
+@dataclass
+class ExtrusionConfig(AugMethodConfig):
+    """Probability, intensity and geometry for the `extrusion` augmentation.
+
+    `prob`/`min`/`max` behave like every other method: the intensity picks how
+    strong the sampled page tilt is inside the configured limit. The remaining
+    fields are forwarded verbatim as keyword arguments to
+    `augmentation.apply_extrusion`, which is how a method with its own knobs
+    stays configurable without touching code.
+
+    `pose_fit` chooses which side of the canvas-height tradeoff wins:
+    `"damp"` (default) fades the tilt at wide aspects so glyphs survive the
+    pipeline's fit-to-height resize; `"zoom"` keeps the sampled tilt at full
+    strength and lets the glyphs shrink instead.
+    """
+
+    depth: float = 0.12  # extrusion depth as a fraction of ink height, (0, 0.5]
+    yaw: float = 26.0  # maximum |yaw| in degrees, [0, 60)
+    pitch: float = 18.0  # maximum |pitch| in degrees, [0, 60)
+    shadow: float = 0.55  # cast-shadow opacity, [0, 1]
+    face_color: str = "auto"  # "auto" sampled ink colour | "ink" rendered pixels
+    pose_fit: str = "damp"  # "damp" protect glyph size | "zoom" full sampled tilt
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.depth = self._check("depth", self.depth, 0.0, 0.5, low_inclusive=False)
+        self.yaw = self._check("yaw", self.yaw, 0.0, 60.0, high_inclusive=False)
+        self.pitch = self._check("pitch", self.pitch, 0.0, 60.0, high_inclusive=False)
+        self.shadow = self._check("shadow", self.shadow, 0.0, 1.0)
+        face_color = str(self.face_color).strip().lower()
+        if face_color not in _EXTRUSION_FACE_COLORS:
+            raise InputValidationError(
+                f"extrusion face_color must be one of {sorted(_EXTRUSION_FACE_COLORS)}, "
+                f"got {self.face_color!r}",
+                code="invalid_extrusion_config",
+            )
+        self.face_color = face_color
+        pose_fit = str(self.pose_fit).strip().lower()
+        if pose_fit not in _EXTRUSION_POSE_FITS:
+            raise InputValidationError(
+                f"extrusion pose_fit must be one of {sorted(_EXTRUSION_POSE_FITS)}, "
+                f"got {self.pose_fit!r}",
+                code="invalid_extrusion_config",
+            )
+        self.pose_fit = pose_fit
+
+    @staticmethod
+    def _check(
+        name: str,
+        value: Any,
+        low: float,
+        high: float,
+        *,
+        low_inclusive: bool = True,
+        high_inclusive: bool = True,
+    ) -> float:
+        """Validate one numeric knob, returning it as a finite float."""
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise InputValidationError(
+                f"extrusion {name} must be a finite number, got {value!r}",
+                code="invalid_extrusion_config",
+            ) from exc
+        low_ok = number >= low if low_inclusive else number > low
+        high_ok = number <= high if high_inclusive else number < high
+        if isinstance(value, bool) or not math.isfinite(number) or not (low_ok and high_ok):
+            low_bracket = "[" if low_inclusive else "("
+            high_bracket = "]" if high_inclusive else ")"
+            raise InputValidationError(
+                f"extrusion {name} must be in {low_bracket}{low:g}, {high:g}{high_bracket}, "
+                f"got {value!r}",
+                code="invalid_extrusion_config",
+            )
+        return number
 
 
 # Per-line text decoration config
@@ -517,6 +605,11 @@ class GenerationConfig:
         default_factory=lambda: AugMethodConfig(prob=0.0, min=0.1, max=0.75)
     )
 
+    # Raised (extruded) lettering on a page tilted in 3D
+    extrusion: ExtrusionConfig = field(
+        default_factory=lambda: ExtrusionConfig(prob=0.0, min=0.3, max=0.9)
+    )
+
     # Normalizer config
     normalizer: NormalizerConfig = field(default_factory=NormalizerConfig)
 
@@ -660,13 +753,22 @@ class GenerationConfig:
             "luminous_halo",
             "Luminous halo (RGB near-white fill and colored bloom; grayscale keeps the dark core)",
         ),
+        (
+            "extrusion",
+            "Raised (extruded) lettering on a tilted page",
+        ),
     )
 
-    # Methods whose config class isn't the generic AugMethodConfig (e.g.
-    # extreme_resize's min/max are absolute pixel heights, not [0, 1]).
-    # from_args/from_dict must reconstruct via the right class, or the base
-    # class's __post_init__ clamps min/max back to [0, 1].
-    _AUG_METHOD_CLASSES: ClassVar[dict[str, type]] = {"extreme_resize": ExtremeResizeConfig}
+    # Methods whose config class isn't the generic AugMethodConfig (extra
+    # knobs, or non-[0, 1] min/max). from_args/from_dict must reconstruct via
+    # the right class, or the base class drops/clamps the specialised fields.
+    _AUG_METHOD_CLASSES: ClassVar[dict[str, type]] = {
+        "extreme_resize": ExtremeResizeConfig,
+        "extrusion": ExtrusionConfig,
+    }
+
+    # Methods whose min/max are absolute pixel heights instead of [0, 1].
+    _PIXEL_RANGE_METHODS: ClassVar[frozenset[str]] = frozenset({"extreme_resize"})
 
     @staticmethod
     def add_args(parser: argparse.ArgumentParser) -> None:
@@ -1162,7 +1264,7 @@ class GenerationConfig:
             help="Per-font multiplier by unique filename or exact path (e.g. Moul.ttf=0.8)",
         )
         for attr_name, display_name in GenerationConfig._AUG_METHODS:
-            is_pixel_range = attr_name in GenerationConfig._AUG_METHOD_CLASSES
+            is_pixel_range = attr_name in GenerationConfig._PIXEL_RANGE_METHODS
             range_unit = "pixels" if is_pixel_range else "0-1"
             range_metavar = "PX" if is_pixel_range else "F"
             g_aug.add_argument(
@@ -1186,6 +1288,56 @@ class GenerationConfig:
                 metavar=range_metavar,
                 help=f"Maximum intensity for {display_name} ({range_unit})",
             )
+
+        # Method-specific knobs. These are forwarded verbatim to the
+        # augmentation function as keyword arguments (see ExtrusionConfig).
+        g_extrusion = parser.add_argument_group(
+            "Extrusion augmentation",
+            "Geometry for --extrusion-prob. Only applied when extrusion is selected.",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-depth",
+            type=float,
+            default=None,
+            metavar="F",
+            help="Extrusion depth as a fraction of ink height, (0, 0.5] (default: 0.12)",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-yaw",
+            type=float,
+            default=None,
+            metavar="DEG",
+            help="Maximum absolute page yaw in degrees, [0, 60) (default: 26)",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-pitch",
+            type=float,
+            default=None,
+            metavar="DEG",
+            help="Maximum absolute page pitch in degrees, [0, 60) (default: 18)",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-shadow",
+            type=float,
+            default=None,
+            metavar="F",
+            help="Cast-shadow opacity, [0, 1] (default: 0.55)",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-face-color",
+            choices=sorted(_EXTRUSION_FACE_COLORS),
+            default=None,
+            help="Top-face colour: auto = sampled ink colour, ink = rendered pixels (default: auto)",
+        )
+        g_extrusion.add_argument(
+            "--extrusion-pose-fit",
+            choices=sorted(_EXTRUSION_POSE_FITS),
+            default=None,
+            help=(
+                "Pose fitting: damp = damp the tilt to keep glyph size, "
+                "zoom = full sampled tilt at the cost of glyph size (default: damp)"
+            ),
+        )
 
         # Normalizer
         NormalizerConfig.add_args(parser)
@@ -1212,10 +1364,20 @@ class GenerationConfig:
 
             default: AugMethodConfig = getattr(defaults, attr_name)
             cfg_cls = cls._AUG_METHOD_CLASSES.get(attr_name, AugMethodConfig)
+            # Extra fields beyond {prob, min, max} come from --<method>-<field>
+            # flags (e.g. --extrusion-depth) and fall back to the class default.
+            extra: dict[str, Any] = {}
+            for extra_field in fields(cfg_cls):
+                if extra_field.name in ("prob", "min", "max"):
+                    continue
+                value = getattr(args, f"{attr_name}_{extra_field.name}", None)
+                if value is not None:
+                    extra[extra_field.name] = value
             aug_kwargs[attr_name] = cfg_cls(
                 prob=float(prob) if prob is not None else default.prob,
                 min=float(v_min) if v_min is not None else default.min,
                 max=float(v_max) if v_max is not None else default.max,
+                **extra,
             )
 
 
@@ -1385,7 +1547,9 @@ class GenerationConfig:
         for f in fields(self):
             value = getattr(self, f.name)
             if isinstance(value, AugMethodConfig):
-                result[f.name] = {"prob": value.prob, "min": value.min, "max": value.max}
+                # Every dataclass field, so method-specific knobs (extrusion's
+                # depth/yaw/pitch/shadow/face_color) survive the round trip.
+                result[f.name] = {sub.name: getattr(value, sub.name) for sub in fields(value)}
             elif isinstance(value, NormalizerConfig):
                 result["normalizer"] = value.to_dict()
             elif isinstance(value, TextDecorationConfig):
@@ -1405,6 +1569,28 @@ class GenerationConfig:
                 result[f.name] = value
         return result
 
+    @staticmethod
+    def _aug_config_from_dict(cfg_cls: type, value: dict[str, Any]) -> AugMethodConfig:
+        """Rebuild one method config from its serialised dict.
+
+        Fields absent from *value* keep their dataclass defaults, so config
+        dicts written before a knob existed still load (older dicts have only
+        prob/min/max). The 0.0/1.0 fallbacks for an absent prob/min/max
+        preserve the historical behaviour of ``from_dict``.
+        """
+        fallbacks: dict[str, Any] = {
+            "prob": 0.0,
+            "min": 0.0,
+            "max": 1.0,
+        }
+        kwargs: dict[str, Any] = {}
+        for sub in fields(cfg_cls):
+            if sub.name in value:
+                kwargs[sub.name] = value[sub.name]
+            elif sub.name in fallbacks:
+                kwargs[sub.name] = fallbacks[sub.name]
+        return cfg_cls(**kwargs)
+
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> GenerationConfig:
         """Reconstruct from a dict produced by :meth:`to_dict`.
@@ -1419,11 +1605,7 @@ class GenerationConfig:
         for key, value in d.items():
             if key in aug_method_names and isinstance(value, dict):
                 cfg_cls = cls._AUG_METHOD_CLASSES.get(key, AugMethodConfig)
-                aug_kwargs[key] = cfg_cls(
-                    prob=float(value.get("prob", 0.0)),
-                    min=float(value.get("min", 0.0)),
-                    max=float(value.get("max", 1.0)),
-                )
+                aug_kwargs[key] = cls._aug_config_from_dict(cfg_cls, value)
             elif key == "normalizer" and isinstance(value, dict):
                 other_kwargs[key] = NormalizerConfig.from_dict(value)
             elif key == "text_deco" and isinstance(value, dict):

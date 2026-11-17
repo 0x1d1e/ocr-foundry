@@ -7,7 +7,7 @@ then for each enabled augmentation method a copy of the clean canvas is produced
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -1382,7 +1382,12 @@ class ImageRenderer:
             font=meta.get("font"), font_scales=self._cfg.font_intensity_scales,
         )
         aug_img = self._apply_augmentation(
-            clean, chosen_name, intensity, target_height, text_height=text_height
+            clean,
+            chosen_name,
+            intensity,
+            target_height,
+            text_height=text_height,
+            method_cfg=chosen_cfg,
         )
         if aug_img is None:
             return None
@@ -1427,7 +1432,12 @@ class ImageRenderer:
                 font=meta.get("font"), font_scales=self._cfg.font_intensity_scales,
             )
             aug_img = self._apply_augmentation(
-                clean, method_name, intensity, target_height, text_height=text_height
+                clean,
+                method_name,
+                intensity,
+                target_height,
+                text_height=text_height,
+                method_cfg=method_cfg,
             )
             if aug_img is not None:
                 sample_meta = {
@@ -1456,8 +1466,15 @@ class ImageRenderer:
         target_height: int | None = None,
         *,
         text_height: int | None = None,
+        method_cfg: AugMethodConfig | None = None,
     ) -> np.ndarray | None:
-        """Apply one method, enforcing the guard before optional native dispatch."""
+        """Apply one method, enforcing the guard before optional native dispatch.
+
+        Any method-specific fields on *method_cfg* beyond ``prob``/``min``/
+        ``max`` are forwarded to the augmentation function as keyword
+        arguments. Base ``AugMethodConfig`` instances carry no extra fields,
+        so every pre-existing method is called exactly as before.
+        """
         if not self._augmentation_allowed(method_name, text_height):
             return None
         aug_fn = AUG_METHODS.get(method_name)
@@ -1466,11 +1483,22 @@ class ImageRenderer:
         if self._cfg.seed is not None and aug_fn in _RUST_ACCEL_FUNCTIONS:
             aug_fn = PYTHON_AUG_METHODS.get(method_name, aug_fn)
 
+        method_kwargs: dict[str, Any] = {}
+        # Duck-typed config objects (the public `augment_image` API accepts
+        # plain objects with `enabled`/`sample_intensity`) carry no dataclass
+        # fields; they get no knobs instead of aborting generation.
+        if method_cfg is not None and is_dataclass(method_cfg):
+            method_kwargs = {
+                f.name: getattr(method_cfg, f.name)
+                for f in fields(method_cfg)
+                if f.name not in ("prob", "min", "max")
+            }
+
         try:
             if method_name in _RGB_PREFERRED_METHODS and img.ndim == 2:
                 # Grayscale image + RGB-requiring method: convert, augment, convert back
                 rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
-                result = aug_fn(rgb, intensity)
+                result = aug_fn(rgb, intensity, **method_kwargs)
                 if result is not None and result.ndim == 3:
                     result = cv2.cvtColor(result, cv2.COLOR_RGB2GRAY)
             else:
@@ -1479,7 +1507,7 @@ class ImageRenderer:
                 # bindings take it as an immutable slice, and the pure-Python
                 # fallbacks that need scratch space copy internally (e.g.
                 # apply_salt_pepper) -- so no defensive copy is needed here.
-                result = aug_fn(img, intensity)
+                result = aug_fn(img, intensity, **method_kwargs)
 
             return self._resize_to_target(result, target_height)
         except Exception as exc:
@@ -1522,7 +1550,13 @@ class ImageRenderer:
                 intensity, script, self._cfg.script_intensity_scales, method_name,
                 font=font, font_scales=self._cfg.font_intensity_scales,
             )
-            aug_img = self._apply_augmentation(img_array, method_name, intensity, text_height=text_height)
+            aug_img = self._apply_augmentation(
+                img_array,
+                method_name,
+                intensity,
+                text_height=text_height,
+                method_cfg=method_cfg,
+            )
             if aug_img is not None:
                 results.append((method_name, aug_img))
 
