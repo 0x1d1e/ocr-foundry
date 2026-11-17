@@ -44,7 +44,7 @@ def test_installed_version_retains_distribution_identity(executable):
         installed = distribution("ocr-foundry")
     except PackageNotFoundError:
         installed = distribution("khocr-gen")
-    assert installed.version == "0.2.0"
+    assert installed.version == "0.2.1"
     assert installed.version == __version__
     assert installed.metadata["Name"] == "ocr-foundry"
     assert installed.metadata["Summary"].startswith("OCR Foundry - ")

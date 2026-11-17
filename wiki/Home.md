@@ -7,8 +7,8 @@
 
 Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
 the v0.2 `ocr-foundry` distribution installs both executables and keeps `khocr_gen`
-Python imports. v0.2.0 is the `ocr-foundry` release, and `khocr-gen` on PyPI is the
-deprecated redirect. See
+Python imports. `ocr-foundry` 0.2.1 is the version in the tree and will be tagged
+`v0.2.1` when it is published; `khocr-gen` on PyPI is the deprecated redirect. See
 [branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for the technical identities and version output.
 

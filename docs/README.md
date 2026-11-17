@@ -7,6 +7,7 @@ project.
 
 - [Branding and compatibility](BRANDING.md) — OCR Foundry commands and compatibility contracts.
 - [Repository transfer and v0.2 release plan](RELEASE_0.2.md). Pending transfer, release gates and draft release notes.
+- [0.2.1 release record](RELEASE_0.2.1.md) — what 0.2.1 ships, its compatibility notes and the publication gates not yet executed.
 - [Multilingual whole-line generation](MULTILINGUAL.md) — shaping, normalization, fonts and capability limits.
 - [Multilingual migration roadmap](MULTILINGUAL_ROADMAP.md) — calibrated recipe and the separately reported 757-crop Model Version 6 experiment.
 - [Offline OCR evaluation](EVALUATION.md) — scorer contract, runnable `real_doc_v1` freeze/verify/compare commands and the limits of its tracked placeholder crop bytes.

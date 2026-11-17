@@ -9,9 +9,10 @@ multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
 
 See [branding and compatibility](docs/BRANDING.md) for the name transition,
 version output, and compatibility contracts. Links to
-`https://github.com/0x1d1e/ocr-foundry` are current. v0.2.0 is the `ocr-foundry`
-release, and `khocr-gen` on PyPI is the deprecated redirect. See the
-[v0.2 release plan](docs/RELEASE_0.2.md).
+`https://github.com/0x1d1e/ocr-foundry` are current. `ocr-foundry` 0.2.1 is the
+version in this tree, and `khocr-gen` on PyPI is the deprecated redirect at 0.2.0.
+See the [v0.2 release plan](docs/RELEASE_0.2.md) and the
+[v0.2.1 release record](docs/RELEASE_0.2.1.md).
 
 It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
 

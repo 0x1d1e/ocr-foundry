@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ocr-foundry"
-version = "0.2.0"
+version = "0.2.1"
 description = "OCR Foundry - synthetic OCR training data with Khmer/English and opt-in multilingual rendering"
 readme = "README.pypi.md"
 license = "MIT"

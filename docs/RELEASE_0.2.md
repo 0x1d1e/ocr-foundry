@@ -1,5 +1,9 @@
 # Repository transfer and v0.2.0 release plan
 
+> **Historical record (2026-11-11).** This page is the plan for the 0.2.0 release,
+> kept as written. It is not a statement of the current version: the tree now
+> carries `0.2.1` ([RELEASE_0.2.1.md](RELEASE_0.2.1.md)).
+
 Transfer and rename completed on **2026-11-11**. The public repository is
 <https://github.com/0x1d1e/ocr-foundry>. This update publishes local `main` and
 the wiki, and sets the GitHub description. v0.2.0 is released from the annotated
@@ -171,9 +175,10 @@ native index project blocks public-extra readiness, not pure-Python installation
 
 ## v0.2.0 scope and compatibility
 
-The package version is **`0.2.0`** and the intended tag is **`v0.2.0`**. No release
-date is assigned. The pending [changelog](../CHANGELOG.md) is the detailed feature
-inventory; this preparation changes documentation and package URLs only.
+As of this 2026-11-11 plan, the package version is **`0.2.0`** and the intended tag
+is **`v0.2.0`**. No release date is assigned. The pending
+[changelog](../CHANGELOG.md) is the detailed feature inventory; this preparation
+changes documentation and package URLs only.
 
 - OCR Foundry identity and distribution `ocr-foundry`, with both `ocr-foundry`
   and `khocr-gen` console scripts targeting `khocr_gen.cli:main`. Imports remain
