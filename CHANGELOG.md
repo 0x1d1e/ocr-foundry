@@ -8,6 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `extrusion` augmentation (28 methods total): raised 3D lettering on a page tilted
+  by a sampled yaw/pitch pose. Geometry-only pinhole projection with ~10 extruded
+  ink slices and a cast shadow, configured through `--extrusion-prob/-min/-max` plus
+  `--extrusion-depth/-yaw/-pitch/-shadow/-face-color` (flat YAML keys of the same
+  names). The plate is fitted to the canvas height inside its 2% border, so the
+  pipeline's fit-to-height step is ~1:1, and the pose is damped until the page-centre
+  glyph scale clears 85% of the clean height (post-pipeline median glyph height
+  0.87-0.90x clean, measured at 48 px height, intensities 0.5/0.8/0.9 and widths
+  371/900), while the tilt fades as the aspect grows (measured median |baseline slope|
+  0.0016 at 371 px vs 0.0004 at 3632 px); lines at 4096:1 or wider are left untouched. Method config classes
+  may now carry knobs beyond `prob`/`min`/`max`; the renderer forwards them to the
+  augmentation function as keyword arguments, so every value of an existing knob is
+  settable from CLI flags and YAML keys (adding a new knob still needs code). Adds
+  `configs/extrusion-3d.yml` as a combined recipe (extrusion 61.1%, blur 22.2%,
+  JPEG 16.7% of augmented draws; 10% clean). Python only; included in the
+  text-height guard set.
+- `extrusion-pose-fit` knob (`--extrusion-pose-fit {damp,zoom}`, YAML
+  `extrusion-pose-fit`): `damp` (default) keeps the existing behaviour exactly --
+  the tilt fades so post-pipeline glyph height stays 0.87-0.90x clean;
+  `zoom` keeps the sampled pose at full strength and spends glyph size on it
+  instead, while the canvas height and margin stay unchanged. Measured post-pipeline
+  at `h=48`, `w=900`, intensity `0.9`: `damp` glyph `0.90x`/|baseline slope|
+  `0.0019`, `zoom` glyph `0.40x`/slope `0.0702`; at `w=371`, intensity `0.5`:
+  `damp` `0.87x`/`0.0001`, `zoom` `0.65x`/`0.0368`. `configs/extrusion-3d.yml`
+  now selects `zoom`. Older configs and `from_dict` payloads without the key
+  keep `damp`.
 - Added [docs/LOCAL_CORPUS_AUDIT.md](docs/LOCAL_CORPUS_AUDIT.md) and updated [TODO.md](TODO.md), [docs/EVALUATION.md](docs/EVALUATION.md), and [docs/README.md](docs/README.md) with the inventory, provenance audit, and final scored status of external local corpora and evaluation artifacts under `/nixcord/data/ocr/` (outside git; no datasets added and no authentic heldout benchmark release claimed). The audit records completed, lock-verified local Tesseract runs (`holdout-line-v2` CER 0.452674, `wild-scene-v1` fixed-language CER 0.612680, `sala-gold-v1` page CER 0.236897, `sala-multifont-v1` CER 0.283631) as agreement against non-human-verified references with informal CPU timings, plus the documentation-only layout inventory and hash-verified table package.
 - Standard-library-only `khocr_gen.layout_eval` module (`iou`, `match_regions`, `reading_order_metrics`, `table_structure_teds`), [docs/LAYOUT_EVAL_SPEC.md](docs/LAYOUT_EVAL_SPEC.md) (`layout-eval/1.0`), and [docs/CPU_PROFILING_SPEC.md](docs/CPU_PROFILING_SPEC.md) (`cpu-profile/1.0`) for offline greedy IoU region correspondence, reading-order scoring, flat token TEDS-Struct table similarity, and external CPU profiling requirements; no authentic layout scores or CPU measurements are included.
 - Standard-library-only `khocr_gen.diagnostics` module (`ScriptProfile`, `extract_script_profile`, `calculate_ctc_min_bounds`, `evaluate_ctc_feasibility`, `diagnose_pair`, `stratify_by_features`) and [docs/DIAGNOSTICS_SPEC.md](docs/DIAGNOSTICS_SPEC.md) policy `khmer-script-diagnostics/1.0` (font taxonomy schema, operational D0-D3 degradation tiers, script complexity axes, CTC feasibility screen, and stratification).

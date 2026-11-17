@@ -10,10 +10,13 @@ import pytest
 from khocr_gen.config import (
     TEXT_EFFECT_NAMES,
     AugMethodConfig,
+    ExtrusionConfig,
     GenerationConfig,
     TextDecorationConfig,
     TextEffectConfig,
 )
+from khocr_gen.config_loader import apply_config_defaults, load_yaml_config, validate_config_keys
+from khocr_gen.errors import InputValidationError
 from khocr_gen.normalizer import NormalizerConfig
 
 
@@ -48,6 +51,266 @@ class TestAugMethodConfig:
         assert cfg.max == 0.9
 
 
+class TestExtrusionConfig:
+    def test_defaults(self):
+        cfg = ExtrusionConfig()
+        assert (cfg.prob, cfg.min, cfg.max) == (0.0, 0.0, 1.0)
+        assert cfg.depth == 0.12
+        assert cfg.yaw == 26.0
+        assert cfg.pitch == 18.0
+        assert cfg.shadow == 0.55
+        assert cfg.face_color == "auto"
+        assert cfg.pose_fit == "damp"
+        assert not cfg.enabled
+
+    def test_generation_config_default(self):
+        cfg = GenerationConfig()
+        assert isinstance(cfg.extrusion, ExtrusionConfig)
+        assert cfg.extrusion.prob == 0.0
+        assert cfg.extrusion.min == 0.3
+        assert cfg.extrusion.max == 0.9
+        assert not cfg.extrusion.enabled
+
+    def test_face_color_normalised(self):
+        assert ExtrusionConfig(face_color=" INK ").face_color == "ink"
+
+    def test_pose_fit_normalised(self):
+        assert ExtrusionConfig(pose_fit=" ZOOM ").pose_fit == "zoom"
+
+    def test_pose_fit_rejects_unknown_value(self):
+        with pytest.raises(InputValidationError, match=r"pose_fit must be one of .*'damp', 'zoom'"):
+            ExtrusionConfig(pose_fit="wide")
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"depth": 0.0},
+            {"depth": -0.1},
+            {"depth": 0.51},
+            {"depth": float("nan")},
+            {"yaw": -1.0},
+            {"yaw": 60.0},
+            {"yaw": float("inf")},
+            {"pitch": -1.0},
+            {"pitch": 60.0},
+            {"pitch": float("-inf")},
+            {"shadow": -0.01},
+            {"shadow": 1.01},
+            {"shadow": float("nan")},
+            {"face_color": "white"},
+            {"depth": True},
+        ],
+    )
+    def test_rejects_out_of_range_knobs(self, kwargs):
+        with pytest.raises(InputValidationError):
+            ExtrusionConfig(**kwargs)
+
+    def test_from_args_parses_flags(self):
+        parser = argparse.ArgumentParser()
+        GenerationConfig.add_args(parser)
+        args = parser.parse_args(
+            [
+                "--extrusion-prob",
+                "0.5",
+                "--extrusion-min",
+                "0.2",
+                "--extrusion-max",
+                "0.8",
+                "--extrusion-depth",
+                "0.2",
+                "--extrusion-yaw",
+                "30",
+                "--extrusion-pitch",
+                "20",
+                "--extrusion-shadow",
+                "0.7",
+                "--extrusion-face-color",
+                "ink",
+                "--extrusion-pose-fit",
+                "zoom",
+            ]
+        )
+        cfg = GenerationConfig.from_args(args)
+        assert cfg.extrusion == ExtrusionConfig(
+            prob=0.5,
+            min=0.2,
+            max=0.8,
+            depth=0.2,
+            yaw=30.0,
+            pitch=20.0,
+            shadow=0.7,
+            face_color="ink",
+            pose_fit="zoom",
+        )
+
+    def test_yaml_flat_keys_map_to_extrusion_fields(self, tmp_path):
+        # The YAML loader normalises hyphens to underscores and pushes values
+        # into argparse via set_defaults; each knob must land on its dest.
+        path = tmp_path / "extrusion.yml"
+        path.write_text(
+            "extrusion-prob: 1.0\n"
+            "extrusion-min: 0.3\n"
+            "extrusion-max: 0.9\n"
+            "extrusion-depth: 0.2\n"
+            "extrusion-yaw: 30\n"
+            "extrusion-pitch: 20\n"
+            "extrusion-shadow: 0.7\n"
+            "extrusion-face-color: ink\n"
+            "extrusion-pose-fit: zoom\n"
+        )
+        parser = argparse.ArgumentParser()
+        GenerationConfig.add_args(parser)
+        loaded = load_yaml_config(path)
+        validate_config_keys(parser, loaded, "generate", strict=True)
+        apply_config_defaults(parser, loaded)
+        cfg = GenerationConfig.from_args(parser.parse_args([]))
+        assert cfg.extrusion.prob == 1.0
+        assert cfg.extrusion.min == 0.3
+        assert cfg.extrusion.max == 0.9
+        assert cfg.extrusion.depth == 0.2
+        assert cfg.extrusion.yaw == 30.0
+        assert cfg.extrusion.pitch == 20.0
+        assert cfg.extrusion.shadow == 0.7
+        assert cfg.extrusion.face_color == "ink"
+        assert cfg.extrusion.pose_fit == "zoom"
+
+    def test_to_dict_from_dict_preserves_extra_fields(self):
+        cfg = GenerationConfig(
+            extrusion=ExtrusionConfig(
+                prob=0.6,
+                min=0.2,
+                max=0.8,
+                depth=0.2,
+                yaw=30.0,
+                pitch=20.0,
+                shadow=0.7,
+                face_color="ink",
+                pose_fit="zoom",
+            )
+        )
+        d = cfg.to_dict()
+        assert d["extrusion"] == {
+            "prob": 0.6,
+            "min": 0.2,
+            "max": 0.8,
+            "depth": 0.2,
+            "yaw": 30.0,
+            "pitch": 20.0,
+            "shadow": 0.7,
+            "face_color": "ink",
+            "pose_fit": "zoom",
+        }
+        assert GenerationConfig.from_dict(d).extrusion == cfg.extrusion
+
+    def test_from_dict_keeps_explicit_knobs(self):
+        cfg = GenerationConfig.from_dict(
+            {
+                "extrusion": {
+                    "prob": 1.0,
+                    "min": 0.5,
+                    "max": 1.0,
+                    "depth": 0.2,
+                    "yaw": 30,
+                    "pitch": 20,
+                    "shadow": 0.7,
+                }
+            }
+        )
+        assert cfg.extrusion.prob == 1.0
+        assert cfg.extrusion.min == 0.5
+        assert cfg.extrusion.max == 1.0
+        assert cfg.extrusion.depth == 0.2
+        assert cfg.extrusion.yaw == 30.0
+        assert cfg.extrusion.pitch == 20.0
+        assert cfg.extrusion.shadow == 0.7
+
+    def test_from_dict_tolerates_absent_extra_fields(self):
+        cfg = GenerationConfig.from_dict({"extrusion": {"prob": 0.4, "min": 0.1, "max": 0.6}})
+        assert cfg.extrusion.depth == 0.12
+        assert cfg.extrusion.yaw == 26.0
+        assert cfg.extrusion.pitch == 18.0
+        assert cfg.extrusion.shadow == 0.55
+        assert cfg.extrusion.face_color == "auto"
+        assert cfg.extrusion.pose_fit == "damp"
+
+    def test_other_methods_keep_three_field_dicts(self):
+        d = GenerationConfig(blur=AugMethodConfig(prob=0.3, min=0.1, max=0.9)).to_dict()
+        assert d["blur"] == {"prob": 0.3, "min": 0.1, "max": 0.9}
+
+
+class TestExtrusionUsageErrors:
+    """An invalid knob is a usage error: `error:` line and exit 2, no traceback."""
+
+    @staticmethod
+    def _run(capsys, argv):
+        from khocr_gen.cli import main
+
+        with pytest.raises(SystemExit) as excinfo:
+            main(argv)
+        captured = capsys.readouterr()
+        return excinfo.value.code, captured.out + captured.err
+
+    def test_invalid_knob_flag_exits_2(self, tmp_path, capsys):
+        code, output = self._run(
+            capsys,
+            [
+                "generate",
+                "--extrusion-depth",
+                "0.7",
+                "--corpus",
+                str(tmp_path / "corpus.txt"),
+                "--lines",
+                "1",
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+        assert code == 2
+        assert "error: extrusion depth must be in (0, 0.5], got 0.7" in output
+        assert "Traceback" not in output
+
+    def test_invalid_pose_fit_flag_exits_2(self, tmp_path, capsys):
+        code, output = self._run(
+            capsys,
+            [
+                "generate",
+                "--extrusion-pose-fit",
+                "wide",
+                "--corpus",
+                str(tmp_path / "corpus.txt"),
+                "--lines",
+                "1",
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+        assert code == 2
+        assert "error:" in output
+        assert "invalid choice: 'wide'" in output
+        assert "Traceback" not in output
+
+    def test_invalid_knob_in_yaml_exits_2(self, tmp_path, capsys):
+        config = tmp_path / "bad.yml"
+        config.write_text("extrusion-face-color: white\n", encoding="utf-8")
+        code, output = self._run(
+            capsys,
+            [
+                "generate",
+                "-c",
+                str(config),
+                "--corpus",
+                str(tmp_path / "corpus.txt"),
+                "--lines",
+                "1",
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+        assert code == 2
+        assert "error: extrusion face_color must be one of" in output
+        assert "Traceback" not in output
+
+
 class TestGenerationConfigDefaults:
     def test_default_image_height(self):
         cfg = GenerationConfig()
@@ -65,7 +328,7 @@ class TestGenerationConfigDefaults:
         cfg = GenerationConfig()
         enabled = cfg.enabled_aug_methods()
         assert len(enabled) > 0
-        # Remaining methods (currently 14) start disabled by default
+        # Remaining methods (currently 15) start disabled by default
         remaining = {
             "low_contrast_caption",
             "perspective",
@@ -81,6 +344,7 @@ class TestGenerationConfigDefaults:
             "morphological",
             "anisotropic_dilation",
             "luminous_halo",
+            "extrusion",
         }
         for name, m in cfg.iter_aug_methods():
             if name in remaining:
@@ -89,8 +353,8 @@ class TestGenerationConfigDefaults:
     def test_iter_aug_methods_count(self):
         cfg = GenerationConfig()
         methods = list(cfg.iter_aug_methods())
-        # 27 methods in unified registry
-        assert len(methods) == 27
+        # 28 methods in unified registry
+        assert len(methods) == 28
 
     def test_enabled_aug_methods_nonempty_by_default(self):
         cfg = GenerationConfig()

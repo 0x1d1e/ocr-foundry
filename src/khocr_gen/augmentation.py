@@ -154,6 +154,7 @@ TEXT_HEIGHT_GUARDED_METHODS = frozenset(
         "morphological",
         "anisotropic_dilation",
         "luminous_halo",
+        "extrusion",
     }
 )
 
@@ -1049,6 +1050,421 @@ def apply_luminous_halo(img: np.ndarray, intensity: float, **kwargs: Any) -> np.
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+# Raised (extruded) lettering
+
+
+# Largest projected plate height, as a multiple of the line height, that a
+# damped pose may produce before the projection is normalised. Keeping this
+# near 1 means the final zoom is close to 1:1, so glyphs are not resampled
+# down; in `damp` mode a wider aspect is damped (see `apply_extrusion`)
+# because the plate's bounding box grows with the line, not with the pose.
+_EXTRUSION_MAX_PROJECTED_SPAN = 1.10
+
+# Minimum post-pipeline glyph scale the `damp` loop protects. The plate is
+# normalised to the height inside the border, so a *frontal* pose already
+# gives (h - 2 * margin) / h; any tilt that makes the projected bounding box
+# grow faster than the glyphs at the page centre spends that budget. The loop
+# keeps halving the sampled pose until the centre glyph scale clears this
+# fraction, so the caller's fit-to-height resize never shrinks the line as a
+# whole. On a 48 px canvas the frontal ceiling is 0.875, leaving ~3% of budget
+# for the pose.
+_EXTRUSION_MIN_GLYPH_SCALE = 0.85
+
+# Longest line, as a width/height aspect, that `apply_extrusion` will pose.
+# At or beyond it the plate cannot be certified for the whole line -- the
+# fixed eight-step damping cannot protect the glyph budget -- so the input is
+# returned untouched instead of a plate the pipeline would shrink. The bound
+# is shared by both pose-fit modes so one geometry contract covers them.
+# Realistic OCR crops are far below this.
+_EXTRUSION_MAX_ASPECT = 4096.0
+
+
+def _extrusion_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float) -> np.ndarray:
+    """Page-to-camera rotation: yaw about the vertical, then pitch, then roll.
+
+    Camera space is x right, y up, z forward; the page's local frame is x
+    right, y up, z into the page, so extruding toward the viewer is -z.
+    """
+    cy, sy = np.cos(yaw_rad), np.sin(yaw_rad)
+    cp, sp = np.cos(pitch_rad), np.sin(pitch_rad)
+    cr, sr = np.cos(roll_rad), np.sin(roll_rad)
+    rot_y = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
+    rot_x = np.array([[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]], dtype=np.float64)
+    rot_z = np.array([[cr, -sr, 0.0], [sr, cr, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+    return rot_z @ rot_x @ rot_y
+
+
+def apply_extrusion(
+    img: np.ndarray,
+    intensity: float,
+    *,
+    depth: float = 0.12,
+    yaw: float = 26.0,
+    pitch: float = 18.0,
+    shadow: float = 0.55,
+    face_color: str = "auto",
+    pose_fit: str = "damp",
+    **_: Any,
+) -> np.ndarray:
+    """Raised (extruded) lettering on a page tilted in 3D.
+
+    Geometry only: the clean page is projected through a pinhole camera after
+    a yaw/pitch/roll pose, the ink silhouette is extruded toward the camera in
+    height slices, and a cast shadow is dropped on the page. Character marks
+    are never added, removed, reordered or blurred -- only warped, shaded and
+    given walls.
+
+    Knobs (sampled pose strengths scale with *intensity*):
+
+    * ``depth`` -- extrusion depth as a fraction of ink height, (0, 0.5]
+    * ``yaw`` / ``pitch`` -- maximum absolute tilt in degrees, [0, 60); the
+      sign of each is drawn independently, so the page can fall away in any
+      of four directions
+    * ``shadow`` -- cast-shadow opacity in [0, 1]
+    * ``face_color`` -- ``"auto"`` uses the sampled ink colour, ``"ink"``
+      keeps the rendered per-pixel ink
+    * ``pose_fit`` -- ``"damp"`` (default) fades the tilt until the glyph
+      scale at the page centre clears 85% of the clean height, so the
+      pipeline's fit-to-height resize stays ~1:1 (measured at ``h=48``,
+      ``w=900``, intensity 0.9: glyph 0.90x, |baseline slope| 0.0019);
+      ``"zoom"`` keeps the sampled pose at full strength and spends glyph
+      size on it instead (same input: glyph 0.40x, slope 0.0702, ~37x the
+      damp tilt).
+
+    The projection is normalised so the plate *inside* its border spans the
+    line height: the margin is not added on top of a full-height plate, so
+    ``out_h`` equals the input height and a caller's fit-to-height resize is
+    ~1:1 instead of shrinking the glyphs. In ``damp`` mode the sampled pose is
+    damped until the glyph scale at the page centre clears 85% of the clean
+    height (and the projected plate stays inside 1.10 * h): because the caller
+    always resizes to canvas height, a tilted plate that rises across a very
+    wide line cannot keep both glyph size and full tilt. Glyph size wins, so
+    the tilt fades as the aspect grows and the pose approaches frontal. In
+    ``zoom`` mode that loop is skipped: the full pose is projected, its
+    bounding box is still fitted to the same span (so ``out_h`` is unchanged
+    and the memory bound holds), and the glyphs shrink by however much the
+    tilt magnified the box. Both modes wager on the same canvas height; they
+    differ only in which side pays. Lines at or beyond 4096:1 are left
+    untouched in either mode rather than risking a degenerate plate; that is
+    far beyond any realistic OCR crop.
+
+    Guards return the untouched input: an unsupported channel count, a side
+    shorter than 6 px, no ink, a mostly-ink canvas, ink shorter than 6 px, a
+    line at least 4096 times wider than tall, a projection that would clip
+    the near plane, or one that loses its convex orientation.
+    """
+    if img.ndim == 2:
+        channels = 1
+    elif img.ndim == 3 and img.shape[2] == 3:
+        channels = 3
+    else:
+        return img
+
+    h, w = img.shape[:2]
+    if h < 6 or w < 6:
+        return img
+    # A line this long cannot keep its glyph budget across the pose; return
+    # the input rather than a plate the caller would shrink. Checked before
+    # any RNG draw, so the seeded pose sequence is unchanged.
+    if w >= _EXTRUSION_MAX_ASPECT * h:
+        return img
+
+    depth = float(np.clip(depth, 0.0, 0.5))
+    yaw = float(np.clip(yaw, 0.0, 60.0))
+    pitch = float(np.clip(pitch, 0.0, 60.0))
+    shadow = float(np.clip(shadow, 0.0, 1.0))
+
+    bg = _estimate_bg_per_channel(img)
+    img_f = img.astype(np.float32)
+    if channels == 1:
+        deviation = np.abs(img_f - bg[0])
+    else:
+        deviation = np.max(np.abs(img_f - np.asarray(bg, dtype=np.float32)), axis=2)
+
+    ink = deviation > _HALO_INK_DEV
+    ink_count = int(np.count_nonzero(ink))
+    # No ink, or a page that is mostly ink: a raised plate would erase the line.
+    if ink_count == 0 or ink_count > 0.90 * h * w:
+        return img
+    ys, _xs = np.nonzero(ink)
+    ink_height = int(ys.max() - ys.min() + 1)
+    # Under ~6 px there is no extrudable body left.
+    if ink_height < 6:
+        return img
+
+    # Pose. Drawn in a fixed order from the module RNG so a per-worker seed
+    # reproduces the same pose for the same image.
+    strength = float(np.clip(intensity, 0.0, 1.0))
+    scale = 0.5 + 0.5 * strength
+    yaw_deg = yaw * scale * (1.0 if random.random() < 0.5 else -1.0)
+    pitch_deg = pitch * scale * (1.0 if random.random() < 0.5 else -1.0)
+    roll_deg = random.uniform(-2.0, 2.0) * scale
+
+    yaw_rad, pitch_rad, roll_deg_rad = (
+        np.deg2rad(yaw_deg),
+        np.deg2rad(pitch_deg),
+        np.deg2rad(roll_deg),
+    )
+
+    # Camera distance follows the long side so the perspective ratio is the
+    # same at every aspect. The focal length starts nominal and is
+    # renormalised below, once the projected plate can be measured.
+    size = float(max(h, w))
+    nominal_focal = 1.6 * size
+    page_distance = 1.9 * size
+    depth_px = max(2.0, depth * ink_height)
+    # 2% of the short side: enough that no ink touches the border, and it
+    # does not grow with the line the way a long-side margin did.
+    margin = int(min(24, max(3, round(0.02 * min(h, w)))))
+    # The plate is normalised to the height *inside* the border, so the
+    # margins are not added on top of a full-height plate: out_h then equals
+    # the input height and the caller's resize back to the line height is
+    # ~1:1 instead of shrinking every glyph by 2 * margin / h.
+    target_span = max(1.0, float(h - 2 * margin))
+    # Near-plane safety check. The 200 px threshold is reduced on small
+    # canvases; otherwise a 48 px strip would be rejected wholesale even
+    # though its projection is perfectly sane.
+    near_z = min(200.0, 0.5 * page_distance)
+
+    axis_x = np.array([1.0, 0.0, 0.0])
+    axis_y = np.array([0.0, 1.0, 0.0])
+    axis_z = np.array([0.0, 0.0, 1.0])
+
+    def _centre(damping: float) -> np.ndarray:
+        # A pitch-tilted page is shifted below the optical axis so its far
+        # edge climbs instead of being cropped; this is what makes the plane
+        # read as falling away rather than floating. The shift follows the
+        # *damped* pitch: the undamped offset is a long lever arm, so at a
+        # wide aspect even a negligible residual yaw would swing it across
+        # the line and blow up the projected span.
+        return np.array(
+            [0.0, -0.55 * page_distance * np.sin(pitch_rad * damping), page_distance],
+            dtype=np.float64,
+        )
+
+    centre = _centre(1.0)
+
+    def _corners(height: float, focal: float, centre: np.ndarray) -> np.ndarray | None:
+        origin = (
+            centre - height * axis_z - (w / 2.0) * axis_x + (h / 2.0) * axis_y
+        )
+        points: list[tuple[float, float]] = []
+        for px, py in ((0.0, 0.0), (w, 0.0), (w, h), (0.0, h)):
+            q = origin + px * axis_x - py * axis_y
+            if q[2] <= near_z:
+                return None
+            points.append((focal * q[0] / q[2], -focal * q[1] / q[2]))
+        return np.asarray(points, dtype=np.float64)
+
+    def _project(px: float, py: float, centre: np.ndarray) -> np.ndarray | None:
+        """Project one page point at unit focal length (x/z, -y/z)."""
+        origin = centre - (w / 2.0) * axis_x + (h / 2.0) * axis_y
+        q = origin + px * axis_x - py * axis_y
+        if q[2] <= near_z:
+            return None
+        return np.array([q[0] / q[2], -q[1] / q[2]], dtype=np.float64)
+
+    def _convex(points: np.ndarray | None) -> bool:
+        if points is None:
+            return False
+        for index in range(4):
+            ax, ay = points[index]
+            bx, by = points[(index + 1) % 4]
+            cx, cy = points[(index + 2) % 4]
+            if (bx - ax) * (cy - by) - (by - ay) * (cx - bx) <= 1e-6:
+                return False
+        return True
+
+    # Pose fitting. `damp` fades the tilt until the glyph budget survives the
+    # caller's fit-to-height resize; `zoom` keeps the sampled tilt at full
+    # strength and lets the glyphs shrink by the same factor instead.
+    span_limit = _EXTRUSION_MAX_PROJECTED_SPAN * h
+    # On canvases too short for the fixed border to leave 85% of the height,
+    # the best a frontal pose can do is target_span / h; asking for more
+    # would make the loop return the input on every such line. The 1% slack
+    # absorbs the residual tilt left after the last halving.
+    glyph_floor = min(_EXTRUSION_MIN_GLYPH_SCALE, 0.99 * target_span / float(h))
+    damping = 1.0
+    base_quad = face_quad = None
+    if str(pose_fit).strip().lower() == "zoom":
+        # Full sampled pose: no halving. The projection below still fits the
+        # plate's bounding box to the same span, so the canvas height and the
+        # memory bound are unchanged; only the glyph scale gives way.
+        rot = _extrusion_rotation(yaw_rad, pitch_rad, roll_deg_rad)
+        axis_x, axis_y, axis_z = rot[:, 0], rot[:, 1], rot[:, 2]
+        centre = _centre(1.0)
+        base_quad = _corners(0.0, nominal_focal, centre)
+        face_quad = _corners(depth_px, nominal_focal, centre)
+        # Near-plane clipping is a guard, not a reason to damp: return the
+        # input untouched exactly as the degenerate-projection path does.
+        if base_quad is None or face_quad is None:
+            return img
+    else:
+        for _attempt in range(8):
+            rot = _extrusion_rotation(
+                yaw_rad * damping, pitch_rad * damping, roll_deg_rad * damping
+            )
+            axis_x, axis_y, axis_z = rot[:, 0], rot[:, 1], rot[:, 2]
+            centre = _centre(damping)
+            base_quad = _corners(0.0, nominal_focal, centre)
+            face_quad = _corners(depth_px, nominal_focal, centre)
+            if base_quad is None or face_quad is None:
+                damping *= 0.5
+                continue
+            points = np.vstack([base_quad, face_quad])
+            span_px = float(points[:, 1].max() - points[:, 1].min())
+            span_unit = span_px / nominal_focal
+            # Glyph scale at the page centre after normalising: the projected
+            # height of one page pixel there, times the span the plate is fitted
+            # to, divided by the bounding-box span that actually gets fitted.
+            # A pose that magnifies the near end more than the centre spends the
+            # glyph-size budget and is damped further, even if the bbox already
+            # fits. Both factors are pure focal-length ratios, so this is a view
+            # of the same geometry, not a second camera.
+            centre_point = _project(w / 2.0, h / 2.0, centre)
+            lower_point = _project(w / 2.0, h / 2.0 + 1.0, centre)
+            if centre_point is None or lower_point is None:
+                damping *= 0.5
+                continue
+            glyph_unit = float(np.hypot(*(lower_point - centre_point)))
+            glyph_scale = target_span * glyph_unit / max(span_unit, 1e-9)
+            if span_px <= span_limit and glyph_scale >= glyph_floor - 1e-9:
+                break
+            damping *= 0.5
+        else:
+            # The last of the eight attempts still runs at 1/128 of the sampled
+            # tilt; that near-frontal plate projects at ~0.84 * h and clears the
+            # glyph budget, so this is unreachable for realistic crops (including
+            # the 4096:1 case, which the earlier guard already excludes). A
+            # degenerate projection returns the input untouched instead of a
+            # silently downscaled copy.
+            return img
+
+    if not (_convex(base_quad) and _convex(face_quad)):
+        return img
+    assert base_quad is not None and face_quad is not None
+
+    # Normalise the projection. Scaling only the focal length is a pure zoom:
+    # perspective, the pose and the near-plane geometry are untouched.
+    span_points = np.vstack([base_quad, face_quad])[:, 1]
+    projected_height = float(span_points.max() - span_points.min())
+    focal = nominal_focal * (target_span / max(projected_height, 1e-6))
+    base_quad = _corners(0.0, focal, centre)
+    face_quad = _corners(depth_px, focal, centre)
+    assert base_quad is not None and face_quad is not None
+
+    all_points = np.vstack([base_quad, face_quad])
+    min_x, min_y = all_points.min(axis=0)
+    max_x, max_y = all_points.max(axis=0)
+    out_w = int(np.ceil(max_x - min_x)) + 2 * margin
+    out_h = int(np.ceil(max_y - min_y)) + 2 * margin
+    # Memory guard only: with the height normalised above, the canvas tracks
+    # the input size, so realistic lines never take this path.
+    if out_w * out_h > 16 * h * w:
+        return img
+    offset_x = margin - float(min_x)
+    offset_y = margin - float(min_y)
+
+    def _homography(height: float) -> np.ndarray:
+        origin = centre - height * axis_z - (w / 2.0) * axis_x + (h / 2.0) * axis_y
+        return np.array(
+            [
+                [
+                    focal * axis_x[0] + offset_x * axis_x[2],
+                    -focal * axis_y[0] - offset_x * axis_y[2],
+                    focal * origin[0] + offset_x * origin[2],
+                ],
+                [
+                    -focal * axis_x[1] + offset_y * axis_x[2],
+                    focal * axis_y[1] - offset_y * axis_y[2],
+                    -focal * origin[1] + offset_y * origin[2],
+                ],
+                [axis_x[2], -axis_y[2], origin[2]],
+            ],
+            dtype=np.float64,
+        )
+
+    bg_fill: float | tuple[float, ...] = (
+        float(bg[0]) if channels == 1 else tuple(float(v) for v in bg)
+    )
+
+    def _warp(page: np.ndarray, height: float, border: float | tuple[float, ...]) -> np.ndarray:
+        return cv2.warpPerspective(
+            page,
+            _homography(height),
+            (out_w, out_h),
+            flags=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=border,
+        )
+
+    # Paper: the page with the ink footprint erased, so the raised faces and
+    # walls provide all the ink pixels instead of a flat ghost underneath.
+    paper = img_f.copy()
+    paper[ink] = np.asarray(bg, dtype=np.float32)
+    out = _warp(paper, 0.0, bg_fill)
+
+    ink_pixels = img_f[ink]
+    if channels == 1:
+        ink_colour = float(np.median(ink_pixels))
+    else:
+        ink_colour = tuple(float(v) for v in np.median(ink_pixels, axis=0))
+
+    ink_page = ink.astype(np.float32)
+
+    # Cast shadow: the silhouette offset along a fixed page-space light
+    # direction (upper-left light, so the shadow falls down-right), blurred
+    # and composited on the page before the walls.
+    if shadow > 0.0:
+        shadow_sigma = max(1.0, 0.8 * depth_px)
+        shadow_shift = max(1.0, 1.15 * depth_px)
+        shadow_page = cv2.warpAffine(
+            ink_page,
+            np.array(
+                [[1.0, 0.0, 0.85 * shadow_shift], [0.0, 1.0, shadow_shift]],
+                dtype=np.float64,
+            ),
+            (w, h),
+            flags=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=0.0,
+        )
+        shadow_page = cv2.GaussianBlur(
+            shadow_page, (0, 0), sigmaX=shadow_sigma, sigmaY=shadow_sigma
+        )
+        shadow_warped = np.clip(_warp(shadow_page, 0.0, 0.0), 0.0, 1.0) * (0.75 * shadow)
+        shadow_alpha = shadow_warped[..., None] if channels == 3 else shadow_warped
+        out = out * (1.0 - shadow_alpha)
+
+    # Walls: one projected silhouette per height slice, far to near. Each
+    # slice moves with the page normal, so the walls converge with the plane.
+    slice_count = 10
+    for index in range(slice_count - 1):
+        height = depth_px * index / (slice_count - 1)
+        shade = 0.52 + 0.38 * (index / max(1, slice_count - 2))
+        mask = np.clip(_warp(ink_page, height, 0.0), 0.0, 1.0)
+        alpha = mask[..., None] if channels == 3 else mask
+        if channels == 1:
+            wall = float(np.clip(ink_colour * shade, 0.0, 255.0))
+        else:
+            wall = tuple(float(np.clip(value * shade, 0.0, 255.0)) for value in ink_colour)
+        out = out * (1.0 - alpha) + np.asarray(wall, dtype=np.float32) * alpha
+
+    # Top face: the front-most slice, in the sampled ink colour or the
+    # original rendered pixels.
+    face_mask = np.clip(_warp(ink_page, depth_px, 0.0), 0.0, 1.0)
+    face_alpha = face_mask[..., None] if channels == 3 else face_mask
+    if str(face_color).strip().lower() == "ink":
+        face_page = np.zeros_like(img_f)
+        face_page[ink] = img_f[ink]
+        face_pixels = _warp(face_page, depth_px, 0.0)
+        out = out * (1.0 - face_alpha) + face_pixels
+    else:
+        out = out * (1.0 - face_alpha) + np.asarray(ink_colour, dtype=np.float32) * face_alpha
+
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 # Registry
 
 # Methods that produce better results when operating on RGB input rather than grayscale.
@@ -1062,7 +1478,7 @@ _RGB_PREFERRED_METHODS: frozenset[str] = frozenset(
     }
 )
 
-# Unified registry: all 27 augmentation methods.
+# Unified registry: all 28 augmentation methods.
 AUG_METHODS: dict[str, Any] = {
     # Generator-side (scanner/camera degradation simulation)
     "sauvola": apply_sauvola,
@@ -1093,6 +1509,7 @@ AUG_METHODS: dict[str, Any] = {
     "morphological": apply_morphological,
     "anisotropic_dilation": apply_anisotropic_dilation,
     "luminous_halo": apply_luminous_halo,
+    "extrusion": apply_extrusion,
 }
 
 # Replace with Rust-accelerated implementations when available

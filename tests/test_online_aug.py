@@ -24,10 +24,10 @@ from khocr_gen.augmentation import (
 
 
 class TestUnifiedImports:
-    """Verify all 27 methods are available via the unified AUG_METHODS dict."""
+    """Verify all 28 methods are available via the unified AUG_METHODS dict."""
 
-    def test_has_27_methods(self):
-        assert len(AUG_METHODS) == 27
+    def test_has_28_methods(self):
+        assert len(AUG_METHODS) == 28
 
     def test_all_expected_names_present(self):
         expected = {
@@ -58,6 +58,7 @@ class TestUnifiedImports:
             "morphological",
             "anisotropic_dilation",
             "luminous_halo",
+            "extrusion",
         }
         assert set(AUG_METHODS) == expected
 

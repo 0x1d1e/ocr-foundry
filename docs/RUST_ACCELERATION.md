@@ -51,7 +51,7 @@ build missing a class/function you just added).
 
 ## What's accelerated
 
-### Augmentation (21 of 27 methods)
+### Augmentation (21 of 28 methods)
 
 `khocr_gen.augmentation.AUG_METHODS` transparently swaps in the native implementation for
 each method below when `HAS_RUST_ACCEL` is true; otherwise the pure-Python/OpenCV
@@ -66,8 +66,18 @@ Not accelerated (pure Python/Albumentations only): `distortion`, `albu_noise` (t
 wrappers around Albumentations' own compiled pipeline, no native win to be had),
 `gradient_illumination` (the Rust implementation is grayscale-only, but the renderer may
 pass RGB arrays through `_RGB_PREFERRED_METHODS`, so it's excluded until an RGB path is
-added), `extreme_resize`, `low_contrast_caption` (no native implementation yet), and
-`luminous_halo` (colored bloom is Python-only; a grayscale native path would drop the hue).
+added), `extreme_resize`, `low_contrast_caption` (no native implementation yet),
+`luminous_halo` (colored bloom is Python-only; a grayscale native path would drop the hue),
+and `extrusion` (pinhole projection, per-slice homographies and compositing are Python-only).
+
+**Constraint before adding a method to `_RUST_METHODS`.** The native dispatch path takes
+only `(image, intensity)`. `_wrap_grayscale_rust_fn` accepts `**kwargs` and silently
+discards them, so a method whose config carries extra knobs (`ExtrusionConfig.depth` and
+friends) would lose those knobs on every seeded run -- `_apply_augmentation` drops back to
+`PYTHON_AUG_METHODS` when a seed is set, but the unseeded path would call the wrapper. Do
+not add a knob-carrying method to `_RUST_METHODS` until `_wrap_grayscale_rust_fn` forwards
+kwargs to the native function (or the Rust signature is widened). Methods that take only
+`intensity` are unaffected.
 
 ### Font coverage
 

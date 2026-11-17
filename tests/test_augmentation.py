@@ -13,6 +13,7 @@ from khocr_gen.augmentation import (
     apply_brightness_contrast,
     apply_distortion,
     apply_elastic,
+    apply_extrusion,
     apply_geo_warp,
     apply_gradient_illumination,
     apply_hsv,
@@ -251,8 +252,8 @@ class TestDistortion:
 
 
 class TestUnifiedRegistry:
-    def test_has_27_methods(self):
-        assert len(AUG_METHODS) == 27
+    def test_has_28_methods(self):
+        assert len(AUG_METHODS) == 28
 
     def test_expected_names(self):
         expected = {
@@ -283,6 +284,7 @@ class TestUnifiedRegistry:
             "morphological",
             "anisotropic_dilation",
             "luminous_halo",
+            "extrusion",
         }
         assert set(AUG_METHODS) == expected
 
@@ -292,16 +294,18 @@ class TestUnifiedRegistry:
 
     def test_all_accept_image_and_intensity(self):
         img = _make_test_image()
-        # extreme_resize deliberately changes shape: its "intensity" is an
-        # absolute target height in pixels, not a [0, 1] fraction, and the
-        # resize back to line height happens in the rendering pipeline
+        # Two methods deliberately change shape. extreme_resize's "intensity"
+        # is an absolute target height in pixels, not a [0, 1] fraction, and
+        # the resize back to line height happens in the rendering pipeline
         # (ImageRenderer._apply_augmentation), not in the aug function itself.
-        shape_preserving = {name for name in AUG_METHODS if name != "extreme_resize"}
+        # extrusion warps the page into a canvas sized from the projected quad,
+        # which the pipeline likewise normalises back to line height.
+        shape_preserving = {"extreme_resize", "extrusion"}
         for name, fn in AUG_METHODS.items():
             try:
                 result = fn(img.copy(), 0.5)
                 assert result is not None, f"{name} returned None"
-                if name in shape_preserving:
+                if name not in shape_preserving:
                     assert result.shape == img.shape, f"{name} changed shape"
             except Exception as e:
                 pytest.fail(f"{name} raised {e}")
@@ -660,6 +664,434 @@ class TestLuminousHalo:
         assert oys.min() <= ys.max() and oys.max() >= ys.min()
         assert oxs.min() <= xs.max() and oxs.max() >= xs.min()
         assert oys.min() >= 0 and oys.max() < result.shape[0]
+
+
+class TestExtrusion:
+    """Geometry-only 3D extrusion: warp, walls, shadow. Deterministic."""
+
+    @staticmethod
+    def _strip(h: int = 64, w: int = 420) -> np.ndarray:
+        img = np.full((h, w), 245, dtype=np.uint8)
+        for x in range(20, 400, 60):
+            img[14:46, x : x + 36] = 20
+        return img
+
+    def test_uint8_grayscale_with_ink_inside_border(self):
+        import random
+
+        img = self._strip()
+        random.seed(7)
+        out = apply_extrusion(img, 0.8)
+        assert out.dtype == np.uint8
+        assert out.ndim == 2
+        # Geometry ran: a new canvas came back, not the untouched input.
+        assert out is not img
+        assert out.shape != img.shape
+        ink = out < 128
+        assert ink.any()
+        source_ink = int((img < 128).sum())
+        # Warp + walls and perspective shrinking: no marks added or removed.
+        assert 0.45 < int(ink.sum()) / source_ink < 1.6
+        # The output carries a background margin, so nothing is clipped.
+        assert not ink[0].any() and not ink[-1].any()
+        assert not ink[:, 0].any() and not ink[:, -1].any()
+
+    @staticmethod
+    def _median_component_height(img: np.ndarray) -> float:
+        import cv2
+
+        mask = (img < 128).astype(np.uint8)
+        count, _labels, stats, _centroids = cv2.connectedComponentsWithStats(
+            mask, connectivity=8
+        )
+        heights = [
+            int(stats[index, cv2.CC_STAT_HEIGHT])
+            for index in range(1, count)
+            if int(stats[index, cv2.CC_STAT_AREA]) >= 8
+        ]
+        assert heights
+        return float(np.median(heights))
+
+    @staticmethod
+    def _baseline_slope(img: np.ndarray) -> float:
+        """Slope of the per-column ink bottoms: 0 when the line is level."""
+        ink = img < 128
+        bottoms: list[tuple[float, float]] = []
+        for x in np.flatnonzero(ink.any(axis=0)):
+            rows = np.flatnonzero(ink[:, x])
+            if rows.size >= 6:
+                bottoms.append((float(x), float(rows.max())))
+        assert len(bottoms) >= 20
+        points = np.asarray(bottoms)
+        return float(np.polyfit(points[:, 0], points[:, 1], 1)[0])
+
+    @pytest.mark.parametrize("width", [371, 900])
+    @pytest.mark.parametrize("intensity", [0.9, 0.5])
+    def test_pipeline_preserves_glyph_height(self, width, intensity):
+        """After the caller's fit-to-height resize, glyph size is preserved.
+
+        The plate is fitted to the height *inside* the border, so the canvas
+        comes back at the input height and the resize is ~1:1. The pose is
+        damped to protect the same budget, which is why the tilt fades at
+        wide aspects (see the tilt test).
+        """
+        import random
+        from unittest.mock import MagicMock
+
+        from khocr_gen.config import GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        h = 48
+        img = np.full((h, width), 245, dtype=np.uint8)
+        for x in range(20, width - 40, 60):
+            img[9:39, x : x + 22] = 20
+        clean_height = self._median_component_height(img)
+        assert clean_height == 30.0
+
+        random.seed(7)
+        raw = apply_extrusion(img, intensity)
+        # Geometry ran, and the augmented canvas is the input height (the
+        # margin lives inside it), so the pipeline resize scales by ~1.
+        assert raw is not img
+        assert raw.shape[0] <= 1.1 * h
+
+        renderer = ImageRenderer(
+            MagicMock(), GenerationConfig(color_mode=1, image_height=h)
+        )
+        out = renderer._resize_to_target(raw, h)
+        assert out.shape[0] == h
+
+        ratio = self._median_component_height(out) / clean_height
+        assert ratio >= 0.85, f"post-pipeline glyph scale {ratio:.3f}"
+
+    def test_pose_fit_defaults_to_damp(self):
+        import random
+
+        img = self._strip()
+        random.seed(5)
+        default = apply_extrusion(img, 0.8)
+        random.seed(5)
+        damp = apply_extrusion(img, 0.8, pose_fit="damp")
+        np.testing.assert_array_equal(default, damp)
+
+    def test_pose_fit_does_not_change_rng_draw_order(self):
+        """Both modes consume exactly the same three pose draws.
+
+        The pose is drawn before the geometry branch, so the seeded sequence
+        (and therefore every later draw in the process) is identical.
+        """
+        import random
+
+        img = self._strip()
+        states = []
+        for mode in ("damp", "zoom"):
+            random.seed(3)
+            apply_extrusion(img, 0.8, pose_fit=mode)
+            states.append(random.getstate())
+        assert states[0] == states[1]
+
+    def test_pose_fit_zoom_trades_glyphs_for_tilt(self):
+        """`zoom` keeps the canvas height but spends glyph size on the tilt.
+
+        Same input, same seed: the sampled pose is identical, `damp` halves it
+        until the glyph budget clears, `zoom` takes it whole. Both canvases
+        come back at the input height, so the difference is the trade, not a
+        resize.
+        """
+        import random
+        from unittest.mock import MagicMock
+
+        from khocr_gen.config import GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        h, w = 48, 900
+        img = np.full((h, w), 245, dtype=np.uint8)
+        for x in range(20, w - 40, 60):
+            img[9:39, x : x + 22] = 20
+        clean_height = self._median_component_height(img)
+
+        renderer = ImageRenderer(
+            MagicMock(), GenerationConfig(color_mode=1, image_height=h)
+        )
+        measured: dict[str, tuple[float, float]] = {}
+        for mode in ("damp", "zoom"):
+            random.seed(7)
+            raw = apply_extrusion(img, 0.9, pose_fit=mode)
+            assert raw is not img
+            assert raw.shape[0] <= 1.1 * h, f"{mode} canvas {raw.shape}"
+            border_ink = raw < 128
+            assert not border_ink[0].any() and not border_ink[-1].any()
+            assert not border_ink[:, 0].any() and not border_ink[:, -1].any()
+            out = renderer._resize_to_target(raw, h)
+            assert out.shape[0] == h
+            measured[mode] = (
+                self._median_component_height(out) / clean_height,
+                self._baseline_slope(out),
+            )
+
+        damp_ratio, damp_slope = measured["damp"]
+        zoom_ratio, zoom_slope = measured["zoom"]
+        assert damp_ratio >= 0.85, f"damp glyph scale {damp_ratio:.3f}"
+        assert zoom_ratio < damp_ratio, f"zoom glyph scale {zoom_ratio:.3f}"
+        assert abs(zoom_slope) > 5 * abs(damp_slope), (
+            f"zoom slope {zoom_slope:.4f} vs damp {damp_slope:.4f}"
+        )
+
+    def test_aspect_beyond_documented_bound_returns_input(self):
+        """A line longer than 4096:1 is left untouched, not shrunken."""
+        h = 32
+        width = int(h * 4096) + 8
+        img = np.full((h, width), 255, dtype=np.uint8)
+        img[8:24, 20 : width - 40] = 20
+        assert apply_extrusion(img, 0.9) is img
+
+    def test_rgb_preserves_channels(self):
+        img = np.stack([self._strip()] * 3, axis=-1)
+        out = apply_extrusion(img, 0.8)
+        assert out.dtype == np.uint8
+        assert out.ndim == 3
+        assert out.shape[2] == 3
+        assert (out < 128).any()
+
+    def test_face_color_ink_keeps_rendered_pixels(self):
+        img = np.stack([self._strip()] * 3, axis=-1)
+        img[self._strip() < 128] = (180, 20, 20)
+        out = apply_extrusion(img, 0.8, face_color="ink")
+        assert out.ndim == 3
+        # The face still carries the original red ink, not a flat sample.
+        core = out.reshape(-1, 3)
+        reddish = (core[:, 0] > 120) & (core[:, 1] < 90) & (core[:, 2] < 90)
+        assert reddish.sum() > 40
+
+    def test_tilts_baseline_and_scales_glyph_height(self):
+        """At a canvas tall enough for the glyph budget, the full pose shows.
+
+        On the 48 px OCR canvas the fixed border leaves only ~87% of the
+        height for the plate, so the same pose is damped hard to keep glyph
+        size; that tradeoff is covered by the pipeline glyph test.
+        """
+        import random
+
+        h, w = 128, 420
+        img = np.full((h, w), 245, dtype=np.uint8)
+        for x in range(20, w - 40, 60):
+            img[49:79, x : x + 22] = 20
+
+        random.seed(3)
+        out = apply_extrusion(img, 1.0, depth=0.25, yaw=30.0, pitch=22.0)
+        ink = out < 128
+        assert ink.any()
+
+        columns = np.flatnonzero(ink.any(axis=0))
+        bottoms: list[tuple[float, float]] = []
+        heights: list[float] = []
+        for x in columns:
+            rows = np.flatnonzero(ink[:, x])
+            if rows.size < 6:
+                continue
+            bottoms.append((float(x), float(rows.max())))
+            heights.append(float(rows.size))
+        assert len(bottoms) > 20
+
+        # Baseline tilts: per-column ink bottoms are not horizontal.
+        points = np.asarray(bottoms)
+        slope = float(np.polyfit(points[:, 0], points[:, 1], 1)[0])
+        assert abs(slope) > 0.02
+
+        # Perspective scales glyph height monotonically across the page.
+        # Per-column extents are noisy at glyph edges; compare band medians.
+        values = np.asarray(heights)
+        third = len(values) // 3
+        left = float(np.median(values[:third]))
+        middle = float(np.median(values[third : 2 * third]))
+        right = float(np.median(values[2 * third :]))
+        bands = (left, middle, right)
+        assert abs(bands[0] - bands[2]) >= 2.0
+        assert bands == tuple(sorted(bands)) or bands == tuple(sorted(bands, reverse=True))
+
+    def test_noop_guards_return_input_unchanged(self):
+        blank = np.full((48, 200), 255, dtype=np.uint8)
+        np.testing.assert_array_equal(apply_extrusion(blank, 0.8), blank)
+
+        faint = np.full((48, 200), 240, dtype=np.uint8)
+        faint[10:38, 20:180] = 228
+        np.testing.assert_array_equal(apply_extrusion(faint, 0.8), faint)
+
+        short = np.full((48, 200), 255, dtype=np.uint8)
+        short[20:24, 20:180] = 0
+        np.testing.assert_array_equal(apply_extrusion(short, 0.8), short)
+
+        mostly = np.zeros((48, 96), dtype=np.uint8)
+        mostly[1:-1, 1:-1] = 255
+        np.testing.assert_array_equal(apply_extrusion(mostly, 0.8), mostly)
+
+        odd = np.zeros((48, 96, 4), dtype=np.uint8)
+        odd[:, 20:60] = 255
+        np.testing.assert_array_equal(apply_extrusion(odd, 0.8), odd)
+
+    def test_noop_guards_return_input_unchanged_in_zoom(self):
+        """`zoom` skips damping, not the guards: the same inputs pass through."""
+        cases = []
+        cases.append(np.full((48, 200), 255, dtype=np.uint8))
+        faint = np.full((48, 200), 240, dtype=np.uint8)
+        faint[10:38, 20:180] = 228
+        cases.append(faint)
+        short = np.full((48, 200), 255, dtype=np.uint8)
+        short[20:24, 20:180] = 0
+        cases.append(short)
+        mostly = np.zeros((48, 96), dtype=np.uint8)
+        mostly[1:-1, 1:-1] = 255
+        cases.append(mostly)
+        odd = np.zeros((48, 96, 4), dtype=np.uint8)
+        odd[:, 20:60] = 255
+        cases.append(odd)
+        for case in cases:
+            np.testing.assert_array_equal(
+                apply_extrusion(case, 0.8, pose_fit="zoom"), case
+            )
+
+    def test_same_seed_same_result(self):
+        import random
+
+        img = self._strip()
+        random.seed(11)
+        first = apply_extrusion(img, 0.8)
+        random.seed(11)
+        second = apply_extrusion(img, 0.8)
+        np.testing.assert_array_equal(first, second)
+
+        diverged = False
+        for seed in range(12, 30):
+            random.seed(seed)
+            if not np.array_equal(first, apply_extrusion(img, 0.8)):
+                diverged = True
+                break
+        assert diverged
+
+    def test_registry_uses_python_implementation(self):
+        from khocr_gen.augmentation import PYTHON_AUG_METHODS
+
+        assert AUG_METHODS["extrusion"] is apply_extrusion
+        assert PYTHON_AUG_METHODS["extrusion"] is apply_extrusion
+
+    def test_guarded_for_short_text(self):
+        from khocr_gen.augmentation import TEXT_HEIGHT_GUARDED_METHODS
+
+        assert "extrusion" in TEXT_HEIGHT_GUARDED_METHODS
+
+
+class TestMethodKnobForwarding:
+    """Method-specific config fields reach the augmentation function as kwargs."""
+
+    def test_extrusion_knobs_forwarded(self, monkeypatch):
+        from unittest.mock import MagicMock
+
+        import khocr_gen.rendering as rendering_mod
+        from khocr_gen.config import ExtrusionConfig, GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        received: dict[str, object] = {}
+
+        def fake(img, intensity, **kwargs):
+            received.update(kwargs)
+            return img
+
+        monkeypatch.setitem(rendering_mod.AUG_METHODS, "extrusion", fake)
+        renderer = ImageRenderer(MagicMock(), GenerationConfig(color_mode=1))
+        img = np.full((48, 200), 255, dtype=np.uint8)
+        method_cfg = ExtrusionConfig(
+            prob=1.0,
+            min=0.3,
+            max=0.9,
+            depth=0.2,
+            yaw=30.0,
+            pitch=20.0,
+            shadow=0.7,
+            face_color="ink",
+        )
+        out = renderer._apply_augmentation(img, "extrusion", 0.5, method_cfg=method_cfg)
+        assert out is not None
+        assert received == {
+            "depth": 0.2,
+            "yaw": 30.0,
+            "pitch": 20.0,
+            "shadow": 0.7,
+            "face_color": "ink",
+            "pose_fit": "damp",
+        }
+
+    def test_generic_method_receives_no_kwargs(self, monkeypatch):
+        from unittest.mock import MagicMock
+
+        import khocr_gen.rendering as rendering_mod
+        from khocr_gen.config import AugMethodConfig, GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        received: dict[str, object] = {}
+
+        def fake(img, intensity, **kwargs):
+            received.update(kwargs)
+            return img
+
+        monkeypatch.setitem(rendering_mod.AUG_METHODS, "distortion", fake)
+        renderer = ImageRenderer(MagicMock(), GenerationConfig(color_mode=1))
+        img = np.full((48, 200), 255, dtype=np.uint8)
+        out = renderer._apply_augmentation(
+            img, "distortion", 0.5, method_cfg=AugMethodConfig(prob=1.0, min=0.1, max=0.9)
+        )
+        assert out is not None
+        assert received == {}
+
+    def test_non_dataclass_config_does_not_abort(self, monkeypatch):
+        # The public `augment_image` API accepts duck-typed configs; reading
+        # dataclass fields off one must not take generation down.
+        from unittest.mock import MagicMock
+
+        import khocr_gen.rendering as rendering_mod
+        from khocr_gen.config import GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        received: list[dict[str, object]] = []
+
+        def fake(img, intensity, **kwargs):
+            received.append(dict(kwargs))
+            return img
+
+        class DuckConfig:
+            enabled = True
+            prob = 1.0
+
+            @staticmethod
+            def sample_intensity():
+                return 0.5
+
+        monkeypatch.setitem(rendering_mod.AUG_METHODS, "distortion", fake)
+        renderer = ImageRenderer(MagicMock(), GenerationConfig(color_mode=1))
+        img = np.full((48, 200), 255, dtype=np.uint8)
+        results = renderer.augment_image(img, [("distortion", DuckConfig())])
+        assert results and results[0][0] == "distortion"
+        assert received == [{}]
+
+    def test_augment_image_forwards_knobs(self, monkeypatch):
+        from unittest.mock import MagicMock
+
+        import khocr_gen.rendering as rendering_mod
+        from khocr_gen.config import ExtrusionConfig, GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        received: list[dict[str, object]] = []
+
+        def fake(img, intensity, **kwargs):
+            received.append(dict(kwargs))
+            return img
+
+        monkeypatch.setitem(rendering_mod.AUG_METHODS, "extrusion", fake)
+        renderer = ImageRenderer(MagicMock(), GenerationConfig(color_mode=1))
+        img = np.full((48, 200), 255, dtype=np.uint8)
+        method_cfg = ExtrusionConfig(prob=1.0, min=0.3, max=0.9, depth=0.18)
+        results = renderer.augment_image(img, [("extrusion", method_cfg)])
+        assert results and results[0][0] == "extrusion"
+        assert received and received[0]["depth"] == 0.18
 
 
 class TestAlbumentationsFailureLogging:

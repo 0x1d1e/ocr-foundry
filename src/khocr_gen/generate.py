@@ -35,7 +35,7 @@ def run(args: argparse.Namespace) -> int:
 
     try:
         gen_cfg = GenerationConfig.from_args(args)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, KhocrGenError) as exc:
         print(f"error: {exc}")
         return 2
 

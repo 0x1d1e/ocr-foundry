@@ -1,0 +1,72 @@
+# OCR Foundry recipe: "raised (extruded) lettering on a tilted plane".
+# Combines the extrusion geometry knobs with blur and JPEG degradation so one
+# run mixes 3D-tilted samples with degraded and clean text.
+# The pipeline still applies exactly one method per image; varieties are mixed
+# by probability weight, and clean-prob takes its share first.
+# Run: khocr-gen generate -c configs/extrusion-3d.yml --corpus corpus/corpus.txt
+# (override corpus/fonts/output on the command line as needed)
+height: 64                       # taller canvas: a tilted page is foreshortened
+width: null                      # variable width (wrap tight to the line)
+color-mode: 3                    # RGB so extrusion-face-color: ink keeps real pixels
+fonts: fonts/
+font-mode: random
+copies: 1
+mixed-font-prob: 0.0
+retry-limit: 10
+
+line-height-mode: fixed
+font-size-mode: fixed
+vertical-padding-mode: fixed
+
+# Corpus
+corpus: corpus/corpus.txt
+min-length: 1
+max-length: 40
+lines: 0                         # 0 = all
+split-ratios: [80, 10, 10]
+seed: 42                         # a fixed seed gives per-sample reproducible poses
+record-metadata: true
+
+# Output
+output: data_extrusion_3d
+output-format: png               # lossless: keeps the extruded walls crisp
+storage: raw
+overwrite: false
+
+# Clean draws take an absolute 10% slice before weighted selection.
+clean-prob: 0.1
+
+# --- The 3D look -----------------------------------------------------------
+# 0.55 of the 0.90 weighted augmented total: 61.1% of augmented draws
+# (blur 22.2%, JPEG 16.7%); clean-prob takes 10% of all draws.
+extrusion-prob: 0.55
+extrusion-min: 0.3               # intensity scales the pose: 0.5 + 0.5 * intensity
+extrusion-max: 0.9
+extrusion-depth: 0.22            # (0, 0.5]: wall height as a fraction of ink height
+extrusion-yaw: 30                # [0, 60): max absolute yaw in degrees
+extrusion-pitch: 20              # [0, 60): max absolute pitch in degrees
+extrusion-shadow: 0.6            # [0, 1]: cast-shadow opacity
+extrusion-face-color: ink        # auto = sampled ink colour | ink = rendered pixels
+extrusion-pose-fit: zoom         # full sampled tilt: the bold 3D look, smaller glyphs
+
+# --- Companion degradations so the run is not extrusion-only ---------------
+blur-prob: 0.2                   # motion/median/Gaussian blur
+blur-min: 0.1
+blur-max: 0.4
+
+jpeg-compression-prob: 0.15      # compression artifacts on top of clean text
+jpeg-compression-min: 0.1
+jpeg-compression-max: 0.9
+
+# --- Disable the default-on methods so the weights above are predictable ---
+# Why: methods left at their generate.yml defaults would take a share of the
+# augmented draws and dilute the extrusion variety this recipe exists for.
+# albu-noise defaults on (0.4) and hsv is off; both are muted so the shares
+# stated above are exact.
+sauvola-prob: 0.0
+geo-warp-prob: 0.0
+distortion-prob: 0.0
+salt-pepper-prob: 0.0
+background-texture-prob: 0.0
+albu-noise-prob: 0.0
+hsv-prob: 0.0
