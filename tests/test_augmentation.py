@@ -979,6 +979,108 @@ class TestExtrusion:
 
         assert "extrusion" in TEXT_HEIGHT_GUARDED_METHODS
 
+    @staticmethod
+    def _solid_components(img: np.ndarray) -> int:
+        """Connected blobs of solid ink.
+
+        Only pixels at least 81% of the way from paper to ink count, so the
+        bilinear blend inside a surviving gap is not mistaken for a wall. The
+        rendered line is two-tone, so this is a legibility measure: two marks
+        fused by a thin grey bridge are one blob, as an OCR decoder sees them.
+        """
+        import cv2
+
+        mask = (img < 48).astype(np.uint8)
+        count, _labels, stats, _centroids = cv2.connectedComponentsWithStats(
+            mask, connectivity=8
+        )
+        return sum(
+            1
+            for index in range(1, count)
+            if int(stats[index, cv2.CC_STAT_AREA]) >= 8
+        )
+
+    @staticmethod
+    def _dense_line(gap: int = 2, h: int = 48, w: int = 240) -> np.ndarray:
+        """Six-pixel bars, *gap* pixels apart, inside a 48 px canvas."""
+        img = np.full((h, w), 255, dtype=np.uint8)
+        x = 10
+        while x + 6 <= w - 10:
+            img[15:33, x : x + 6] = 0
+            x += 6 + gap
+        return img
+
+    def test_dense_gaps_keep_components_separate(self, monkeypatch):
+        """`depth=0.5` is capped at half the 2 px gap; glyphs stay separate.
+
+        At 18 px ink height the configured depth is 9 px, and walls that deep
+        bridge 2 px gaps and collapse the whole line into a few blobs. The
+        clamp uses 1 px, and the pipeline keeps every bar its own component.
+        The unclamped draw below proves the assertion tests the cap, not the
+        resampling.
+        """
+        import random
+        from unittest.mock import MagicMock
+
+        import khocr_gen.augmentation as augmentation
+        from khocr_gen.config import ExtrusionConfig, GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        img = self._dense_line()
+        clean = self._solid_components(img)
+        assert clean >= 20
+
+        cfg = ExtrusionConfig(prob=1.0, min=0.3, max=0.9, depth=0.5)
+        renderer = ImageRenderer(
+            MagicMock(), GenerationConfig(color_mode=1, image_height=img.shape[0])
+        )
+
+        random.seed(21)
+        out = renderer._apply_augmentation(
+            img, "extrusion", 0.9, img.shape[0], method_cfg=cfg
+        )
+        assert out is not None
+        assert self._solid_components(out) >= clean
+
+        monkeypatch.setattr(augmentation, "_EXTRUSION_GAP_DEPTH_RATIO", 10.0)
+        random.seed(21)
+        unclamped = renderer._apply_augmentation(
+            img, "extrusion", 0.9, img.shape[0], method_cfg=cfg
+        )
+        assert unclamped is not None
+        assert self._solid_components(unclamped) < clean
+
+    def test_sparse_line_uses_full_configured_depth(self):
+        """Wide gaps leave the knob in charge: walls grow with `depth`."""
+        import random
+
+        from khocr_gen.augmentation import _extrusion_depth_px
+
+        sparse = np.full((48, 300), 255, dtype=np.uint8)
+        for x in range(10, 290, 30):
+            sparse[17:31, x : x + 6] = 0
+        sparse_ink = sparse < 128
+        # 14 px ink height: 0.2 -> 2.8 px, 0.4 -> 5.6 px. No gap is narrow
+        # enough to cap either value.
+        assert _extrusion_depth_px(0.2, 14, sparse_ink) == pytest.approx(2.8)
+        assert _extrusion_depth_px(0.4, 14, sparse_ink) == pytest.approx(5.6)
+
+        dense_ink = self._dense_line() < 128
+        assert _extrusion_depth_px(0.5, 18, dense_ink) == pytest.approx(1.0)
+
+        blob = np.zeros((48, 120), dtype=bool)
+        blob[10:40, 20:80] = True
+        assert _extrusion_depth_px(0.5, 30, blob) == pytest.approx(15.0)
+
+        # The rendered wall geometry follows the same value: the cast shadow
+        # is scaled from it, so a deeper knob covers more shaded paper.
+        shaded = []
+        for depth in (0.2, 0.4):
+            random.seed(21)
+            out = apply_extrusion(sparse, 0.9, depth=depth, pose_fit="damp")
+            shaded.append(int(((out > 128) & (out < 238)).sum()))
+        assert shaded[1] > shaded[0]
+
 
 class TestMethodKnobForwarding:
     """Method-specific config fields reach the augmentation function as kwargs."""

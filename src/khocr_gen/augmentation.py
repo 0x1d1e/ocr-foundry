@@ -1078,6 +1078,47 @@ _EXTRUSION_MIN_GLYPH_SCALE = 0.85
 # Realistic OCR crops are far below this.
 _EXTRUSION_MAX_ASPECT = 4096.0
 
+# Largest wall depth, as a fraction of the narrowest ink-free column gap on the
+# line, that keeps neighbouring glyphs apart. A wall moves the silhouette by
+# about the depth on the page, so a wall deeper than half a gap meets the
+# neighbour's wall halfway and the two glyphs fuse into one blob. Dense scripts
+# (Khmer stacks, diacritics) have gaps of 1-2 px, where the configured depth
+# would bridge them; this cap keeps the line separable without touching the
+# pose, the RNG draw order or the label.
+_EXTRUSION_GAP_DEPTH_RATIO = 0.5
+
+
+def _extrusion_min_column_gap(ink: np.ndarray) -> int | None:
+    """Narrowest run of ink-free columns flanked by ink, or ``None``.
+
+    Leading and trailing page margins are not gaps: they are not bounded by
+    ink on both sides, so a wall cannot bridge them into a neighbour. A line
+    whose ink columns are contiguous (one touching blob) has no measurable
+    gap and returns ``None``.
+    """
+    occupied = np.flatnonzero(ink.any(axis=0))
+    if occupied.size < 2:
+        return None
+    gaps = np.diff(occupied) - 1
+    interior = gaps[gaps > 0]
+    return int(interior.min()) if interior.size else None
+
+
+def _extrusion_depth_px(depth: float, ink_height: int, ink: np.ndarray) -> float:
+    """Effective wall height in page pixels.
+
+    The configured *depth* (with the 2 px floor) is the upper bound. Walls may
+    not reach further than half the line's narrowest interior gap, or they meet
+    the neighbouring glyph's wall and fuse the pair; when no interior gap is
+    measurable -- a single touching blob -- there is nothing to fuse and the
+    configured depth is used unchanged.
+    """
+    configured = max(2.0, depth * ink_height)
+    gap_px = _extrusion_min_column_gap(ink)
+    if gap_px is None:
+        return configured
+    return min(configured, _EXTRUSION_GAP_DEPTH_RATIO * gap_px)
+
 
 def _extrusion_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float) -> np.ndarray:
     """Page-to-camera rotation: yaw about the vertical, then pitch, then roll.
@@ -1116,7 +1157,11 @@ def apply_extrusion(
 
     Knobs (sampled pose strengths scale with *intensity*):
 
-    * ``depth`` -- extrusion depth as a fraction of ink height, (0, 0.5]
+    * ``depth`` -- extrusion depth as a fraction of ink height, (0, 0.5];
+      an upper bound, not an exact wall height: the effective wall depth in
+      pixels is additionally capped at half the line's narrowest interior
+      ink-free column gap, because deeper walls meet the neighbouring glyph's
+      walls and fuse the pair (see below)
     * ``yaw`` / ``pitch`` -- maximum absolute tilt in degrees, [0, 60); the
       sign of each is drawn independently, so the page can fall away in any
       of four directions
@@ -1147,6 +1192,18 @@ def apply_extrusion(
     differ only in which side pays. Lines at or beyond 4096:1 are left
     untouched in either mode rather than risking a degenerate plate; that is
     far beyond any realistic OCR crop.
+
+    Walls are also bounded by the line's own typography. ``depth`` is the
+    upper bound, but the wall height in pixels is capped at half the line's
+    narrowest interior ink-free column gap (measured from the ink mask).
+    Dense scripts leave only 1-2 px between stacked marks; at the configured
+    depth those walls reach across the gap, meet the neighbour's walls and
+    fuse glyphs into one connected blob, which keeps the label but destroys
+    the sample. Capping preserves the connected components (and therefore
+    legibility); the appearance gives way, not the label. When no interior
+    gap is measurable -- one touching blob -- the configured depth is used
+    unchanged. The cap does not draw from the RNG, so the seeded pose
+    sequence is identical with and without it.
 
     Guards return the untouched input: an unsupported channel count, a side
     shorter than 6 px, no ink, a mostly-ink canvas, ink shorter than 6 px, a
@@ -1212,7 +1269,10 @@ def apply_extrusion(
     size = float(max(h, w))
     nominal_focal = 1.6 * size
     page_distance = 1.9 * size
-    depth_px = max(2.0, depth * ink_height)
+    # Legibility bound: walls may not cross half the line's narrowest gap, or
+    # they meet the neighbouring glyph and fuse the pair. The configured depth
+    # stays the upper bound (see `_extrusion_depth_px`).
+    depth_px = _extrusion_depth_px(depth, ink_height, ink)
     # 2% of the short side: enough that no ink touches the border, and it
     # does not grow with the line the way a long-side margin did.
     margin = int(min(24, max(3, round(0.02 * min(h, w)))))

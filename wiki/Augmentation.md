@@ -322,7 +322,8 @@ shading are the only changes, so the line stays a valid OCR label. Not the rende
 `shadow`/`echo` effects (those are stylised text fills with no perspective).
 
 - **Knobs** (CLI `--extrusion-<knob>`, YAML `extrusion-<knob>`):
-  - `depth` `(0, 0.5]`, default `0.12` — extrusion depth as a fraction of ink height
+  - `depth` `(0, 0.5]`, default `0.12` — extrusion depth as a fraction of ink height, an
+    *upper bound* (see the legibility clamp below)
   - `yaw` `[0, 60)`, default `26` — maximum absolute yaw in degrees
   - `pitch` `[0, 60)`, default `18` — maximum absolute pitch in degrees
   - `shadow` `[0, 1]`, default `0.55` — cast-shadow opacity
@@ -359,6 +360,21 @@ shading are the only changes, so the line stays a valid OCR label. Not the rende
     spend a smaller share of their height on the border, so more tilt survives: a 128 px
     canvas keeps the configured pose (baseline slope > 0.02 at intensity 1.0 with `yaw=30`,
     `pitch=22`).
+- **Legibility clamp on wall depth.** `depth` is an upper bound, not the exact wall
+  height. The wall depth in pixels is capped at **half the line's narrowest interior
+  ink-free column gap**, measured from the ink mask; leading and trailing page margins
+  are not gaps. Why: a wall moves the silhouette by about its depth, so a wall deeper
+  than half a gap meets the neighbouring glyph's wall and fuses the pair into one
+  connected blob. Dense scripts (Khmer stacks and diacritics) leave only 1–2 px between
+  marks, where the configured depth bridges them: on four Khmer corpus lines at `h=64`,
+  seed 21, `zoom`/`depth 0.22` kept `0.88 / 0.08 / 0.40 / 0.75` of the clean connected
+  components, and the fix raises that to `1.00 / 0.31 / 0.80 / 1.00` (`damp`:
+  `1.00 / 0.46 / 0.80 / 1.50` to `1.00 / 0.69 / 0.80 / 1.00`; the `1.50` is extra
+  shadow-split blobs, not glyphs). The label never changes either way, so this is a
+  legibility bound, not a label one. If no interior gap is measurable (one touching
+  blob), the configured depth is used unchanged. The clamp draws no RNG, so the seeded
+  pose sequence is identical with and without it; `damp`/`zoom` fitting, the guards and
+  the RNG draw order are unchanged. Appearance gives way, not the sample.
 - **Margin** is 2% of the *short* side, minimum 3 px and capped at 24 px (it does not grow
   with the line), and nothing is clipped at the border: the plate sits entirely inside the
   canvas. On a 48 px canvas the two 3 px borders are inside the fitted height, which is why
