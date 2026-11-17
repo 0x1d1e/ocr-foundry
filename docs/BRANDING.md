@@ -19,18 +19,18 @@ khocr-gen --help
 khocr-gen --version
 ```
 
-v0.2.0 is the `ocr-foundry` release, and `khocr-gen` on PyPI is the deprecated
-redirect. `khocr-gen` 0.2.0 contains no code and depends on `ocr-foundry`;
-`khocr-gen==0.1.13` is the last standalone release. If 0.1.13 is installed,
-upgrade or remove it before installing `ocr-foundry`, because both distributions
-would otherwise provide the `khocr-gen` command.
+`ocr-foundry` 0.2.1 is the release in this tree, and `khocr-gen` on PyPI is the
+deprecated redirect. `khocr-gen` 0.2.0 contains no code and depends on
+`ocr-foundry`; `khocr-gen==0.1.13` is the last standalone release. If 0.1.13 is
+installed, upgrade or remove it before installing `ocr-foundry`, because both
+distributions would otherwise provide the `khocr-gen` command.
 Both commands dispatch to `khocr_gen.cli:main`. Help and parser errors use the
 invoked command name. `python -m khocr_gen.cli` also works and displays
 `ocr-foundry` in usage. Both top-level help pages describe OCR Foundry.
 
-`ocr-foundry --version` reports `OCR Foundry 0.2.0 (ocr-foundry 0.2.0)`.
+`ocr-foundry --version` reports `OCR Foundry 0.2.1 (ocr-foundry 0.2.1)`.
 For compatibility with existing scripts, `khocr-gen --version` still reports
-exactly `khocr-gen 0.2.0`. Both versions come from the installed `ocr-foundry`
+exactly `khocr-gen 0.2.1`. Both versions come from the installed `ocr-foundry`
 distribution (with fallback to `khocr-gen`).
 
 ## Compatibility contracts
@@ -67,9 +67,10 @@ through the executable installed by `ocr-foundry`.
 ## Scope of the name change
 
 The repository and wiki base URL is `https://github.com/0x1d1e/ocr-foundry`.
-Transfer and rename are complete. v0.2.0 is the `ocr-foundry` release, and
-`khocr-gen` on PyPI is the deprecated redirect. See the
-[release runbook](RELEASE_0.2.md).
+Transfer and rename are complete. `ocr-foundry` 0.2.1 is the release in this tree,
+and `khocr-gen` on PyPI is the deprecated redirect. See the
+[0.2 release plan](RELEASE_0.2.md) and the
+[0.2.1 release record](RELEASE_0.2.1.md).
 Python imports remain `khocr_gen`, the optional Rust crate remains `khocr-gen-core`,
 and environment variables remain `KHOCR_GEN_*`.
 Source wiki edits take effect on the public wiki only after a separately authorized publication.

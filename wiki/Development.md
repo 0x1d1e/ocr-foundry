@@ -118,15 +118,17 @@ Publishing is automated by `.github/workflows/publish.yml`:
 - The publish step is skipped when `PYPI_TOKEN` is missing. A green run can mean no upload.
 - There is no dependency on the CI workflow, tag/version validation, or GitHub Release creation.
 
-For pending v0.2.0, follow the
-[release runbook](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
+The pending release is v0.2.1; follow the
+[0.2.1 release record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.1.md).
 Repository transfer and rename are complete. Require all checks on the
-exact release commit before any tag push. Package version `0.2.0` is already set;
-the matching tag will be `v0.2.0`. Date the pending changelog only when release
-readiness is established. Tagging, uploading, publishing a GitHub Release and
-publishing wiki pages are separate external actions requiring authorization.
-Verify the actual files and version on [PyPI](https://pypi.org/project/ocr-foundry/),
-not only the Actions conclusion. No publishing action has been executed in preparation.
+exact release commit before any tag push. Package version `0.2.1` is already set in
+the tree, the matching tag will be `v0.2.1`, and the changelog heading for the release
+is already dated `2026-11-17`. No tag has been pushed, nothing has been uploaded to
+PyPI, and no CI run for this version has been observed. Tagging, uploading, publishing
+a GitHub Release and publishing wiki pages are separate external actions requiring
+authorization. Verify the actual files and version on
+[PyPI](https://pypi.org/project/ocr-foundry/), not only the Actions conclusion.
+No publishing action has been executed.
 
 The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

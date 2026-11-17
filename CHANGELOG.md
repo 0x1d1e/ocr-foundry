@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-17
+
 ### Added
 - `extrusion` augmentation (28 methods total): raised 3D lettering on a page tilted
   by a sampled yaw/pitch pose. Geometry-only pinhole projection with ~10 extruded
