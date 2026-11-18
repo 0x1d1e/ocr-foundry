@@ -99,6 +99,122 @@ class TestVerticalCrop:
         result = apply_vertical_crop(img, 0.0)
         assert result is not None
 
+    def test_grayscale_2d_branches(self):
+        import random
+
+        img = _make_test_image()
+        before = img.copy()
+        saw_top = False
+        saw_bottom = False
+        for seed in range(10):
+            random.seed(seed)
+            result = apply_vertical_crop(img, 0.5)
+            assert result.shape == (48, 200)
+            assert result.dtype == np.uint8
+            np.testing.assert_array_equal(img, before)
+            assert int(np.count_nonzero(result == 0)) > 0
+            if result[0, 100] == 0:
+                saw_top = True
+                assert np.all(result[-16:, :] == 255)
+            else:
+                saw_bottom = True
+                assert result[-1, 100] == 0
+                assert np.all(result[:16, :] == 255)
+        assert saw_top and saw_bottom
+
+    def test_rgb_top_and_bottom_crop_preserve_shape_dtype_and_border(self):
+        import random
+
+        bg_rgb = np.array([245, 235, 220], dtype=np.uint8)
+        ink_rgb = np.array([20, 30, 40], dtype=np.uint8)
+        img = np.broadcast_to(bg_rgb, (48, 200, 3)).copy()
+        img[12:36, 40:160] = ink_rgb
+        before = img.copy()
+
+        saw_top = False
+        saw_bottom = False
+        for seed in range(10):
+            random.seed(seed)
+            result = apply_vertical_crop(img, 0.5)
+            assert result.shape == (48, 200, 3)
+            assert result.dtype == np.uint8
+            np.testing.assert_array_equal(img, before)
+            assert int(np.count_nonzero(np.all(result == ink_rgb, axis=-1))) > 0
+            if np.array_equal(result[0, 80], ink_rgb):
+                saw_top = True
+                np.testing.assert_array_equal(
+                    result[-16:, :], np.broadcast_to(bg_rgb, (16, 200, 3))
+                )
+            else:
+                saw_bottom = True
+                np.testing.assert_array_equal(result[-1, 80], ink_rgb)
+                np.testing.assert_array_equal(
+                    result[:16, :], np.broadcast_to(bg_rgb, (16, 200, 3))
+                )
+        assert saw_top and saw_bottom
+
+        # Also verify strongly tinted background (channel spread > 20) stays valid and non-blank.
+        sepia_bg = np.array([242, 230, 205], dtype=np.uint8)
+        sepia_ink = np.array([30, 20, 10], dtype=np.uint8)
+        sepia_img = np.broadcast_to(sepia_bg, (48, 200, 3)).copy()
+        sepia_img[12:36, 40:160] = sepia_ink
+        for seed in (0, 1):
+            random.seed(seed)
+            sepia_out = apply_vertical_crop(sepia_img, 0.5)
+            assert sepia_out.shape == (48, 200, 3)
+            assert sepia_out.dtype == np.uint8
+            assert int(np.count_nonzero(np.all(sepia_out == sepia_ink, axis=-1))) > 0
+            np.testing.assert_array_equal(sepia_out[0, 0], sepia_bg)
+            np.testing.assert_array_equal(sepia_out[-1, 0], sepia_bg)
+
+    def test_renderer_rgb_vertical_crop(self, monkeypatch):
+        import random
+        from unittest.mock import MagicMock
+
+        from khocr_gen.config import AugMethodConfig, GenerationConfig
+        from khocr_gen.rendering import ImageRenderer
+
+        bg_rgb = np.array([245, 235, 220], dtype=np.uint8)
+        ink_rgb = np.array([20, 30, 40], dtype=np.uint8)
+        img_rgb = np.broadcast_to(bg_rgb, (48, 200, 3)).copy()
+        img_rgb[12:36, 40:160] = ink_rgb
+
+        renderer = ImageRenderer(
+            MagicMock(), GenerationConfig(color_mode=3, image_height=48, seed=42)
+        )
+
+        random.seed(1)
+        top_out = renderer._apply_augmentation(img_rgb, "vertical_crop", 0.5, target_height=48)
+        assert top_out is not None
+        assert top_out.shape == (48, 200, 3)
+        assert top_out.dtype == np.uint8
+        np.testing.assert_array_equal(top_out[0, 80], ink_rgb)
+        np.testing.assert_array_equal(top_out[-1, 80], bg_rgb)
+
+        random.seed(0)
+        bot_out = renderer._apply_augmentation(img_rgb, "vertical_crop", 0.5, target_height=48)
+        assert bot_out is not None
+        assert bot_out.shape == (48, 200, 3)
+        assert bot_out.dtype == np.uint8
+        np.testing.assert_array_equal(bot_out[0, 80], bg_rgb)
+        np.testing.assert_array_equal(bot_out[-1, 80], ink_rgb)
+
+        monkeypatch.setattr(renderer, "_render_clean", lambda *args: (img_rgb.copy(), 48, {}))
+        random.seed(7)
+        rendered = renderer.render_with_augmentations(
+            "test", [("vertical_crop", AugMethodConfig(prob=1.0, min=0.5, max=0.5))]
+        )
+        assert len(rendered) == 1
+        name, aug_img, meta = rendered[0]
+        assert name == "vertical_crop"
+        assert aug_img.shape == (48, 200, 3)
+        assert aug_img.dtype == np.uint8
+        assert meta["width"] == 200 and meta["height"] == 48
+        assert int(np.count_nonzero(np.all(aug_img == ink_rgb, axis=-1))) > 0
+        assert not np.array_equal(aug_img, img_rgb)
+        np.testing.assert_array_equal(aug_img[0, 0], bg_rgb)
+        np.testing.assert_array_equal(aug_img[-1, 0], bg_rgb)
+
 
 class TestBlur:
     def test_basic(self):
