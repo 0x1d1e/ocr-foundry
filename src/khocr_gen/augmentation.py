@@ -277,19 +277,27 @@ def apply_vertical_crop(img: np.ndarray, intensity: float, **kwargs: Any) -> np.
     bg = _estimate_bg(img)
 
     fg_threshold = max(0, int(bg) - 20)
-    fg_rows = np.where(np.any(img < fg_threshold, axis=1))[0]
+    if img.ndim == 3:
+        fg_rows = np.where(np.any(img < fg_threshold, axis=(1, 2)))[0]
+    else:
+        fg_rows = np.where(np.any(img < fg_threshold, axis=1))[0]
 
-    if random.random() < 0.5:
+    crop_top = random.random() < 0.5
+    if crop_top:
         shift_px = min(h - 1, crop_px + int(fg_rows[0]) if fg_rows.size > 0 else crop_px)
-        pad = np.full((shift_px, w), int(bg), dtype=img.dtype)
-        cropped = img[shift_px:, :]
-        return np.vstack((cropped, pad))
+        cropped = img[shift_px:, ...]
     else:
         bottom_margin = int((h - 1) - fg_rows[-1]) if fg_rows.size > 0 else 0
         shift_px = min(h - 1, crop_px + bottom_margin)
+        cropped = img[:-shift_px, ...]
+
+    if img.ndim == 3:
+        bg_channels = np.round(_estimate_bg_per_channel(img)).astype(img.dtype)
+        pad = np.full((shift_px, w, img.shape[2]), bg_channels, dtype=img.dtype)
+    else:
         pad = np.full((shift_px, w), int(bg), dtype=img.dtype)
-        cropped = img[:-shift_px, :]
-        return np.vstack((pad, cropped))
+
+    return np.vstack((cropped, pad)) if crop_top else np.vstack((pad, cropped))
 
 
 def _seed_albumentations(target: Any) -> None:
