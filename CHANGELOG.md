@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `configs/extrusion-3d.yml` now uses `extrusion-depth: 0.12` because deeper walls
   merge adjacent glyphs on dense scripts.
 
+### Fixed
+- `vertical_crop` now works on RGB images when cropping either edge. It preserves
+  the input shape and dtype and pads the opposite edge with the estimated
+  background colour for each channel.
+
 ## [0.2.0] - 2026-11-11
 
 This is the published release.

@@ -1261,8 +1261,8 @@ class TestMethodKnobForwarding:
         assert received == {}
 
     def test_non_dataclass_config_does_not_abort(self, monkeypatch):
-        # The public `augment_image` API accepts duck-typed configs; reading
-        # dataclass fields off one must not take generation down.
+        # Deliberately pass a non-dataclass to exercise the renderer's
+        # fallback when no method-specific dataclass fields can be read.
         from unittest.mock import MagicMock
 
         import khocr_gen.rendering as rendering_mod
@@ -1286,7 +1286,7 @@ class TestMethodKnobForwarding:
         monkeypatch.setitem(rendering_mod.AUG_METHODS, "distortion", fake)
         renderer = ImageRenderer(MagicMock(), GenerationConfig(color_mode=1))
         img = np.full((48, 200), 255, dtype=np.uint8)
-        results = renderer.augment_image(img, [("distortion", DuckConfig())])
+        results = renderer.augment_image(img, [("distortion", DuckConfig())])  # ty: ignore[invalid-argument-type]
         assert results and results[0][0] == "distortion"
         assert received == [{}]
 

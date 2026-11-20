@@ -1512,7 +1512,7 @@ def apply_extrusion(
         shade = 0.52 + 0.38 * (index / max(1, slice_count - 2))
         mask = np.clip(_warp(ink_page, height, 0.0), 0.0, 1.0)
         alpha = mask[..., None] if channels == 3 else mask
-        if channels == 1:
+        if isinstance(ink_colour, float):
             wall = float(np.clip(ink_colour * shade, 0.0, 255.0))
         else:
             wall = tuple(float(np.clip(value * shade, 0.0, 255.0)) for value in ink_colour)
