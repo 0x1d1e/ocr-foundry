@@ -762,7 +762,7 @@ class GenerationConfig:
     # Methods whose config class isn't the generic AugMethodConfig (extra
     # knobs, or non-[0, 1] min/max). from_args/from_dict must reconstruct via
     # the right class, or the base class drops/clamps the specialised fields.
-    _AUG_METHOD_CLASSES: ClassVar[dict[str, type]] = {
+    _AUG_METHOD_CLASSES: ClassVar[dict[str, type[AugMethodConfig]]] = {
         "extreme_resize": ExtremeResizeConfig,
         "extrusion": ExtrusionConfig,
     }
@@ -1570,7 +1570,9 @@ class GenerationConfig:
         return result
 
     @staticmethod
-    def _aug_config_from_dict(cfg_cls: type, value: dict[str, Any]) -> AugMethodConfig:
+    def _aug_config_from_dict(
+        cfg_cls: type[AugMethodConfig], value: dict[str, Any]
+    ) -> AugMethodConfig:
         """Rebuild one method config from its serialised dict.
 
         Fields absent from *value* keep their dataclass defaults, so config

@@ -3,9 +3,8 @@
 Version **0.2.1** of `ocr-foundry`, dated 2026-11-17 in [the changelog](../CHANGELOG.md).
 This page records what the tree ships and the gates a publication must pass.
 
-**None of the gates below have been executed.** As of this record no tag has been
-pushed, no package has been uploaded to PyPI, and no CI run for this version has
-been observed.
+No release tag has been pushed, no 0.2.1 package has been uploaded to PyPI,
+and GitHub Actions has not verified the exact release commit.
 
 ## What ships
 
@@ -32,6 +31,8 @@ One line per changelog entry under `0.2.1`:
 - Changed: the `extrusion` wall depth is capped at half the line's narrowest interior
   ink-free column gap, so `--extrusion-depth` is an upper bound rather than a literal
   wall height; `configs/extrusion-3d.yml` uses `extrusion-depth: 0.12`.
+- Fixed: `vertical_crop` handles top and bottom crops on RGB images, preserving
+  shape and dtype and padding with the estimated per-channel background colour.
 
 ## Compatibility
 
@@ -52,6 +53,12 @@ One line per changelog entry under `0.2.1`:
   this release.
 
 ## Gates before and after publication
+
+Before the type-check fixes, the local candidate passed 1,154 tests on Python 3.14
+without Rust acceleration, plus Rust formatting, Clippy and release build checks.
+The candidate wheel and sdist installed in fresh environments, both CLI names
+reported `0.2.1`, and horizontal and vertical layout rendering smoke tests passed.
+These runs do not verify the exact release commit.
 
 - Tag `v0.2.1` matches `pyproject.toml` (`version = "0.2.1"`), the installed
   distribution metadata, `khocr_gen.__version__` and the `0.2.1` changelog heading.
