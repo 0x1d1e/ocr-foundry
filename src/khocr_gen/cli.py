@@ -73,6 +73,12 @@ def _load_layout() -> CommandModule:
     return layout_cmd
 
 
+def _load_web() -> CommandModule:
+    from . import web_cmd
+
+    return web_cmd
+
+
 _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
     "benchmark": _load_benchmark,
     "evaluate": _load_evaluate,
@@ -81,6 +87,7 @@ _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
     "layout": _load_layout,
     "verify": _load_verify,
     "view": _load_view,
+    "web": _load_web,
 }
 
 _LEAF_HELP: dict[str, str] = {
@@ -91,6 +98,7 @@ _LEAF_HELP: dict[str, str] = {
     "layout": "Compose corpus lines into single-column page images with line annotations",
     "verify": "Visual verification of augmentation methods at fixed MIN/MAX intensity (settable via --min/--max)",
     "view": "Preview and extract images from an LMDB (.mdb) database",
+    "web": "Launch the OCR Foundry Studio web UI and local API server",
 }
 
 # Commands that support -c / --config YAML loading
