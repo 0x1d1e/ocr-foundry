@@ -10,11 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.2] - 2026-11-27
 
 ### Added
-- `ocr-foundry web` / `khocr-gen web` CLI subcommand (`--host`, `--port`,
+- `ocr-foundry web` CLI subcommand (`--host`, `--port`,
   `--workspace`, `--doc-synth-dir`, `--open`) backed by a zero-dependency Python
-  stdlib HTTP server (`src/khocr_gen/web/`).
+  stdlib HTTP server (`src/ocr_foundry/web/`).
 - Unified **OCR Foundry Studio** Web UI (`web/`, built into
-  `src/khocr_gen/web/static/` for release wheels) combining:
+  `src/ocr_foundry/web/static/` for release wheels) combining:
   - **Line & Verify Lab**: live line rendering with normalization, decorations,
     effects, augmentations, `diagnostics` script profile / CTC bounds, isolated
     46-method `verify` comparisons, and batch `generate` jobs.
@@ -34,12 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   / [wiki/Web-UI.md](wiki/Web-UI.md).
 
 ### Changed
-- Bumped package version to `0.2.2` in `pyproject.toml` and `src/khocr_gen/__init__.py`.
+- Bumped package version to `0.2.2` in `pyproject.toml` and `src/ocr_foundry/__init__.py`.
 - Updated `pyproject.toml` (`[tool.hatch.build]` artifacts) to bundle
-  `src/khocr_gen/web/static/**` in release archives when built while keeping
+  `src/ocr_foundry/web/static/**` in release archives when built while keeping
   pure-Python builds working when absent.
 - Updated `.gitignore` to exclude `/web/node_modules/`, `/web/dist/`,
-  `/web/sample_output/`, `/src/khocr_gen/web/static/`, and `/output/`.
+  `/web/sample_output/`, `/src/ocr_foundry/web/static/`, and `/output/`.
 
 ## [0.2.1] - 2026-11-17
 
@@ -71,10 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now selects `zoom`. Older configs and `from_dict` payloads without the key
   keep `damp`.
 - Added [docs/LOCAL_CORPUS_AUDIT.md](docs/LOCAL_CORPUS_AUDIT.md) and updated [TODO.md](TODO.md), [docs/EVALUATION.md](docs/EVALUATION.md), and [docs/README.md](docs/README.md) with the inventory, provenance audit, and final scored status of external local corpora and evaluation artifacts under `/nixcord/data/ocr/` (outside git; no datasets added and no authentic heldout benchmark release claimed). The audit records completed, lock-verified local Tesseract runs (`holdout-line-v2` CER 0.452674, `wild-scene-v1` fixed-language CER 0.612680, `sala-gold-v1` page CER 0.236897, `sala-multifont-v1` CER 0.283631) as agreement against non-human-verified references with informal CPU timings, plus the documentation-only layout inventory and hash-verified table package.
-- Standard-library-only `khocr_gen.layout_eval` module (`iou`, `match_regions`, `reading_order_metrics`, `table_structure_teds`), [docs/LAYOUT_EVAL_SPEC.md](docs/LAYOUT_EVAL_SPEC.md) (`layout-eval/1.0`), and [docs/CPU_PROFILING_SPEC.md](docs/CPU_PROFILING_SPEC.md) (`cpu-profile/1.0`) for offline greedy IoU region correspondence, reading-order scoring, flat token TEDS-Struct table similarity, and external CPU profiling requirements; no authentic layout scores or CPU measurements are included.
-- Standard-library-only `khocr_gen.diagnostics` module (`ScriptProfile`, `extract_script_profile`, `calculate_ctc_min_bounds`, `evaluate_ctc_feasibility`, `diagnose_pair`, `stratify_by_features`) and [docs/DIAGNOSTICS_SPEC.md](docs/DIAGNOSTICS_SPEC.md) policy `khmer-script-diagnostics/1.0` (font taxonomy schema, operational D0-D3 degradation tiers, script complexity axes, CTC feasibility screen, and stratification).
+- Standard-library-only `ocr_foundry.layout_eval` module (`iou`, `match_regions`, `reading_order_metrics`, `table_structure_teds`), [docs/LAYOUT_EVAL_SPEC.md](docs/LAYOUT_EVAL_SPEC.md) (`layout-eval/1.0`), and [docs/CPU_PROFILING_SPEC.md](docs/CPU_PROFILING_SPEC.md) (`cpu-profile/1.0`) for offline greedy IoU region correspondence, reading-order scoring, flat token TEDS-Struct table similarity, and external CPU profiling requirements; no authentic layout scores or CPU measurements are included.
+- Standard-library-only `ocr_foundry.diagnostics` module (`ScriptProfile`, `extract_script_profile`, `calculate_ctc_min_bounds`, `evaluate_ctc_feasibility`, `diagnose_pair`, `stratify_by_features`) and [docs/DIAGNOSTICS_SPEC.md](docs/DIAGNOSTICS_SPEC.md) policy `khmer-script-diagnostics/1.0` (font taxonomy schema, operational D0-D3 degradation tiers, script complexity axes, CTC feasibility screen, and stratification).
   - Tooling and written policy only: no authentic font usage survey, measured degradation threshold calibration, or heldout OCR results are included.
-- Additive optional cluster bootstrap uncertainty in `khocr-gen benchmark compare` (`khocr_gen.benchmark.compare` and CLI):
+- Additive optional cluster bootstrap uncertainty in `ocr-foundry benchmark compare` (`ocr_foundry.benchmark.compare` and CLI):
   - Flags: `--bootstrap-replicates N` (default `0`/off, $\ge 2$ when enabled), `--bootstrap-seed` (non-boolean int, default `0`), `--bootstrap-cluster {source_group,document}` (default `source_group`), and `--bootstrap-confidence` (default `0.95`).
   - Resamples independent clusters with replacement (source group by default; document only when requested), keeping all lines within a cluster intact.
   - Recomputes overall corpus CER ($\sum \text{character\_edits} / \sum \text{reference\_characters}$) and exact-line accuracy ($\text{exact\_lines} / \text{total\_samples}$) across identical paired cluster draws for candidate and baseline runs.
@@ -129,16 +129,15 @@ This is the published release.
 - Append-only root/split `run_manifest.jsonl` records canonical configuration SHA-256, effective settings, runtime versions, ingestion counts and font inventories. Font license nameID 13/14 values are embedded claims, with null for absent records.
 - Benchmark strata expansion: added `"resolution"` to benchmark strata alongside language, script, and domain.
 - Opt-in cross-split near-duplicate leakage detection: `benchmark verify --check-near-duplicates` checks character trigram Jaccard similarity (`--near-duplicate-threshold`, default `0.8`).
-- Comparison report formatting: `khocr-gen benchmark compare --format {text,json,markdown}` supports Markdown table output via `format_comparison_markdown`.
+- Comparison report formatting: `ocr-foundry benchmark compare --format {text,json,markdown}` supports Markdown table output via `format_comparison_markdown`.
 - Note on evaluation tooling: the benchmark suite is an offline comparison harness; real-document evaluation requires user-provided rights-reviewed datasets and external OCR model predictions.
 - Page flips in layout pipeline: `--page-flip {none,horizontal,vertical,both}` transforms raster pixels and all polygon/baseline coordinates together.
 - Page transform sampling ranges: `--page-scale-range MIN MAX` and `--page-rotation-range MIN MAX` sample scale and rotation deterministically per page from uniform ranges.
 - Opt-in layout schema v5: RAQM glyph-positioned Unicode-whitespace word annotations with logical code point offsets; native top-to-bottom vertical writing; paginated tables with cell/line hierarchy and partial final rows. Word/table/cell polygons follow affine, perspective and mesh transforms, with conservative crop validation. Explicit layout YAML and `configs/layout.yml` cover the option surface. Shared libraqm with linked FreeType and RAQM-enabled Pillow are required for word/vertical modes.
-- OCR Foundry display identity with an additive `ocr-foundry` executable. `khocr-gen`
-  remains the compatible executable; import package `khocr_gen`, Rust crate and
-  `KHOCR_GEN_*` environment namespace retain their identities
-  ([BRANDING.md](docs/BRANDING.md)). The legacy version output format remains
-  `khocr-gen <version>`; the version number follows the installed distribution.
+- OCR Foundry display identity with the `ocr-foundry` executable, `ocr_foundry`
+  import package, `ocr-foundry-core` Rust crate, and `OCR_FOUNDRY_*` environment
+  namespace ([BRANDING.md](docs/BRANDING.md)). The version output format is
+  `OCR Foundry <version> (ocr-foundry <version>)`.
 - `benchmark freeze|verify|compare`: offline frozen-suite harness with a deterministic
   lock, exact-hash leakage checks and scoring through the `evaluate` metrics. It runs
   no OCR; run metadata is limited to 32 nesting levels
@@ -153,18 +152,12 @@ This is the published release.
   or language-wide OCR quality ([PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md)).
 
 ### Changed
-- Decoupled `dev` from `rust` optional packaging extras in `pyproject.toml`: `dev` installs pure-Python development and testing tools without requiring a Rust toolchain; `rust` builds and installs native acceleration crate `khocr-gen-core`.
+- Decoupled `dev` from `rust` optional packaging extras in `pyproject.toml`: `dev` installs pure-Python development and testing tools without requiring a Rust toolchain; `rust` builds and installs native acceleration crate `ocr-foundry-core`.
 - CI workflow on Ubuntu 24.04: Python 3.12, 3.13, and 3.14 x Rust acceleration (native vs. pure-Python fallback); linter (`ruff`), type checker (`ty`), formatter (`cargo fmt`), and Clippy steps fail on errors (no `continue-on-error`); CLI rendering smoke tests cover word boxes, tables, geometric transforms, vertical CJK, and mixed font fallback. Whether repository rulesets require these checks is a separate configuration check.
 - Repository now lives at `https://github.com/0x1d1e/ocr-foundry`.
-- The v0.2 build uses distribution name `ocr-foundry`, installing both `ocr-foundry`
-  and `khocr-gen` executables. Python imports remain `khocr_gen`, the
-  optional Rust acceleration crate remains `khocr-gen-core`, and `KHOCR_GEN_*`
-  environment variables remain unchanged.
-- New PyPI project `ocr-foundry`. Deprecated `khocr-gen` 0.2.0 is a metadata-only
-  redirect that depends on `ocr-foundry>=0.2.0` and ships no Python modules and no
-  console scripts. `khocr-gen==0.1.13` remains the last standalone release and is not
-  yanked. An unpinned `khocr-gen` install gets the 0.2.0 redirect; a pin to
-  `khocr-gen==0.1.13` keeps that standalone release.
+- The v0.2 build uses distribution name `ocr-foundry` (PyPI project `ocr-foundry`),
+  installing the `ocr-foundry` executable, `ocr_foundry` Python package,
+  optional `ocr-foundry-core` Rust crate, and `OCR_FOUNDRY_*` environment variables.
 - `layout` exports are transactional: pages and annotations are staged in a hidden
   sibling directory and published with one rename, so a failed or zero-page run no
   longer leaves partial output. The destination must be absent or an empty directory
@@ -192,7 +185,7 @@ This is the published release.
   grayscale keeps the dark core. Disabled by default (`prob: 0.0`); `configs/generate.yml`
   enables it at `prob: 0.3` (min `0.1`, max `0.75`). Python-only. 27 methods in the
   unified registry, 21 of them Rust-accelerated.
-- Tagged pushes now publish `khocr-gen` to PyPI automatically via a new GitHub Actions
+- Tagged pushes now publish `ocr-foundry` to PyPI automatically via a new GitHub Actions
   workflow (`.github/workflows/publish.yml`); the publish step is skipped gracefully
   when the `PYPI_TOKEN` secret isn't configured instead of failing the run.
 
@@ -207,14 +200,14 @@ This is the published release.
   fractions (`ExtremeResizeConfig`); wired through `--extreme-resize-prob/-min/-max`
   (disabled by default, `prob: 0.0`) and `configs/generate.yml`. 26 methods in the
   unified registry now.
-- `khocr-gen verify --method extreme_resize` support: since its min/max are pixel
+- `ocr-foundry verify --method extreme_resize` support: since its min/max are pixel
   heights, verify uses its own configured default range (8/1920) unless `--min`/
   `--max` are passed explicitly (then taken as literal pixel heights, not clamped to
   `[0, 1]`), and renormalizes its output back to line height before building the
   comparison grid — mirroring what the real generation pipeline does — so the MAX
   column shows the actual post-normalization artifact instead of a literal
   1920px-tall image.
-- `khocr-gen verify --method <name>` now also accepts each individual `text_deco_*`
+- `ocr-foundry verify --method <name>` now also accepts each individual `text_deco_*`
   and `text_effect_*` probability name (e.g. `text_deco_bold`, `text_effect_glow`),
   re-rendering with just that one probability pinned to the fixed intensity (all
   others at 0) instead of applying a post-hoc augmentation function to a clean canvas.
@@ -222,7 +215,7 @@ This is the published release.
 ## [0.1.11] - 2026-09-03
 
 ### Changed
-- `khocr-gen verify` now takes `--min` / `--max` (floats in `[0, 1]`, default `0.0`
+- `ocr-foundry verify` now takes `--min` / `--max` (floats in `[0, 1]`, default `0.0`
   and `1.0`) to set the fixed intensity used for each comparison column, instead of
   the hard-coded endpoints. Each column applies exactly its intensity — never a
   value sampled at random from the range — and the RNG is reseeded per image before
@@ -248,7 +241,7 @@ This is the published release.
   recorded in the `decorations` metadata field alongside bold/italic/etc. Every effect
   is constrained to keep the underlying glyph shapes legible, since the rendered text
   is still the ground-truth OCR label.
-- `khocr-gen combine` now also merges vocabularies: `combine_datasets` (`combine.py`)
+- `ocr-foundry combine` now also merges vocabularies: `combine_datasets` (`combine.py`)
   accumulates every character written to each split's merged `labels.txt` (no extra
   read pass) and writes a merged `vocab.json` to the output directory, matching the
   `<unk>: 0`-reserved format `DatasetGenerator._build_vocab` produces for `generate`.
@@ -350,11 +343,11 @@ This is the published release.
 
 ### Fixed
 - `apply_hsv` / `apply_brightness_contrast` (Rust acceleration, `rust/src/augmentation.rs`):
-  at `intensity == 0.0` (the MIN-intensity case exercised by `khocr-gen verify`), the sampled
+  at `intensity == 0.0` (the MIN-intensity case exercised by `ocr-foundry verify`), the sampled
   `rand::gen_range` bounds collapsed to a single point (e.g. `1.0..1.0` for `hsv`'s saturation/
   value multiplier, `0.0..0.0` for `brightness_contrast`'s beta offset). `rand` panics on an
   empty range, and since the crate builds with `panic = "abort"`, this crashed the whole
-  process (SIGABRT) rather than raising a catchable Python exception — `khocr-gen verify`
+  process (SIGABRT) rather than raising a catchable Python exception — `ocr-foundry verify`
   aborted partway through generating comparison images. Both call sites now fall back to the
   degenerate point directly instead of sampling when the range is empty.
 - `apply_gradient_illumination` (`augmentation.py`): the gradient array was shaped `(1, w)`/
@@ -384,7 +377,7 @@ This is the published release.
 - GitHub Actions CI (`.github/workflows/ci.yml`):
   a `python` job (3.12/3.13 matrix) running `ruff check`, `ruff format --check`, `pytest --cov`,
   and a non-blocking `ty check`;
-  a `rust` job building the `khocr-gen-core` crate (`cargo build --release`),
+  a `rust` job building the `ocr-foundry-core` crate (`cargo build --release`),
   with non-blocking `cargo fmt --check`/`clippy` until the existing Rust source is brought in line separately.
 - `ty` added to the `dev` extra as the project's type checker
   (config for it already existed in `pyproject.toml` but was unused).
@@ -415,10 +408,10 @@ This is the published release.
 - Real-time `tqdm` progress bars for LMDB packing (`pack_lmdb`), dataset merging (`combine`),
   LMDB image extraction (`view --output-dir`), and corpus filtering during train/val split generation,
   replacing periodic/no-op print statements.
-- `configs/combine.yml`: example config file for `khocr-gen combine`, documented in [docs/CONFIG.md](docs/CONFIG.md).
+- `configs/combine.yml`: example config file for `ocr-foundry combine`, documented in [docs/CONFIG.md](docs/CONFIG.md).
 
 ### Fixed
-- `khocr-gen combine --config FILE` crashed with `unrecognized arguments: --config`
+- `ocr-foundry combine --config FILE` crashed with `unrecognized arguments: --config`
   because the `combine` subcommand never registered a `-c`/`--config` flag,
   even though it was documented and handled as config-capable by the CLI's YAML-loading logic.
 - [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md): corrected the `verify` options table
@@ -439,7 +432,7 @@ This is the published release.
 - Multi-process parallel rendering
 - LMDB output packing
 - Khmer text normalization via khmernormalizer
-- Rust acceleration extension (`khocr-gen-core`, in `rust/`): native implementations of 21/24 augmentation methods,
+- Rust acceleration extension (`ocr-foundry-core`, in `rust/`): native implementations of 21/24 augmentation methods,
   O(1) cmap-based font glyph checking (`FontFace`), and script-span splitting, with automatic pure-Python fallback when unavailable.
   Built and installed automatically by `uv sync` via a `[tool.uv.sources]` path dependency.
   See [docs/RUST_ACCELERATION.md](docs/RUST_ACCELERATION.md).

@@ -1,21 +1,19 @@
 # CLI Reference
 
-OCR Foundry is the display name. `ocr-foundry` is the preferred executable, and the
-legacy `khocr-gen` executable accepts the same commands and flags. Both call
-`khocr_gen.cli:main`; usage and error text use the invoked name, and
-`khocr-gen --version` still prints exactly `khocr-gen <version>`. The distribution is
-`ocr-foundry`, which installs both executables; the old `khocr-gen` PyPI distribution
-is separate and is not automatically updated. The import package is `khocr_gen`,
-and the Rust extension (`khocr-gen-core`) and `KHOCR_GEN_*` environment
-variable names are unchanged. See [branding and compatibility](BRANDING.md).
+OCR Foundry is the display name and `ocr-foundry` is the CLI executable,
+calling `ocr_foundry.cli:main`. `ocr-foundry --version` prints
+`OCR Foundry <version> (ocr-foundry <version>)`. The distribution is
+`ocr-foundry`, the import package is `ocr_foundry`, the optional Rust extension
+is `ocr-foundry-core`, and environment variables use the `OCR_FOUNDRY_*`
+namespace. See [branding](BRANDING.md).
 
 Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`, `web`.
 Global flags: `-h, --help`, `-v, --version`.
 
-## `khocr-gen evaluate`
+## `ocr-foundry evaluate`
 
 ```bash
-khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl \
+ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
   --normalization NFC
 ```
 
@@ -27,7 +25,7 @@ limitations for unspaced scripts. JSON goes to stdout; errors go to stderr with
 status 2. No model or fonts are loaded. See [schema, metrics and real-document
 protocol](EVALUATION.md).
 
-## `khocr-gen benchmark`
+## `ocr-foundry benchmark`
 
 Offline harness for frozen benchmark suites. It runs no OCR, decodes no images
 and downloads nothing; it hashes manifest files and scores supplied prediction
@@ -36,10 +34,10 @@ references, placeholder crop bytes and a Tesseract 5.5.4 prediction baseline;
 the placeholder files cannot be used to rerun OCR.
 
 ```bash
-khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
-khocr-gen benchmark verify  --lock suite/benchmark.lock.json \
+ocr-foundry benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+ocr-foundry benchmark verify  --lock suite/benchmark.lock.json \
   [--expect-dataset-fingerprint HASH] [--expect-suite-fingerprint HASH]
-khocr-gen benchmark compare --lock suite/benchmark.lock.json \
+ocr-foundry benchmark compare --lock suite/benchmark.lock.json \
   [--split {train,dev,test}] [--baseline NAME] [--normalization {none,NFC}] \
   [--word-tokenization whitespace] [--format {text,json,markdown}] \
   [--expect-dataset-fingerprint HASH] [--expect-suite-fingerprint HASH]
@@ -57,13 +55,13 @@ is operator-declared and may nest at most 32 JSON container levels; deeper
 metadata is rejected. Errors go to stderr with exit status 2 and nothing on stdout. See
 [manifest, lock, runnable suite commands and report details](EVALUATION.md#frozen-benchmark-suites).
 
-## `khocr-gen layout`
+## `ocr-foundry layout`
 
 Compose clean corpus lines into document-disjoint pages, with optional columns,
 RTL flow, word geometry, table hierarchy and native vertical text.
 
 ```bash
-khocr-gen layout --corpus corpus.txt --fonts fonts --output pages \
+ocr-foundry layout --corpus corpus.txt --fonts fonts --output pages \
   --columns 2 --page-direction rtl --hierarchy \
   --page-scale 1.25 --page-rotation 5
 ```
@@ -114,37 +112,37 @@ the whole transactional export (no partial destination remains). Seeded
 streams make output reproducible, with or without the Rust extension.
 See [page geometry, coordinate conventions and output schema](PAGE_LAYOUT.md).
 
-## `khocr-gen generate`
+## `ocr-foundry generate`
 
 Generate a synthetic OCR dataset from a text corpus.
 
 ```bash
-khocr-gen generate [OPTIONS]
+ocr-foundry generate [OPTIONS]
 ```
 
 ### Quick examples
 
 ```bash
 # Minimal generation
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data
 
 # With YAML config
-khocr-gen generate --config configs/generate.yml
+ocr-foundry generate --config configs/generate.yml
 
 # Override specific values from YAML
-khocr-gen generate --config configs/generate.yml --copies 5 --height 64
+ocr-foundry generate --config configs/generate.yml --copies 5 --height 64
 
 # Count-only mode (no generation)
-khocr-gen generate --corpus corpus/corpus.txt --count-only
+ocr-foundry generate --corpus corpus/corpus.txt --count-only
 
 # Enable specific augmentation
-khocr-gen generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
+ocr-foundry generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
 
 # Pack to LMDB after generation (using --storage)
-khocr-gen generate --corpus corpus/corpus.txt --storage lmdb
+ocr-foundry generate --corpus corpus/corpus.txt --storage lmdb
 
 # Pack to LMDB and keep raw files
-khocr-gen generate --corpus corpus/corpus.txt --storage both
+ocr-foundry generate --corpus corpus/corpus.txt --storage both
 ```
 
 ### Options
@@ -233,11 +231,11 @@ height is encoded entirely in the image dimensions.
 
 ```bash
 # Sample heights in [32, 96], aligned to 8px steps
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 --line-height-step 8
 
 # Also vary font scale and padding, and record per-sample metadata
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 \
   --font-size-mode proportional --min-font-scale 0.65 --max-font-scale 0.9 \
   --vertical-padding-mode random --min-vertical-padding-ratio 0.04 --max-vertical-padding-ratio 0.18 \
@@ -367,7 +365,7 @@ config-build time; omitted flags keep their defaults.
 
 ---
 
-## `khocr-gen verify`
+## `ocr-foundry verify`
 
 Render every augmentation method at two fixed intensities on clean canvases. The
 two intensities default to `0.0` and `1.0` and are settable via `--min` / `--max`;
@@ -383,7 +381,7 @@ others at 0) and re-renders, rather than applying an augmentation function to
 a clean canvas.
 
 ```bash
-khocr-gen verify [OPTIONS]
+ocr-foundry verify [OPTIONS]
 ```
 
 ### Options
@@ -406,31 +404,31 @@ khocr-gen verify [OPTIONS]
 
 ```bash
 # Verify every method using built-in sample texts
-khocr-gen verify --fonts fonts/ --output-dir verify_output/
+ocr-foundry verify --fonts fonts/ --output-dir verify_output/
 
 # Draw sample texts from a corpus, restrict to two methods
-khocr-gen verify --fonts fonts/ --corpus corpus/corpus.txt --method blur rotation
+ocr-foundry verify --fonts fonts/ --corpus corpus/corpus.txt --method blur rotation
 
 # More samples per method, shown interactively
-khocr-gen verify --fonts fonts/ --count 10 --show
+ocr-foundry verify --fonts fonts/ --count 10 --show
 
 # Compare two intensities from the middle of the range
-khocr-gen verify --fonts fonts/ --min 0.3 --max 0.6
+ocr-foundry verify --fonts fonts/ --min 0.3 --max 0.6
 
 # extreme_resize: --min/--max are pixel heights here, not [0, 1] fractions
-khocr-gen verify --fonts fonts/ --method extreme_resize --min 16 --max 800
+ocr-foundry verify --fonts fonts/ --method extreme_resize --min 16 --max 800
 ```
 
 Output: one PNG per augmentation method, showing the MIN intensity (left) vs the MAX intensity (right) side-by-side on a clean canvas. The RNG is reseeded per image so pure-Python methods reproduce across runs (Rust-accelerated methods keep their own thread RNG and still vary).
 
 ---
 
-## `khocr-gen view`
+## `ocr-foundry view`
 
 Preview and extract images from LMDB databases.
 
 ```bash
-khocr-gen view [OPTIONS]
+ocr-foundry view [OPTIONS]
 ```
 
 ### Options
@@ -448,23 +446,23 @@ khocr-gen view [OPTIONS]
 
 ```bash
 # View summary
-khocr-gen view --lmdb data/train/lmdb/ --summary
+ocr-foundry view --lmdb data/train/lmdb/ --summary
 
 # Extract all images
-khocr-gen view --lmdb data/train/lmdb/ --output-dir extracted/
+ocr-foundry view --lmdb data/train/lmdb/ --output-dir extracted/
 
 # Print labels only
-khocr-gen view --lmdb data/train/lmdb/ --labels-only
+ocr-foundry view --lmdb data/train/lmdb/ --labels-only
 ```
 
 ---
 
-## `khocr-gen combine`
+## `ocr-foundry combine`
 
 Merge multiple datasets into one (n-way merge).
 
 ```bash
-khocr-gen combine DATASET [DATASET ...] [OPTIONS]
+ocr-foundry combine DATASET [DATASET ...] [OPTIONS]
 ```
 
 Each input dataset may have `train/` and/or `val/` subdirectories, and each split
@@ -489,17 +487,17 @@ character across all merged splits, is written to the output directory too.
 
 ```bash
 # Combine 3 datasets
-khocr-gen combine data_run1/ data_run2/ data_run3/ --output data_merged/
+ocr-foundry combine data_run1/ data_run2/ data_run3/ --output data_merged/
 
 # Combine with YAML config
-khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
+ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```
 
 ---
 
-## `khocr-gen web`
+## `ocr-foundry web`
 
-Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web` / `khocr-gen web`).
+Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web`).
 
 ```bash
 ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir DIR] [--open]
@@ -530,13 +528,13 @@ CLI flags override YAML values.
 
 ```bash
 # Auto-detects configs/generate.yml if present
-khocr-gen generate
+ocr-foundry generate
 
 # Explicit config path
-khocr-gen generate --config my_config.yml
+ocr-foundry generate --config my_config.yml
 
 # Override specific values
-khocr-gen generate --config my_config.yml --copies 10 --height 64
+ocr-foundry generate --config my_config.yml --copies 10 --height 64
 ```
 
 See [CONFIG.md](CONFIG.md) for detailed config file documentation.
@@ -547,4 +545,4 @@ See [CONFIG.md](CONFIG.md) for detailed config file documentation.
 
 | Variable | Description |
 |----------|-------------|
-| `KHOCR_GEN_MP_START_METHOD` | Override multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver` so worker processes are not forked from a thread. Scripts that call generation with multiple workers must wrap that call in a module-level `if __name__ == "__main__":` that actually runs. A quoted copy, or the same `if` nested in a function or under `if False:`, does not count. Set this to `fork` only when the parent is still single-threaded and a guard is impractical. |
+| `OCR_FOUNDRY_MP_START_METHOD` | Override multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver` so worker processes are not forked from a thread. Scripts that call generation with multiple workers must wrap that call in a module-level `if __name__ == "__main__":` that actually runs. A quoted copy, or the same `if` nested in a function or under `if False:`, does not count. Set this to `fork` only when the parent is still single-threaded and a guard is impractical. |

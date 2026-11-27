@@ -75,7 +75,7 @@ Hello World
 Mixed Khmer/English lines are the point of the tool. Include them liberally.
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data
 ```
 
 `--corpus` defaults to `corpus/corpus.txt`.
@@ -94,7 +94,7 @@ khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data
 generating anything:
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --count-only
+ocr-foundry generate --corpus corpus/corpus.txt --count-only
 ```
 
 This is the cheapest way to sanity-check length filters and `--copies` before a long run.
@@ -114,16 +114,16 @@ This is the cheapest way to sanity-check length filters and `--copies` before a 
 
 ```bash
 # 80/10/10 (default)
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts
 
 # 85/15/0 — no test split
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --val-percent 15
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --val-percent 15
 
 # Explicit ratios
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --split-ratios 70 15 15
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --split-ratios 70 15 15
 
 # Fixed held-out test corpus, carved from a file rather than by ratio
-khocr-gen generate --corpus corpus/train.txt --test-file corpus/test.txt --fonts fonts
+ocr-foundry generate --corpus corpus/train.txt --test-file corpus/test.txt --fonts fonts
 ```
 
 With fixed input bytes, fonts, configuration and software/runtime, `--seed 42`
@@ -150,7 +150,7 @@ hardest to learn.
 | `--rare-char-multiplier F` | 3.0 | Copy multiplier applied to training lines containing a rare character |
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts \
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts \
   --oversample-rare-chars --rare-char-percentile 20 --rare-char-multiplier 3.0
 ```
 

@@ -60,7 +60,7 @@ Table collections under `data/table/`:
 
 ### 2.1 Measured Layout Diagnostic (`reports/marker-layout-baseline.json`)
 
-Evaluated offline with `khocr_gen.layout_eval` (`greedy-iou/1.0`, `iou_threshold=0.5`) across the 100 main-manifest pages of `layout-holdout-v1`:
+Evaluated offline with `ocr_foundry.layout_eval` (`greedy-iou/1.0`, `iou_threshold=0.5`) across the 100 main-manifest pages of `layout-holdout-v1`:
 - **Geometry-only matching:** 717 matched pairs out of 1,731 GT regions and 1,029 predicted regions, with 1,014 omissions, 312 spurious detections, mean matched IoU `0.845121` (`0.8451208027014949`), and heuristic first-HTML-tag class agreement `60.11%` (`0.601115760111576`).
 - **Class-gated matching:** 431 matched pairs, 1,300 omissions, 598 spurious detections (mean matched IoU `0.873921`).
 - **Reading order:** Kendall `tau_a = 1.0` conditioned on the 92 pages with $\ge 2$ matches (8 pages undefined) and mean `sequence_edit_rate = 0.0`, while `mean_penalized_edit_rate = 0.495178` (`0.4951781242145167`) when retaining omissions and spurious detections.
@@ -68,7 +68,7 @@ Evaluated offline with `khocr_gen.layout_eval` (`greedy-iou/1.0`, `iou_threshold
 
 ### 2.2 Table Scorer Crosscheck (`reports/table_teds_crosscheck.json`)
 
-- **Flat-token approximation:** `khocr_gen.layout_eval.table_structure_teds` (`teds-struct-token/1.0`) emits flat `<td`, optional `rowspan=N`, optional `colspan=N`, and `>` tokens sorted by `(row, col, row_span, col_span)`. It ignores `<thead>`/`<tbody>`, omits explicit grid coordinates in emitted tokens, ignores cell text, and is **not** Zhang-Shasha DOM-tree TEDS or content+structure TEDS.
+- **Flat-token approximation:** `ocr_foundry.layout_eval.table_structure_teds` (`teds-struct-token/1.0`) emits flat `<td`, optional `rowspan=N`, optional `colspan=N`, and `>` tokens sorted by `(row, col, row_span, col_span)`. It ignores `<thead>`/`<tbody>`, omits explicit grid coordinates in emitted tokens, ignores cell text, and is **not** Zhang-Shasha DOM-tree TEDS or content+structure TEDS.
 - **Reproducible checks:** All 45 originally evaluated GT tables (`13 docx-real/real-test`, `1 docx-real/real-train`, `31 compendium/real-scan-test`) parse cleanly and self-score `1.0` under both `strict` and `ignore_head_body` replays because `teds-struct-token/1.0` absorbs section-tag differences by construction. These are **parser and grid checks only**, not model scores: prior `SLANet_plus` figures in corpus JSON summaries cannot be reproduced without raw predictions, and no learned baseline was run.
 
 ### 2.3 Identity Smoke Runs (`self`)

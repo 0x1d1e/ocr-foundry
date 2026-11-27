@@ -11,7 +11,7 @@ uv sync --extra dev --extra rust  # also builds the Rust extension via maturin
 ```
 
 `uv sync --extra dev` installs development tools without requiring a Rust toolchain.
-Adding `--extra rust` resolves `khocr-gen-core` from `rust/` as an editable path dependency,
+Adding `--extra rust` resolves `ocr-foundry-core` from `rust/` as an editable path dependency,
 building and installing the native acceleration extension.
 
 ## Everyday commands
@@ -33,7 +33,7 @@ uv run pytest tests/test_line_height.py -k sample
 With coverage, as CI does:
 
 ```bash
-uv run pytest --cov=khocr_gen --cov-report=term-missing
+uv run pytest --cov=ocr_foundry --cov-report=term-missing
 ```
 
 ## Code style
@@ -46,7 +46,7 @@ Ruff is configured in `pyproject.toml`:
 | `line-length` | 100 |
 | Enabled rules | `E`, `W`, `F`, `I`, `B`, `C4`, `UP`, `SIM`, `TCH`, `RUF` |
 | Ignored | `E501` (line too long — handled by the formatter), `B008` |
-| isort first-party | `khocr_gen` |
+| isort first-party | `ocr_foundry` |
 | Format | double quotes, space indent, magic trailing comma preserved |
 
 Because `E501` is ignored, the formatter decides line breaks, not the linter. Run
@@ -67,7 +67,7 @@ tests/
 ```
 
 `pytest` is configured with `testpaths = ["tests"]` and `pythonpath = ["src"]`, so tests import the
-working tree without an install. Coverage uses branch coverage over `src/khocr_gen` and omits
+working tree without an install. Coverage uses branch coverage over `src/ocr_foundry` and omits
 `_rust_accel.py`.
 
 When you add behaviour, add a test in the matching file. When you fix a bug, add the regression test
@@ -93,7 +93,7 @@ repository/organization rulesets or branch protection; verify those settings sep
 6. Assert native acceleration is active (`rust-accel: true`) or pure-Python fallback is active (`rust-accel: false`)
 7. `uv run ruff check .` — **gate**
 8. `uv run ty check` — **gate** (0 diagnostics required, no `continue-on-error`)
-9. `uv run pytest --cov=khocr_gen --cov-report=term-missing` — **gate**
+9. `uv run pytest --cov=ocr_foundry --cov-report=term-missing` — **gate**
 10. CLI rendering smoke test (`ocr-foundry layout`) for words, tables, transforms, vertical CJK, and mixed fallback — **gate**
 
 `fail-fast: false`, so all matrix combinations report even if one fails.

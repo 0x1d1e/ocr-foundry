@@ -1,9 +1,9 @@
 # Installation
 
-The v0.2 distribution is `ocr-foundry`.
-Both `ocr-foundry` and the compatible `khocr-gen` executable are installed from the same package.
-Keep existing Python imports, Rust package names and `KHOCR_GEN_*` settings. See
-[branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md).
+The distribution is `ocr-foundry`, providing the `ocr-foundry` executable, the
+`ocr_foundry` Python package, optional `ocr-foundry-core` Rust acceleration, and
+`OCR_FOUNDRY_*` environment settings. See
+[branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md).
 
 ## Requirements
 
@@ -21,9 +21,6 @@ No GPU is required. Generation is CPU-bound image work.
 ```bash
 pip install ocr-foundry
 ```
-
-The old `khocr-gen` PyPI distribution is separate and is not automatically renamed
-or updated by publishing `ocr-foundry`. Install `ocr-foundry` for v0.2.
 
 This installs the Python package. The Rust acceleration extension is **not** included in the
 PyPI wheel; without it every accelerated code path transparently falls back to pure
@@ -51,21 +48,21 @@ uv sync --extra dev               # pure-Python development tools
 uv sync --extra dev --extra rust  # also build and install the native Rust acceleration extension
 ```
 
-The `rust` extra pulls in `khocr-gen-core`, the native extension declared as an editable path
+The `rust` extra pulls in `ocr-foundry-core`, the native extension declared as an editable path
 dependency in `pyproject.toml`:
 
 ```toml
 [tool.uv.sources]
-khocr-gen-core = { path = "rust", editable = true }
+ocr-foundry-core = { path = "rust", editable = true }
 ```
 
 `uv sync --extra rust` therefore **compiles the Rust crate via maturin** as part of dependency resolution. The
-Python package then imports the extension as `khocr_gen._rust_accel`.
+Python package then imports the extension as `ocr_foundry._rust_accel`.
 
 Check whether acceleration is active:
 
 ```bash
-uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
+uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
 ```
 
 `HAS_RUST_ACCEL` is detected once at import time. `True` means the native extension loaded.
@@ -79,7 +76,7 @@ require Rust. Add `--extra rust` only when the Rust toolchain is available.
 
 | Extra | Adds |
 |-------|------|
-| `rust` | `khocr-gen-core` only: the native acceleration extension |
+| `rust` | `ocr-foundry-core` only: the native acceleration extension |
 | `dev` | `pytest`, `pytest-cov`, `ruff`, `ty` (no Rust dependency) |
 
 ```bash

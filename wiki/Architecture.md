@@ -7,8 +7,8 @@ generation pipeline.
 
 ```text
 ocr-foundry/
-├── src/khocr_gen/        # Python package
-├── rust/                 # optional khocr-gen-core PyO3 extension
+├── src/ocr_foundry/      # Python package
+├── rust/                 # optional ocr-foundry-core PyO3 extension
 ├── configs/              # example YAML recipes
 ├── docs/                 # in-repository references and archived proposals
 ├── tests/                # pytest suite
@@ -26,18 +26,18 @@ ocr-foundry/
 | `rendering.py` | `ImageRenderer`: text rendering, decorations, effects, mixed-font compositing |
 | `augmentation.py` | Augmentation registry and Python implementations |
 | `data_generator.py` | Dataset generation, splits, output files, and vocabulary |
-| `verify.py` | `khocr-gen verify` sample rendering |
+| `verify.py` | `ocr-foundry verify` sample rendering |
 | `_rust_accel.py` | Native extension loader and Python fallback shim |
 | `corpus.py` | Corpus loading, filtering, counting, and character frequencies |
 | `fonts.py` | Font discovery, pools, style tags, and face cache |
 | `parallel.py` | Worker resolution, multiprocessing context, and chunk dispatch |
 | `normalizer.py` | Khmer normalization wrappers and `NormalizerConfig` |
 | `combine.py` / `combine_cmd.py` | Dataset merging |
-| `generate.py` | `khocr-gen generate` command wiring |
-| `viewer.py` | `khocr-gen view` LMDB preview and extraction |
+| `generate.py` | `ocr-foundry generate` command wiring |
+| `viewer.py` | `ocr-foundry view` LMDB preview and extraction |
 | `lmdb_pack.py` | Image and label packing into LMDB |
 | `line_height.py` | Height, font-scale, and padding sampling and validation |
-| `errors.py` | `KhocrGenError` hierarchy |
+| `errors.py` | `OcrFoundryError` hierarchy |
 | `logging.py` | Logging setup |
 | `_pil_compat.py` | Pillow resampling-constant shims |
 
@@ -57,7 +57,7 @@ pixel-height semantics), `TextDecorationConfig`, `TextEffectConfig`, and `Normal
 ### Errors
 
 ```text
-KhocrGenError
+OcrFoundryError
 ├── InputValidationError    # bad corpus / flags / config
 ├── GenerationError         # failures during generation
 └── FontLoadError           # font discovery or parsing problems
@@ -110,7 +110,7 @@ Generation is chunked across worker processes:
 |---------|--------|-----------|
 | Worker count | `parallel.resolve_worker_count` | `--workers 0` → auto; 1 when the workload is small (`< 2048` samples), the host has one CPU, or `--workers 1`; otherwise `cpu_count // 2`. An explicit `--workers N` is clamped to `cpu_count`. |
 | Chunk size | `parallel.resolve_chunk_size` | Derived from sample count and worker count, clamped to `[64, 256]` (`_DEFAULT_RENDER_CHUNK_SIZE` / `_MAX_RENDER_CHUNK_SIZE`). Serial runs use the default chunk size. |
-| Start method | `parallel.resolve_mp_context` | Linux → `forkserver` (workers come from a single-threaded server, so a multithreaded parent cannot deadlock on `fork`); macOS/Windows → `spawn`. Override with `KHOCR_GEN_MP_START_METHOD` (`forkserver`, `fork`, or `spawn`). |
+| Start method | `parallel.resolve_mp_context` | Linux → `forkserver` (workers come from a single-threaded server, so a multithreaded parent cannot deadlock on `fork`); macOS/Windows → `spawn`. Override with `OCR_FOUNDRY_MP_START_METHOD` (`forkserver`, `fork`, or `spawn`). |
 | Timeout | `--worker-timeout` | Seconds before a worker batch is considered timed out (default 300). |
 
 Config objects are passed to workers via `GenerationConfig.to_dict()` / `from_dict()`. `from_dict`
@@ -153,7 +153,7 @@ Tests under `tests/` are grouped by subsystem. Start with `test_config.py` and
 `test_config_loader.py` for option changes, `test_line_height.py` for height sampling, and
 `test_rendering.py` for rendering changes.
 
-Coverage is configured in `pyproject.toml` with branch coverage over `src/khocr_gen`, omitting
+Coverage is configured in `pyproject.toml` with branch coverage over `src/ocr_foundry`, omitting
 `_rust_accel.py` (it is a thin loader over code tested on the Rust side).
 
 ## See also

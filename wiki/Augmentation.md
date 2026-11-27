@@ -1,6 +1,6 @@
 # Augmentation
 
-`khocr-gen` provides 28 augmentation methods in a unified registry. Each generated image
+`ocr-foundry` provides 28 augmentation methods in a unified registry. Each generated image
 receives at most one augmentation, applied to a clean rendered canvas. Effects are never
 stacked. Legacy defaults select one method; opt-in clean sampling and height gating can emit clean images.
 
@@ -400,27 +400,27 @@ shading are the only changes, so the line stays a valid OCR label. Not the rende
 Render every method at fixed MIN and MAX intensity on clean canvases:
 
 ```bash
-khocr-gen verify --fonts fonts --output verify_output
+ocr-foundry verify --fonts fonts --output verify_output
 ```
 
 This produces one PNG per method showing the clean canvas with the method applied at the MIN
 intensity (left) and the MAX intensity (right). Restrict to specific methods with `--method`:
 
 ```bash
-khocr-gen verify --fonts fonts --method blur rotation salt_pepper
+ocr-foundry verify --fonts fonts --method blur rotation salt_pepper
 
 # extreme_resize: --min/--max are pixel heights here, not [0, 1]
-khocr-gen verify --fonts fonts --method extreme_resize --min 16 --max 800
+ocr-foundry verify --fonts fonts --method extreme_resize --min 16 --max 800
 ```
 
-See **[CLI Reference](CLI-Reference#khocr-gen-verify)** for all `verify` options.
+See **[CLI Reference](CLI-Reference#ocr-foundry-verify)** for all `verify` options.
 
 ## Configuring augmentations
 
 Via CLI, each method has three flags:
 
 ```bash
-khocr-gen generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
+ocr-foundry generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
 ```
 
 Via YAML (flat keys; nested mappings are skipped):

@@ -1,17 +1,17 @@
 # Rust Acceleration
 
-`khocr-gen` ships an optional native extension, `_rust_accel`, that speeds up the hottest paths in
+`ocr-foundry` ships an optional native extension, `_rust_accel`, that speeds up the hottest paths in
 the generation pipeline: pixel-level augmentation and font glyph checking.
 
 It is built with [PyO3](https://pyo3.rs)/[maturin](https://www.maturin.rs) from the `rust/` crate
-(package name `khocr-gen-core`) and installed as a regular editable dependency of the Python project.
+(package name `ocr-foundry-core`) and installed as a regular editable dependency of the Python project.
 There is no separate build step.
 
 **Every accelerated code path has a pure-Python fallback**, so the project works with or without a
 Rust toolchain. Acceleration is detected once at import time:
 
 ```python
-from khocr_gen import _rust_accel as ra
+from ocr_foundry import _rust_accel as ra
 print(ra.HAS_RUST_ACCEL)   # True when the native extension loaded
 ```
 
@@ -20,10 +20,10 @@ print(ra.HAS_RUST_ACCEL)   # True when the native extension loaded
 ```bash
 uv sync                           # install runtime dependencies (pure-Python)
 uv sync --extra dev               # development dependencies (pytest, ruff, ty)
-uv sync --extra dev --extra rust  # also compiles and installs khocr-gen-core from rust/
+uv sync --extra dev --extra rust  # also compiles and installs ocr-foundry-core from rust/
 ```
 
-Building `khocr-gen-core` requires a Rust toolchain (`cargo`/`rustc`, edition 2021) on `PATH`.
+Building `ocr-foundry-core` requires a Rust toolchain (`cargo`/`rustc`, edition 2021) on `PATH`.
 Running `uv sync --extra dev` alone installs development tools without requiring a Rust toolchain;
 all accelerated operations fall back to pure-Python implementations.
 Installing Rust (<https://rustup.rs>) enables building with `--extra rust`.
@@ -31,14 +31,14 @@ Installing Rust (<https://rustup.rs>) enables building with `--extra rust`.
 Check whether acceleration is active:
 
 ```bash
-uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
+uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
 ```
 
 ## What's accelerated
 
 ### Augmentation — 21 of 28 methods
 
-`khocr_gen.augmentation.AUG_METHODS` transparently swaps in the native implementation for each
+`ocr_foundry.augmentation.AUG_METHODS` transparently swaps in the native implementation for each
 method below when `HAS_RUST_ACCEL` is true; otherwise the pure-Python/OpenCV implementation is used.
 
 **Accelerated:** `sauvola`, `geo_warp`, `vertical_crop`, `blur`, `jpeg_compression`, `rotation`,
@@ -85,7 +85,7 @@ helper calls.
 
 ```text
 rust/
-├── Cargo.toml           # crate: khocr-gen-core, cdylib, PyO3 abi3-py312
+├── Cargo.toml           # crate: ocr-foundry-core, cdylib, PyO3 abi3-py312
 ├── pyproject.toml       # maturin build config (module-name = "_rust_accel")
 └── src/
     ├── lib.rs           # PyO3 bindings + #[pymodule] registration (the only file Python sees)
@@ -93,7 +93,7 @@ rust/
     └── utils.rs         # background estimation, text span splitting and kernel helpers
 ```
 
-The project-root `pyproject.toml` declares `khocr-gen-core` as a path dependency via
+The project-root `pyproject.toml` declares `ocr-foundry-core` as a path dependency via
 `[tool.uv.sources]`, pointing at `rust/` with `editable = true`, under both the `rust` and `dev`
 optional-dependency extras. That is what makes `uv sync` build and keep it installed automatically.
 
@@ -114,13 +114,13 @@ VIRTUAL_ENV=/path/to/ocr-foundry/.venv uv run --with maturin maturin develop --r
 
 Also note: `uv sync` re-resolves and re-installs declared dependencies on every invocation. If you
 hand-build with `maturin develop` for a quick iteration, a later `uv sync` may reinstall its own
-cached build over yours. Run `uv cache clean khocr-gen-core` if `uv sync` seems to reinstall a stale
+cached build over yours. Run `uv cache clean ocr-foundry-core` if `uv sync` seems to reinstall a stale
 binary (for example a build missing a class or function you just added).
 
 ## Verifying acceleration is active
 
 ```bash
-uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
+uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
 ```
 
 `True` means the extension is loaded and the registry swapped in the native methods. Generation

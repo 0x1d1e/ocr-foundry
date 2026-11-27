@@ -1,14 +1,13 @@
 # OCR Foundry
 
 Synthetic OCR training data generator with legacy Khmer/English behavior and
-opt-in multilingual whole-line rendering. Use `ocr-foundry`; existing `khocr-gen`
-commands run the same CLI. The v0.2 distribution `ocr-foundry` installs both
-executables. Python imports remain `khocr_gen`, and Rust and `KHOCR_GEN_*`
-environment contracts are unchanged.
+opt-in multilingual whole-line rendering. It provides the `ocr-foundry` CLI,
+the `ocr_foundry` Python package, optional `ocr-foundry-core` Rust acceleration,
+and the `OCR_FOUNDRY_*` environment namespace.
 
-See [branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
-for migration details. Repository links to `https://github.com/0x1d1e/ocr-foundry`
-are valid now.
+See [branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
+for package and contract details. Repository links point to
+`https://github.com/0x1d1e/ocr-foundry`.
 
 ## Installation
 
@@ -16,17 +15,10 @@ are valid now.
 pip install ocr-foundry
 ```
 
-`pip install ocr-foundry` is the v0.2 distribution. It provides both the
-`ocr-foundry` and `khocr-gen` commands.
+`pip install ocr-foundry` installs the `ocr-foundry` CLI and `ocr_foundry` Python package.
 
-The PyPI project `khocr-gen` is deprecated. Release 0.2.0 contains no code and
-depends on this package. `khocr-gen==0.1.13` is the last standalone release.
-If `khocr-gen==0.1.13` is already installed, upgrade or remove it before
-installing `ocr-foundry`, because both distributions would otherwise provide
-the `khocr-gen` command.
-
-The `rust` extra is not installable from PyPI because `khocr-gen-core` is not
-published. Native use is a source checkout with `uv sync --extra dev --extra rust`.
+The `rust` extra is not installable from PyPI because `ocr-foundry-core` is not
+published on PyPI. Native use is a source checkout with `uv sync --extra dev --extra rust`.
 
 ### Requirements
 

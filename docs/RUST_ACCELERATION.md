@@ -1,30 +1,30 @@
 # Rust Acceleration
 
-`khocr-gen` ships an optional native extension, `_rust_accel`, that speeds up the hottest
+`ocr-foundry` ships an optional native extension, `_rust_accel`, that speeds up the hottest
 paths in the generation pipeline: pixel-level augmentation and font glyph checking. It is
 built with [PyO3](https://pyo3.rs)/[maturin](https://www.maturin.rs) from the `rust/` crate
-(package name `khocr-gen-core`) and installed as a regular editable dependency of the
+(package name `ocr-foundry-core`) and installed as a regular editable dependency of the
 `ocr-foundry` Python project, so no separate build step is required.
 
 Every accelerated code path has a pure-Python fallback, so the project works with or
 without a Rust toolchain. Acceleration is detected once at import time via
-`khocr_gen._rust_accel.HAS_RUST_ACCEL`.
+`ocr_foundry._rust_accel.HAS_RUST_ACCEL`.
 
 ## Installation
 
 ```bash
 uv sync                           # install runtime dependencies (pure-Python)
 uv sync --extra dev               # development dependencies (pytest, ruff, ty)
-uv sync --extra dev --extra rust  # development dependencies + compile and install khocr-gen-core
+uv sync --extra dev --extra rust  # development dependencies + compile and install ocr-foundry-core
 ```
 
-Building `khocr-gen-core` requires a Rust toolchain (`cargo`/`rustc`, edition 2021) on
+Building `ocr-foundry-core` requires a Rust toolchain (`cargo`/`rustc`, edition 2021) on
 `PATH`. If you do not have a Rust toolchain installed, syncing with `--extra dev` alone
-succeeds without compiling `khocr-gen-core`, and pure-Python fallbacks will be used.
+succeeds without compiling `ocr-foundry-core`, and pure-Python fallbacks will be used.
 Installing Rust (https://rustup.rs) enables building the `--extra rust` acceleration backend.
 
 ```bash
-uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
+uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
 ```
 
 ### Manual iteration on the Rust crate
@@ -45,15 +45,15 @@ repo root with `--manifest-path`) when building manually.
 
 Also note: `uv sync` re-resolves and re-installs declared dependencies on every
 invocation. If you hand-build with `maturin develop` for a quick iteration, a later
-`uv sync` may reinstall its own cached build of `khocr-gen-core` over yours. Run
-`uv cache clean khocr-gen-core` if `uv sync` seems to reinstall a stale binary (e.g. a
+`uv sync` may reinstall its own cached build of `ocr-foundry-core` over yours. Run
+`uv cache clean ocr-foundry-core` if `uv sync` seems to reinstall a stale binary (e.g. a
 build missing a class/function you just added).
 
 ## What's accelerated
 
 ### Augmentation (21 of 28 methods)
 
-`khocr_gen.augmentation.AUG_METHODS` transparently swaps in the native implementation for
+`ocr_foundry.augmentation.AUG_METHODS` transparently swaps in the native implementation for
 each method below when `HAS_RUST_ACCEL` is true; otherwise the pure-Python/OpenCV
 implementation is used. See [AUGMENTATION.md](AUGMENTATION.md) for what each method does.
 
@@ -100,7 +100,7 @@ into `augmentation.py`'s helper calls.
 
 ```text
 rust/
-├── Cargo.toml           # crate: khocr-gen-core, cdylib, PyO3 abi3-py312
+├── Cargo.toml           # crate: ocr-foundry-core, cdylib, PyO3 abi3-py312
 ├── pyproject.toml       # maturin build config (module-name = "_rust_accel")
 └── src/
     ├── lib.rs           # PyO3 bindings + #[pymodule] registration (the only file Python sees)
@@ -108,7 +108,7 @@ rust/
     └── utils.rs         # background estimation, text span splitting and kernel helpers
 ```
 
-`pyproject.toml` (project root) declares `khocr-gen-core` as a path dependency via
+`pyproject.toml` (project root) declares `ocr-foundry-core` as a path dependency via
 `[tool.uv.sources]`, pointing at `rust/` with `editable = true`, under both the `rust`
 and `dev` optional-dependency extras. That's what makes `uv sync` build and keep it
 installed automatically.

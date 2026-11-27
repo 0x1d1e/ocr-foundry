@@ -5,17 +5,10 @@
 
 **Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
-Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
-the v0.2 `ocr-foundry` distribution installs both executables and keeps `khocr_gen`
-Python imports. `ocr-foundry` 0.2.2 is the version in the tree and will be tagged
-`v0.2.2` when it is published; `khocr-gen` on PyPI is the deprecated redirect. See
-[branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
-for the technical identities and version output.
-
-`khocr-gen` 0.2.0 contains no code and depends on `ocr-foundry`. `khocr-gen==0.1.13`
-is the last standalone release. If 0.1.13 is installed, upgrade or remove it before
-installing `ocr-foundry`, because both distributions would otherwise provide the
-`khocr-gen` command. See the
+`ocr-foundry` is the CLI executable and `ocr_foundry` is the Python package.
+`ocr-foundry` 0.2.2 is the version in the tree and will be tagged `v0.2.2` when
+published. See [branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
+for technical identities and version output, and the
 [v0.2 release plan](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
 
 OCR Foundry renders corpus lines onto canvases with per-span font selection,

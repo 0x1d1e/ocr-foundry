@@ -1,30 +1,28 @@
 # CLI Reference
 
 ```text
-khocr-gen [-h] [-v] COMMAND ...
+ocr-foundry [-h] [-v] COMMAND ...
 ```
 
 | Command | Purpose |
 |---------|---------|
-| [`generate`](#khocr-gen-generate) | Generate synthetic training images from a text corpus |
-| [`verify`](#khocr-gen-verify) | Visual verification of augmentation methods at fixed MIN/MAX intensity |
-| [`view`](#khocr-gen-view) | Preview and extract images from an LMDB database |
-| [`combine`](#khocr-gen-combine) | Merge multiple generated datasets into one merged LMDB dataset |
-| [`layout`](#khocr-gen-layout) | Compose pages with columns, line geometry and optional page transforms |
+| [`generate`](#ocr-foundry-generate) | Generate synthetic training images from a text corpus |
+| [`verify`](#ocr-foundry-verify) | Visual verification of augmentation methods at fixed MIN/MAX intensity |
+| [`view`](#ocr-foundry-view) | Preview and extract images from an LMDB database |
+| [`combine`](#ocr-foundry-combine) | Merge multiple generated datasets into one merged LMDB dataset |
+| [`layout`](#ocr-foundry-layout) | Compose pages with columns, line geometry and optional page transforms |
 | [`evaluate`](#offline-evaluation) | Score supplied OCR predictions offline (CER, exact-line accuracy) |
-| [`benchmark`](#khocr-gen-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
-| [`web`](#khocr-gen-web) | Launch the unified OCR Foundry Studio Web UI |
+| [`benchmark`](#ocr-foundry-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
+| [`web`](#ocr-foundry-web) | Launch the unified OCR Foundry Studio Web UI |
 
 Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
-`ocr-foundry` is the primary executable; the legacy `khocr-gen` executable accepts
-the same commands, and `khocr-gen --version` still prints exactly `khocr-gen <version>`.
-The v0.2 distribution `ocr-foundry` installs both executables; the old `khocr-gen`
-PyPI distribution is separate. `khocr_gen` imports, the `khocr-gen-core` Rust extension
-and `KHOCR_GEN_*` environment variables are unchanged.
+`ocr-foundry` is the CLI executable (`OCR Foundry <version> (ocr-foundry <version>)`).
+The distribution is `ocr-foundry`, with `ocr_foundry` Python imports, the
+`ocr-foundry-core` Rust extension, and `OCR_FOUNDRY_*` environment variables.
 
 ### Offline evaluation
 
-`khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl`
+`ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl`
 emits offline corpus CER, exact-line accuracy and reference-language groups as JSON.
 `--normalization NFC` adds NFC scores beside raw; `--word-tokenization whitespace`
 opts into WER with limitations for unspaced scripts. Duplicate or missing IDs fail
@@ -46,12 +44,12 @@ only an explicit recipe. See **[Configuration](Configuration)** for precedence.
 
 ---
 
-## `khocr-gen benchmark`
+## `ocr-foundry benchmark`
 
 ```bash
-khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
-khocr-gen benchmark verify  --lock suite/benchmark.lock.json
-khocr-gen benchmark compare --lock suite/benchmark.lock.json [--split {train,dev,test}] \
+ocr-foundry benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+ocr-foundry benchmark verify  --lock suite/benchmark.lock.json
+ocr-foundry benchmark compare --lock suite/benchmark.lock.json [--split {train,dev,test}] \
   [--baseline NAME] [--normalization {none,NFC}] [--word-tokenization whitespace] \
   [--format {text,json,markdown}]
 ```
@@ -71,7 +69,7 @@ than runnable scan images. To run your own OCR, supply rights-reviewed crops
 and predictions externally. See [Evaluation](Evaluation) for runnable
 verify/compare/freeze steps and the distinct Model Version 6 cohort.
 
-## `khocr-gen layout`
+## `ocr-foundry layout`
 
 Compose document-disjoint pages with optional columns, RTL column flow and line
 hierarchy.
@@ -110,37 +108,37 @@ perspective, seeded piecewise-affine mesh and pointwise photometric stage (schem
 v4). Defaults are no-ops; any effective option selects v4 and affine-only stays
 v3.
 
-## `khocr-gen generate`
+## `ocr-foundry generate`
 
 Generate a synthetic OCR dataset from a text corpus.
 
 ```bash
-khocr-gen generate [OPTIONS]
+ocr-foundry generate [OPTIONS]
 ```
 
 ### Quick examples
 
 ```bash
 # Minimal generation
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --output data
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data
 
 # With YAML config
-khocr-gen generate --config configs/generate.yml
+ocr-foundry generate --config configs/generate.yml
 
 # Override specific values from YAML
-khocr-gen generate --config configs/generate.yml --copies 5 --height 64
+ocr-foundry generate --config configs/generate.yml --copies 5 --height 64
 
 # Count-only mode (no generation)
-khocr-gen generate --corpus corpus/corpus.txt --count-only
+ocr-foundry generate --corpus corpus/corpus.txt --count-only
 
 # Enable specific augmentations
-khocr-gen generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
+ocr-foundry generate --blur-prob 0.5 --blur-min 0.1 --blur-max 0.9
 
 # Pack to LMDB after generation
-khocr-gen generate --corpus corpus/corpus.txt --storage lmdb
+ocr-foundry generate --corpus corpus/corpus.txt --storage lmdb
 
 # Pack to LMDB and keep raw files
-khocr-gen generate --corpus corpus/corpus.txt --storage both
+ocr-foundry generate --corpus corpus/corpus.txt --storage both
 ```
 
 ### Rendering
@@ -219,11 +217,11 @@ clipped. `labels.txt` is unaffected: variable height is encoded entirely in the 
 
 ```bash
 # Sample heights in [32, 96], aligned to 8px steps
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 --line-height-step 8
 
 # Also vary font scale and padding, and record per-sample metadata
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 \
   --font-size-mode proportional --min-font-scale 0.65 --max-font-scale 0.9 \
   --vertical-padding-mode random --min-vertical-padding-ratio 0.04 --max-vertical-padding-ratio 0.18 \
@@ -354,7 +352,7 @@ Full catalogue with the intensity → physical-unit mapping: **[Augmentation](Au
 
 ---
 
-## `khocr-gen verify`
+## `ocr-foundry verify`
 
 Render every augmentation method at two **fixed** intensities on clean canvases. The two
 intensities default to `0.0` and `1.0` and are settable with `--min` / `--max`; each column uses
@@ -368,7 +366,7 @@ fixed intensity (all others at 0) and re-renders, rather than applying an augmen
 to a clean canvas.
 
 ```bash
-khocr-gen verify [OPTIONS]
+ocr-foundry verify [OPTIONS]
 ```
 
 ### Options
@@ -391,19 +389,19 @@ khocr-gen verify [OPTIONS]
 
 ```bash
 # Verify every method using built-in sample texts
-khocr-gen verify --fonts fonts/ --output-dir verify_output/
+ocr-foundry verify --fonts fonts/ --output-dir verify_output/
 
 # Draw sample texts from a corpus, restrict to two methods
-khocr-gen verify --fonts fonts/ --corpus corpus/corpus.txt --method blur rotation
+ocr-foundry verify --fonts fonts/ --corpus corpus/corpus.txt --method blur rotation
 
 # More samples per method, shown interactively
-khocr-gen verify --fonts fonts/ --count 10 --show
+ocr-foundry verify --fonts fonts/ --count 10 --show
 
 # Compare two intensities from the middle of the range
-khocr-gen verify --fonts fonts/ --min 0.3 --max 0.6
+ocr-foundry verify --fonts fonts/ --min 0.3 --max 0.6
 
 # extreme_resize: --min/--max are pixel heights here, not [0, 1] fractions
-khocr-gen verify --fonts fonts/ --method extreme_resize --min 16 --max 800
+ocr-foundry verify --fonts fonts/ --method extreme_resize --min 16 --max 800
 ```
 
 Output: one PNG per augmentation method, showing the MIN intensity (left) vs the MAX intensity
@@ -412,12 +410,12 @@ reproduce across runs (Rust-accelerated methods keep their own thread RNG and st
 
 ---
 
-## `khocr-gen view`
+## `ocr-foundry view`
 
 Preview and extract images from LMDB databases.
 
 ```bash
-khocr-gen view [OPTIONS]
+ocr-foundry view [OPTIONS]
 ```
 
 ### Options
@@ -435,23 +433,23 @@ khocr-gen view [OPTIONS]
 
 ```bash
 # View summary
-khocr-gen view --lmdb data/train/lmdb/ --summary
+ocr-foundry view --lmdb data/train/lmdb/ --summary
 
 # Extract all images
-khocr-gen view --lmdb data/train/lmdb/ --output-dir extracted/
+ocr-foundry view --lmdb data/train/lmdb/ --output-dir extracted/
 
 # Print labels only
-khocr-gen view --lmdb data/train/lmdb/ --labels-only
+ocr-foundry view --lmdb data/train/lmdb/ --labels-only
 ```
 
 ---
 
-## `khocr-gen combine`
+## `ocr-foundry combine`
 
 Merge multiple datasets into one (n-way merge).
 
 ```bash
-khocr-gen combine DATASET [DATASET ...] [OPTIONS]
+ocr-foundry combine DATASET [DATASET ...] [OPTIONS]
 ```
 
 Each input dataset may have `train/` and/or `val/` subdirectories. Each split can be raw
@@ -477,17 +475,17 @@ directory too.
 
 ```bash
 # Combine 3 datasets
-khocr-gen combine data_run1/ data_run2/ data_run3/ --output data_merged/
+ocr-foundry combine data_run1/ data_run2/ data_run3/ --output data_merged/
 
 # Combine with YAML config
-khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
+ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```
 
 ---
 
-## `khocr-gen web`
+## `ocr-foundry web`
 
-Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web` / `khocr-gen web`).
+Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web`).
 
 ```bash
 ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir DIR] [--open]
@@ -509,4 +507,4 @@ See **[Web UI](Web-UI)** for studio views and optional Node/Chromium Document Sy
 
 | Variable | Description |
 |----------|-------------|
-| `KHOCR_GEN_MP_START_METHOD` | Override the multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver`. |
+| `OCR_FOUNDRY_MP_START_METHOD` | Override the multiprocessing start method (`forkserver`, `fork`, or `spawn`). Linux defaults to `forkserver`. |

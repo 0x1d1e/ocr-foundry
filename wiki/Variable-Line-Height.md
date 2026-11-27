@@ -111,18 +111,18 @@ individual samples. See **[Output and Storage](Output-and-Storage)**.
 
 ```bash
 # Sample heights in [32, 96], aligned to 8px steps
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 --line-height-step 8
 
 # Vary font scale and padding too, and record per-sample metadata
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode variable --min-line-height 32 --max-line-height 96 \
   --font-size-mode proportional --min-font-scale 0.65 --max-font-scale 0.9 \
   --vertical-padding-mode random --min-vertical-padding-ratio 0.04 --max-vertical-padding-ratio 0.18 \
   --record-metadata
 
 # A tight, bucketed set of realistic crop heights
-khocr-gen generate --corpus corpus/corpus.txt \
+ocr-foundry generate --corpus corpus/corpus.txt \
   --line-height-mode bucketed --min-line-height 32 --max-line-height 64 --line-height-step 16
 ```
 

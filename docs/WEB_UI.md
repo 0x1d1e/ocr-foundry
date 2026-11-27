@@ -26,8 +26,6 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 | `--doc-synth-dir DIR` | str | *auto* | Optional path to the `web/` directory containing `doc_synth_worker.ts` |
 | `--open` | flag | false | Open the Web UI URL in the default browser after startup |
 
-`khocr-gen web` accepts the exact same flags.
-
 ## Studio views
 
 OCR Foundry Studio brings together line-level generation, page composition,
@@ -35,7 +33,7 @@ evaluation tooling, and synthetic document capture in one interface:
 
 | View | Purpose | Backend / Runtime |
 |------|---------|-------------------|
-| **Line & Verify Lab** | Interactive line rendering (`legacy-khmer` / `nfc` / `none` normalization, font/pool selection, line height & color/bg modes, 6 decorations, 12 effects, 28 augmentations), live clean vs. augmented preview, `khocr_gen.diagnostics` script profile & CTC feasibility bounds, isolated MIN/MAX `verify` comparison across all 46 methods, and batch `generate` job launcher | Python (always available) |
+| **Line & Verify Lab** | Interactive line rendering (`legacy-khmer` / `nfc` / `none` normalization, font/pool selection, line height & color/bg modes, 6 decorations, 12 effects, 28 augmentations), live clean vs. augmented preview, `ocr_foundry.diagnostics` script profile & CTC feasibility bounds, isolated MIN/MAX `verify` comparison across all 46 methods, and batch `generate` job launcher | Python (always available) |
 | **Layout Composer** | Interactive `LayoutConfig` preview (multi-column, tables, `horizontal-tb` / `vertical-rl` / `vertical-lr`, word/table boxes, scale/rotation/flip/perspective/elastic/contrast/noise) and batch `layout` job launcher | Python (always available) |
 | **LMDB / Combine / Eval / Benchmark Suite** | Paginated LMDB browser (`view`), n-way dataset merger (`combine`), offline CER / exact-line accuracy / WER + diagnostics evaluator (`evaluate`), and frozen benchmark suite inspector/comparer (`benchmark`) | Python (always available) |
 | **Document Synthesis (66 Templates)** | Template gallery (66 parameterized HTML/CSS templates across 17 categories, 20 bundled OFL fonts), live single-page synthesis & batch generator with DOM `Range.getClientRects()` extraction, Khmer shaping self-test, dataset inspector (layout, tables/OTSL/Markdown, reading order, KIE), and export to OCR Foundry line crops (`labels.txt` + `metadata.jsonl`) | Optional Node.js + Playwright Chromium worker |
@@ -46,7 +44,7 @@ evaluation tooling, and synthetic document capture in one interface:
 
 The Python backend uses only the Python standard library (`http.server.ThreadingHTTPServer`)
 and OCR Foundry's existing Python dependencies. Pre-built static SPA assets are
-packaged in `src/khocr_gen/web/static/` inside release wheels.
+packaged in `src/ocr_foundry/web/static/` inside release wheels.
 
 - **Always available (no Node or browser runtime needed):** Line & Verify Lab,
   Layout Composer, LMDB/Combine/Eval/Benchmark suite, client-side 3D Capture Lab,
@@ -87,5 +85,5 @@ To rebuild the static bundle consumed by the Python server and wheel packaging:
 npm --prefix web run build
 ```
 
-This writes the compiled bundle to `src/khocr_gen/web/static/` (gitignored;
+This writes the compiled bundle to `src/ocr_foundry/web/static/` (gitignored;
 bundled into wheels at release time by `.github/workflows/publish.yml`).

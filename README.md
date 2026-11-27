@@ -3,14 +3,12 @@
 [![PyPI](https://img.shields.io/pypi/v/ocr-foundry.svg)](https://pypi.org/project/ocr-foundry/)
 
 Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
-multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
-`khocr-gen` commands keep working through the same CLI. The v0.2 distribution
-`ocr-foundry` installs both executables; Python imports remain `khocr_gen`.
+multilingual whole-line rendering via the **`ocr-foundry`** CLI and `ocr_foundry`
+Python package.
 
-See [branding and compatibility](docs/BRANDING.md) for the name transition,
-version output, and compatibility contracts. Links to
-`https://github.com/0x1d1e/ocr-foundry` are current. `ocr-foundry` 0.2.2 is the
-version in this tree, and `khocr-gen` on PyPI is the deprecated redirect at 0.2.0.
+See [branding](docs/BRANDING.md) for package, executable, and environment
+details. Links to `https://github.com/0x1d1e/ocr-foundry` are current, and
+`ocr-foundry` 0.2.2 is the version in this tree.
 See the [v0.2 release plan](docs/RELEASE_0.2.md) and the
 [v0.2.1 release record](docs/RELEASE_0.2.1.md).
 
@@ -23,7 +21,7 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 - Text decorations, visual effects, and 28 augmentation methods.
 - Khmer text normalization with `khmernormalizer`.
 - Multiprocess generation and deterministic dataset splitting.
-- Optional Rust acceleration through `khocr-gen-core`.
+- Optional Rust acceleration through `ocr-foundry-core`.
 - Unified Web UI (`ocr-foundry web`) for line synthesis, `verify` inspection, page layout composition, LMDB/eval/benchmark tools, 3D Capture Lab, Spectrify Physics Lab, and optional Node/Chromium 66-template Document Synthesis.
 
 ## Install
@@ -31,11 +29,6 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 ```bash
 pip install ocr-foundry
 ```
-
-`khocr-gen` on PyPI is the deprecated redirect: release 0.2.0 contains no code and
-depends on `ocr-foundry`, while `khocr-gen==0.1.13` is the last standalone release.
-If 0.1.13 is installed, upgrade or remove it before installing `ocr-foundry`,
-because both distributions would otherwise provide the `khocr-gen` command.
 
 Python 3.12+ is required.
 
@@ -188,7 +181,7 @@ uv sync --extra dev               # pure-Python development
 uv sync --extra dev --extra rust  # or with native Rust acceleration
 
 uv run ruff check .
-uv run pytest --cov=khocr_gen --cov-report=term-missing
+uv run pytest --cov=ocr_foundry --cov-report=term-missing
 uv run ty check
 ```
 

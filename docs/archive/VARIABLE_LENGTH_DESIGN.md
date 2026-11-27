@@ -11,12 +11,12 @@ Allow the synthetic data generator to create line images whose rendered text/can
 
 1. **Configurable Height Variation**
 
-`khocr-gen generate` should support variable height output through explicit configuration.
+`ocr-foundry generate` should support variable height output through explicit configuration.
 
 Possible CLI/config options:
 
 ```bash
-khocr-gen generate \
+ocr-foundry generate \
   --line-height-mode variable \
   --min-line-height 32 \
   --max-line-height 96
@@ -190,7 +190,7 @@ If the current LMDB path assumes fixed shape somewhere, that would need to be co
 
 9. **QA / Verification Output Should Expose Height Diversity**
 
-`khocr-gen verify` or generation logs should make height variation visible.
+`ocr-foundry verify` or generation logs should make height variation visible.
 
 Useful outputs:
 
@@ -215,7 +215,7 @@ Existing commands should behave the same unless the new option is enabled.
 
 Required:
 
-`khocr-gen generate`
+`ocr-foundry generate`
 
 should produce the same style of fixed height dataset as before, except for unrelated randomness already present.
 
@@ -242,7 +242,7 @@ argparse defaults < YAML values < explicit CLI flags
 
 So this should work:
 
-`khocr-gen generate -c configs/generate.yml --max-line-height 80`
+`ocr-foundry generate -c configs/generate.yml --max-line-height 80`
 
 with CLI overriding YAML.
 

@@ -1,6 +1,6 @@
 # Offline OCR evaluation
 
-`khocr_gen.evaluation.evaluate_files()` scores supplied reference transcripts and
+`ocr_foundry.evaluation.evaluate_files()` scores supplied reference transcripts and
 OCR predictions offline. It uses only the Python standard library, downloads
 nothing, and has no model dependency. It does not run recognition or invent an OCR
 benchmark. Supply real heldout line crops, their reviewed transcripts, and the
@@ -12,7 +12,7 @@ whole-line exclusion/subcrop policy, and heldout pilot criteria, see
 For per-script/complexity diagnostic axes, font taxonomy, degradation tiers, and
 CTC feasibility screening, see [DIAGNOSTICS_SPEC.md](DIAGNOSTICS_SPEC.md).
 For offline region matching, reading-order agreement, and structure-only table
-scoring (`khocr_gen.layout_eval`), see [LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md).
+scoring (`ocr_foundry.layout_eval`), see [LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md).
 
 ## Input contract
 
@@ -60,7 +60,7 @@ file/corpus is an error, never a perfect score.
 
 ```python
 import json
-from khocr_gen.evaluation import evaluate_files
+from ocr_foundry.evaluation import evaluate_files
 
 report = evaluate_files(
     "/tmp/reference.jsonl",
@@ -79,7 +79,7 @@ word segmentation are unsupported.
 The installed CLI emits the report as JSON to stdout and returns zero on success:
 
 ```bash
-khocr-gen evaluate --reference reference.jsonl --predictions predictions.jsonl
+ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl
 ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
   --normalization NFC --word-tokenization whitespace
 ```
@@ -198,7 +198,7 @@ references. Do not compare the two CERs as if they shared an evaluation set.
 
 ## Frozen benchmark suites
 
-`khocr-gen benchmark` (module `khocr_gen.benchmark`) wraps the scorer above
+`ocr-foundry benchmark` (module `ocr_foundry.benchmark`) wraps the scorer above
 with a verifiable suite. It uses only the standard library, runs no OCR, decodes
 no images and downloads nothing; source and crop files are hashed as opaque
 bytes. The tracked `benchmarks/real_doc_v1/` release has 103 reference lines
@@ -215,9 +215,9 @@ exercise the harness; every `compare` report carries an `evidence_note` about
 the declared kind.
 
 ```bash
-khocr-gen benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
-khocr-gen benchmark verify  --lock suite/benchmark.lock.json
-khocr-gen benchmark compare --lock suite/benchmark.lock.json \
+ocr-foundry benchmark freeze  --manifest suite/manifest.json [--lock NAME.json]
+ocr-foundry benchmark verify  --lock suite/benchmark.lock.json
+ocr-foundry benchmark compare --lock suite/benchmark.lock.json \
   [--split test ...] [--baseline NAME] [--normalization NFC] [--word-tokenization whitespace] \
   [--format {text,json,markdown}] \
   [--bootstrap-replicates N] [--bootstrap-seed SEED] \
@@ -296,7 +296,7 @@ timings are informal local CPU runs, not `cpu-profile/1.0`):
 - `real-tables-v1` is packaged and hash/grid-verified (`status: PASS`, no
   learned baseline); the reproduced compendium/table figures are parser and
   grid checks, not model scores, and `teds-struct-token/1.0` in
-  `khocr_gen.layout_eval` is a flat-token structure approximation, not
+  `ocr_foundry.layout_eval` is a flat-token structure approximation, not
   Zhang-Shasha full or content TEDS ([LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md)).
 
 When `/nixcord/data/ocr/` is present, reproduce verification and scoring on the
@@ -502,7 +502,7 @@ document has references; a `source_group` lives in exactly one split; and no ide
 source bytes or crop bytes appear in different splits.
 
 Near-duplicate text checking is opt-in because it compares lines across splits.
-Run `khocr-gen benchmark verify --lock benchmark.lock.json --check-near-duplicates`
+Run `ocr-foundry benchmark verify --lock benchmark.lock.json --check-near-duplicates`
 to reject cross-split near-duplicate lines using character trigram Jaccard similarity.
 `--near-duplicate-threshold` sets the similarity threshold (default `0.8`).
 Plain `verify`, `freeze`, and `compare` enforce exact byte leakage rules only.

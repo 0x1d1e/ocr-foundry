@@ -96,7 +96,7 @@ rendered with **per-span font selection**: each contiguous run of Khmer or Latin
 drawn from its own pool. At `0.0` the whole line uses a single font chosen for the dominant script.
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --mixed-font-prob 0.6
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --mixed-font-prob 0.6
 ```
 
 Span splitting is accelerated in Rust (`_rust_accel.split_text_spans`) with an equivalent pure-Python
@@ -119,7 +119,7 @@ cache. Expect a longer warm-up and more memory than `random`.
 - **Include one broadly-covering Khmer font** as a fallback. Khmer coverage varies a lot between
   fonts, and missing glyphs cause retries and skipped lines.
 - **Check what you have.** Run a tiny generation with `--count-only` first, then generate a few
-  hundred samples and inspect them with `khocr-gen view`.
+  hundred samples and inspect them with `ocr-foundry view`.
 - **Add variant files deliberately** if you plan to use bold/italic decorations.
 
 ## See also

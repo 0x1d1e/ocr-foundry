@@ -2,7 +2,7 @@
 
 ## Dataset layout
 
-`khocr-gen generate --output data` produces:
+`ocr-foundry generate --output data` produces:
 
 ```text
 data/
@@ -111,7 +111,7 @@ count. A silent shortfall usually means fonts, not the corpus.
 | `both` | Write image files **and** pack LMDB, keeping both |
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --storage both
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --storage both
 ```
 
 ### LMDB options
@@ -162,16 +162,16 @@ Prefer `--storage`.
 
 ```bash
 # Summary: sample count and key stats
-khocr-gen view --lmdb data/train/lmdb --summary
+ocr-foundry view --lmdb data/train/lmdb --summary
 
 # Extract images and labels
-khocr-gen view --lmdb data/train/lmdb --output-dir extracted
+ocr-foundry view --lmdb data/train/lmdb --output-dir extracted
 
 # Print labels only
-khocr-gen view --lmdb data/train/lmdb --labels-only
+ocr-foundry view --lmdb data/train/lmdb --labels-only
 
 # Limit how much is read
-khocr-gen view --lmdb data/train/lmdb --count 50
+ocr-foundry view --lmdb data/train/lmdb --count 50
 ```
 
 `--count 0` (the default) reads everything, capped by `--max-count` (default 100) when `--count` is
@@ -180,7 +180,7 @@ not given explicitly.
 ## Merging datasets
 
 ```bash
-khocr-gen combine data_run1 data_run2 data_run3 --output data_merged
+ocr-foundry combine data_run1 data_run2 data_run3 --output data_merged
 ```
 
 Each input may have `train/` and/or `val/` subdirectories, and each split may be raw
@@ -211,7 +211,7 @@ the output directory.
 
 Worker count and chunk size are resolved automatically from the dataset size, so small runs stay
 serial and large runs scale out. Linux starts those workers with `forkserver`. Set
-`KHOCR_GEN_MP_START_METHOD` to `forkserver`, `fork`, or `spawn` to override (see
+`OCR_FOUNDRY_MP_START_METHOD` to `forkserver`, `fork`, or `spawn` to override (see
 **[Troubleshooting](Troubleshooting)**).
 
 ## See also

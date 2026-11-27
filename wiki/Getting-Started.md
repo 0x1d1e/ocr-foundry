@@ -1,9 +1,7 @@
 # Getting Started
 
 This page walks through an OCR Foundry dataset and shows you how to inspect the
-output. Examples use `ocr-foundry`; existing `khocr-gen` commands run the same CLI.
-The v0.2 distribution `ocr-foundry` installs both executables. The old `khocr-gen`
-PyPI distribution is separate and is not automatically updated by this release.
+output using the `ocr-foundry` CLI.
 
 ## 0. Before you start
 

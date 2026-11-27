@@ -21,12 +21,12 @@ One line per changelog entry under `0.2.1`:
   [TODO.md](../TODO.md), [EVALUATION.md](EVALUATION.md) and [README.md](README.md)
   recording the external local corpus inventory, provenance audit and lock-verified
   local Tesseract baseline scores.
-- Added: standard-library-only `khocr_gen.layout_eval` with
+- Added: standard-library-only `ocr_foundry.layout_eval` with
   [LAYOUT_EVAL_SPEC.md](LAYOUT_EVAL_SPEC.md) (`layout-eval/1.0`) and
   [CPU_PROFILING_SPEC.md](CPU_PROFILING_SPEC.md) (`cpu-profile/1.0`).
-- Added: standard-library-only `khocr_gen.diagnostics` with
+- Added: standard-library-only `ocr_foundry.diagnostics` with
   [DIAGNOSTICS_SPEC.md](DIAGNOSTICS_SPEC.md) (`khmer-script-diagnostics/1.0`).
-- Added: opt-in cluster bootstrap uncertainty in `khocr-gen benchmark compare`
+- Added: opt-in cluster bootstrap uncertainty in `ocr-foundry benchmark compare`
   (`--bootstrap-replicates/-seed/-cluster/-confidence`), off by default.
 - Changed: the `extrusion` wall depth is capped at half the line's narrowest interior
   ink-free column gap, so `--extrusion-depth` is an upper bound rather than a literal
@@ -48,24 +48,23 @@ One line per changelog entry under `0.2.1`:
   the RNG draw sequence is unchanged, so seeded poses are unchanged.
 - Bootstrap uncertainty stays off (`--bootstrap-replicates 0`), leaving existing
   compare JSON output unchanged.
-- `khocr-gen-core` is unchanged and the new modules (`layout_eval`, `diagnostics`)
-  are pure Python. The `khocr-gen` PyPI redirect stays at 0.2.0 and is not part of
-  this release.
+- `ocr-foundry-core` is unchanged and the new modules (`layout_eval`, `diagnostics`)
+  are pure Python.
 
 ## Gates before and after publication
 
 Before the type-check fixes, the local candidate passed 1,154 tests on Python 3.14
 without Rust acceleration, plus Rust formatting, Clippy and release build checks.
-The candidate wheel and sdist installed in fresh environments, both CLI names
+The candidate wheel and sdist installed in fresh environments, the CLI
 reported `0.2.1`, and horizontal and vertical layout rendering smoke tests passed.
 These runs do not verify the exact release commit.
 
 - Tag `v0.2.1` matches `pyproject.toml` (`version = "0.2.1"`), the installed
-  distribution metadata, `khocr_gen.__version__` and the `0.2.1` changelog heading.
+  distribution metadata, `ocr_foundry.__version__` and the `0.2.1` changelog heading.
 - CI is green on the exact release commit (Python matrix, native and pure-Python
   lanes, Rust checks and the CLI rendering smoke commands), not on an earlier commit.
-- Built wheel metadata reads `Version: 0.2.1`, both console entry points target
-  `khocr_gen.cli:main`, and the sdist builds and installs outside the checkout.
+- Built wheel metadata reads `Version: 0.2.1`, the console entry point targets
+  `ocr_foundry.cli:main`, and the sdist builds and installs outside the checkout.
 - The PyPI upload is verified by reading the project back (version, wheel/sdist
   filenames, hashes) and installing it in a fresh environment, rather than inferred
   from a green publish workflow.

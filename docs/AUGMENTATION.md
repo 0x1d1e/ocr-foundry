@@ -1,6 +1,6 @@
 # Augmentation Reference
 
-`khocr-gen` provides 28 augmentation methods in a unified registry.
+`ocr-foundry` provides 28 augmentation methods in a unified registry.
 Each augmented image receives **exactly one** method applied to a clean rendered canvas; effects are never stacked. Opt-in clean sampling and the minimum-height guard can emit an unaugmented render.
 
 21 of the 28 methods run through a native Rust extension when available (falling back to
@@ -451,7 +451,7 @@ keyword arguments and behave exactly as before.
 To see every method at min and max intensity on a clean canvas:
 
 ```bash
-khocr-gen verify --fonts fonts --output verify_output
+ocr-foundry verify --fonts fonts --output verify_output
 ```
 
 This produces one PNG per method showing the clean canvas with the method applied at intensity 0.0 (left half) and 1.0 (right half).

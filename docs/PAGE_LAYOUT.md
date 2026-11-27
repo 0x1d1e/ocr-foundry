@@ -1,4 +1,4 @@
-# Page layout composition (`khocr-gen layout`)
+# Page layout composition (`ocr-foundry layout`)
 
 Composes corpus lines into page images with versioned annotations. Defaults use
 the existing clean line rasterizer. Word and vertical modes shape one paragraph
@@ -8,7 +8,7 @@ text after the configured corpus normalization and layout tab-to-space cleanup.
 ## CLI
 
 ```text
-khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
+ocr-foundry layout --corpus FILE [--fonts DIR] [--output DIR]
     [--page-width PX] [--page-height PX] [--margin PX]
     [--line-spacing PX] [--max-pages-per-doc N] [--seed N]
     [--width PX] [--line-height PX] [--color-mode {1,3}]
