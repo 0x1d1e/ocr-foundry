@@ -32,6 +32,7 @@ published. Native use is a source checkout with `uv sync --extra dev --extra rus
 
 - Python >= 3.12
 - Rust toolchain (`cargo`/`rustc`, edition 2021) - only needed to build the optional acceleration extension
+- Node.js + Playwright Chromium - optional, only needed for server-side 66-template Document Synthesis in `ocr-foundry web`
 
 ## Quick Start
 
@@ -73,6 +74,14 @@ ocr-foundry view --lmdb data/train/lmdb --output-dir extracted
 # Show labels only
 ocr-foundry view --lmdb data/train/lmdb --labels-only
 ```
+
+### 5. Launch the Web UI (OCR Foundry Studio)
+
+```bash
+ocr-foundry web --workspace ./output --open
+```
+
+The built-in studio provides the Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite, Three.js 3D Capture Lab, and 31-band Spectrify Physics Lab out of the box. Server-side 66-template Document Synthesis activates automatically when Node.js, `web/` dependencies, and Playwright Chromium are available (`--doc-synth-dir ./web`). See [WEB_UI.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/WEB_UI.md).
 
 ## Multilingual mode and evaluation
 

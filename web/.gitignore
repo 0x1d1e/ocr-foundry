@@ -1,0 +1,8 @@
+node_modules/
+build/
+dist/
+sample_output/
+coverage/
+.DS_Store
+*.log
+.env*

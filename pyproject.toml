@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ocr-foundry"
-version = "0.2.1"
+version = "0.2.2"
 description = "OCR Foundry - synthetic OCR training data with Khmer/English and opt-in multilingual rendering"
 readme = "README.pypi.md"
 license = "MIT"
@@ -62,6 +62,9 @@ khocr-gen = "khocr_gen.cli:main"
 Homepage = "https://github.com/0x1d1e/ocr-foundry"
 Issues = "https://github.com/0x1d1e/ocr-foundry/issues"
 Changelog = "https://github.com/0x1d1e/ocr-foundry/blob/main/CHANGELOG.md"
+
+[tool.hatch.build]
+artifacts = ["src/khocr_gen/web/static/**"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/khocr_gen"]

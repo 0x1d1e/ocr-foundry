@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-27
+
+### Added
+- `ocr-foundry web` / `khocr-gen web` CLI subcommand (`--host`, `--port`,
+  `--workspace`, `--doc-synth-dir`, `--open`) backed by a zero-dependency Python
+  stdlib HTTP server (`src/khocr_gen/web/`).
+- Unified **OCR Foundry Studio** Web UI (`web/`, built into
+  `src/khocr_gen/web/static/` for release wheels) combining:
+  - **Line & Verify Lab**: live line rendering with normalization, decorations,
+    effects, augmentations, `diagnostics` script profile / CTC bounds, isolated
+    46-method `verify` comparisons, and batch `generate` jobs.
+  - **Layout Composer**: interactive `LayoutConfig` preview and batch `layout` jobs.
+  - **LMDB / Combine / Eval / Benchmark Suite**: LMDB viewer, n-way dataset
+    merger, offline CER/accuracy/WER evaluator, and frozen benchmark comparison.
+  - **66-Template Document Synthesis** (`doc_synth_worker.ts` bridge when
+    Node.js + Playwright Chromium are available): 66 HTML/CSS templates, 20
+    bundled `@fontsource/*` fonts, DOM `Range.getClientRects()` extraction, Khmer
+    shaping self-test, and export to OCR Foundry line crops + `labels.txt`.
+  - **3D Capture Lab** (Three.js WebGL paper deformation and projected polygon
+    overlays) and **Spectrify Physics Lab** (31-band 400–700 nm spectral
+    rendering and Khmer OCR stress presets), both running client-side.
+- CI `web` job (`.github/workflows/ci.yml`) running `npm --prefix web ci`,
+  `lint`, `test`, and `build`; release workflow (`.github/workflows/publish.yml`)
+  building the Web UI bundle before `uv build`; and [docs/WEB_UI.md](docs/WEB_UI.md)
+  / [wiki/Web-UI.md](wiki/Web-UI.md).
+
+### Changed
+- Bumped package version to `0.2.2` in `pyproject.toml` and `src/khocr_gen/__init__.py`.
+- Updated `pyproject.toml` (`[tool.hatch.build]` artifacts) to bundle
+  `src/khocr_gen/web/static/**` in release archives when built while keeping
+  pure-Python builds working when absent.
+- Updated `.gitignore` to exclude `/web/node_modules/`, `/web/dist/`,
+  `/web/sample_output/`, `/src/khocr_gen/web/static/`, and `/output/`.
+
 ## [0.2.1] - 2026-11-17
 
 ### Added

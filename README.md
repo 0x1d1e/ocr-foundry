@@ -9,7 +9,7 @@ multilingual whole-line rendering. Use the **`ocr-foundry`** command; existing
 
 See [branding and compatibility](docs/BRANDING.md) for the name transition,
 version output, and compatibility contracts. Links to
-`https://github.com/0x1d1e/ocr-foundry` are current. `ocr-foundry` 0.2.1 is the
+`https://github.com/0x1d1e/ocr-foundry` are current. `ocr-foundry` 0.2.2 is the
 version in this tree, and `khocr-gen` on PyPI is the deprecated redirect at 0.2.0.
 See the [v0.2 release plan](docs/RELEASE_0.2.md) and the
 [v0.2.1 release record](docs/RELEASE_0.2.1.md).
@@ -24,6 +24,7 @@ It renders corpus text with configurable fonts and layouts, applies OCR-oriented
 - Khmer text normalization with `khmernormalizer`.
 - Multiprocess generation and deterministic dataset splitting.
 - Optional Rust acceleration through `khocr-gen-core`.
+- Unified Web UI (`ocr-foundry web`) for line synthesis, `verify` inspection, page layout composition, LMDB/eval/benchmark tools, 3D Capture Lab, Spectrify Physics Lab, and optional Node/Chromium 66-template Document Synthesis.
 
 ## Install
 
@@ -161,9 +162,24 @@ ocr-foundry combine    # merge generated datasets
 ocr-foundry layout     # compose document pages with geometry annotations
 ocr-foundry verify     # render augmentation samples
 ocr-foundry view       # inspect or extract LMDB data
+ocr-foundry web        # launch the unified OCR Foundry Studio Web UI
 ```
 
 Run `ocr-foundry <command> --help` for command-specific options.
+
+## Web UI
+
+Launch OCR Foundry Studio with:
+
+```bash
+ocr-foundry web --workspace ./output --open
+```
+
+Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark tools, the
+Three.js 3D Capture Lab, and the 31-band Spectrify Physics Lab work out of the
+box with Python alone. Server-side 66-template Document Synthesis additionally
+requires Node.js, `npm --prefix web install`, and Playwright Chromium
+(`--doc-synth-dir ./web`). See [the Web UI guide](docs/WEB_UI.md).
 
 ## Development
 
@@ -197,6 +213,7 @@ must be verified separately before release.
 - [Getting Started](https://github.com/0x1d1e/ocr-foundry/wiki/Getting-Started)
 - [Configuration](docs/CONFIG.md)
 - [CLI Reference](docs/CLI_REFERENCE.md)
+- [Web UI](docs/WEB_UI.md)
 - [Offline evaluation and benchmark suites](docs/EVALUATION.md)
 - [Augmentation](docs/AUGMENTATION.md)
 - [Rust acceleration](docs/RUST_ACCELERATION.md)
