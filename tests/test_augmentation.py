@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from khocr_gen.augmentation import (
+from ocr_foundry.augmentation import (
     AUG_METHODS,
     apply_anisotropic_dilation,
     apply_background_texture,
@@ -171,8 +171,8 @@ class TestVerticalCrop:
         import random
         from unittest.mock import MagicMock
 
-        from khocr_gen.config import AugMethodConfig, GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.config import AugMethodConfig, GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         bg_rgb = np.array([245, 235, 220], dtype=np.uint8)
         ink_rgb = np.array([20, 30, 40], dtype=np.uint8)
@@ -608,7 +608,7 @@ class TestLuminousHalo:
         return img
 
     def test_rgb_near_white_core_green_halo(self, monkeypatch):
-        import khocr_gen.augmentation as aug_mod
+        import ocr_foundry.augmentation as aug_mod
 
         monkeypatch.setattr(aug_mod.random, "random", lambda: 0.05)
         img = self._rgb_fixture()
@@ -636,7 +636,7 @@ class TestLuminousHalo:
             np.testing.assert_array_equal(corner, [255, 255, 255])
 
     def test_counters_stay_holes(self, monkeypatch):
-        import khocr_gen.augmentation as aug_mod
+        import ocr_foundry.augmentation as aug_mod
 
         monkeypatch.setattr(aug_mod.random, "random", lambda: 0.05)
         img = np.full((100, 100, 3), 220, dtype=np.uint8)
@@ -682,7 +682,7 @@ class TestLuminousHalo:
         assert gray_result[0, 0] == 200
 
     def test_dark_background_skips_white_fill(self, monkeypatch):
-        import khocr_gen.augmentation as aug_mod
+        import ocr_foundry.augmentation as aug_mod
 
         monkeypatch.setattr(aug_mod.random, "random", lambda: 0.05)
         img = np.full((48, 160, 3), 30, dtype=np.uint8)
@@ -736,16 +736,16 @@ class TestLuminousHalo:
         assert diverged
 
     def test_not_rgb_preferred(self):
-        from khocr_gen.augmentation import _RGB_PREFERRED_METHODS
+        from ocr_foundry.augmentation import _RGB_PREFERRED_METHODS
 
         assert "luminous_halo" not in _RGB_PREFERRED_METHODS
 
     def test_tall_khmer_line_keeps_ink_span(self):
         from pathlib import Path
 
-        from khocr_gen.config import GenerationConfig
-        from khocr_gen.fonts import FontManager
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.config import GenerationConfig
+        from ocr_foundry.fonts import FontManager
+        from ocr_foundry.rendering import ImageRenderer
 
         fonts = Path(__file__).resolve().parent.parent / "fonts"
         if not (fonts / "khmer").is_dir() or not any((fonts / "khmer").iterdir()):
@@ -854,8 +854,8 @@ class TestExtrusion:
         import random
         from unittest.mock import MagicMock
 
-        from khocr_gen.config import GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.config import GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         h = 48
         img = np.full((h, width), 245, dtype=np.uint8)
@@ -917,8 +917,8 @@ class TestExtrusion:
         import random
         from unittest.mock import MagicMock
 
-        from khocr_gen.config import GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.config import GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         h, w = 48, 900
         img = np.full((h, w), 245, dtype=np.uint8)
@@ -1085,13 +1085,13 @@ class TestExtrusion:
         assert diverged
 
     def test_registry_uses_python_implementation(self):
-        from khocr_gen.augmentation import PYTHON_AUG_METHODS
+        from ocr_foundry.augmentation import PYTHON_AUG_METHODS
 
         assert AUG_METHODS["extrusion"] is apply_extrusion
         assert PYTHON_AUG_METHODS["extrusion"] is apply_extrusion
 
     def test_guarded_for_short_text(self):
-        from khocr_gen.augmentation import TEXT_HEIGHT_GUARDED_METHODS
+        from ocr_foundry.augmentation import TEXT_HEIGHT_GUARDED_METHODS
 
         assert "extrusion" in TEXT_HEIGHT_GUARDED_METHODS
 
@@ -1138,9 +1138,9 @@ class TestExtrusion:
         import random
         from unittest.mock import MagicMock
 
-        import khocr_gen.augmentation as augmentation
-        from khocr_gen.config import ExtrusionConfig, GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        import ocr_foundry.augmentation as augmentation
+        from ocr_foundry.config import ExtrusionConfig, GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         img = self._dense_line()
         clean = self._solid_components(img)
@@ -1170,7 +1170,7 @@ class TestExtrusion:
         """Wide gaps leave the knob in charge: walls grow with `depth`."""
         import random
 
-        from khocr_gen.augmentation import _extrusion_depth_px
+        from ocr_foundry.augmentation import _extrusion_depth_px
 
         sparse = np.full((48, 300), 255, dtype=np.uint8)
         for x in range(10, 290, 30):
@@ -1204,9 +1204,9 @@ class TestMethodKnobForwarding:
     def test_extrusion_knobs_forwarded(self, monkeypatch):
         from unittest.mock import MagicMock
 
-        import khocr_gen.rendering as rendering_mod
-        from khocr_gen.config import ExtrusionConfig, GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        import ocr_foundry.rendering as rendering_mod
+        from ocr_foundry.config import ExtrusionConfig, GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         received: dict[str, object] = {}
 
@@ -1241,9 +1241,9 @@ class TestMethodKnobForwarding:
     def test_generic_method_receives_no_kwargs(self, monkeypatch):
         from unittest.mock import MagicMock
 
-        import khocr_gen.rendering as rendering_mod
-        from khocr_gen.config import AugMethodConfig, GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        import ocr_foundry.rendering as rendering_mod
+        from ocr_foundry.config import AugMethodConfig, GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         received: dict[str, object] = {}
 
@@ -1265,9 +1265,9 @@ class TestMethodKnobForwarding:
         # fallback when no method-specific dataclass fields can be read.
         from unittest.mock import MagicMock
 
-        import khocr_gen.rendering as rendering_mod
-        from khocr_gen.config import GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        import ocr_foundry.rendering as rendering_mod
+        from ocr_foundry.config import GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         received: list[dict[str, object]] = []
 
@@ -1293,9 +1293,9 @@ class TestMethodKnobForwarding:
     def test_augment_image_forwards_knobs(self, monkeypatch):
         from unittest.mock import MagicMock
 
-        import khocr_gen.rendering as rendering_mod
-        from khocr_gen.config import ExtrusionConfig, GenerationConfig
-        from khocr_gen.rendering import ImageRenderer
+        import ocr_foundry.rendering as rendering_mod
+        from ocr_foundry.config import ExtrusionConfig, GenerationConfig
+        from ocr_foundry.rendering import ImageRenderer
 
         received: list[dict[str, object]] = []
 
@@ -1319,7 +1319,7 @@ class TestAlbumentationsFailureLogging:
     def test_apply_blur_logs_debug_on_failure(self, monkeypatch, caplog):
         import logging
 
-        import khocr_gen.augmentation as aug_mod
+        import ocr_foundry.augmentation as aug_mod
 
         def _raise(*args, **kwargs):
             raise RuntimeError("boom")
@@ -1327,7 +1327,7 @@ class TestAlbumentationsFailureLogging:
         monkeypatch.setattr(aug_mod.A, "OneOf", _raise)
         img = _make_test_image()
 
-        with caplog.at_level(logging.DEBUG, logger="khocr_gen.augmentation"):
+        with caplog.at_level(logging.DEBUG, logger="ocr_foundry.augmentation"):
             result = apply_blur(img, 0.5)
 
         np.testing.assert_array_equal(result, img)
@@ -1339,7 +1339,7 @@ class TestAlbumentationsFailureLogging:
     def test_apply_distortion_logs_debug_on_failure(self, monkeypatch, caplog):
         import logging
 
-        import khocr_gen.augmentation as aug_mod
+        import ocr_foundry.augmentation as aug_mod
 
         def _raise(*args, **kwargs):
             raise RuntimeError("boom")
@@ -1347,7 +1347,7 @@ class TestAlbumentationsFailureLogging:
         monkeypatch.setattr(aug_mod.A, "OneOf", _raise)
         img = _make_test_image()
 
-        with caplog.at_level(logging.DEBUG, logger="khocr_gen.augmentation"):
+        with caplog.at_level(logging.DEBUG, logger="ocr_foundry.augmentation"):
             result = apply_distortion(img, 0.5)
 
         np.testing.assert_array_equal(result, img)

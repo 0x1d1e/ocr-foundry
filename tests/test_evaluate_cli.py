@@ -1,24 +1,21 @@
 """Installed entry point metadata and offline CLI acceptance."""
 
 import json
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import distribution
 
 import pytest
 
-from khocr_gen.cli import main
+from ocr_foundry.cli import main
 
 
-def test_both_executables_keep_legacy_import_target():
-    try:
-        dist = distribution("ocr-foundry")
-    except PackageNotFoundError:
-        dist = distribution("khocr-gen")
+def test_executable_keeps_package_import_target():
+    dist = distribution("ocr-foundry")
     points = {
         p.name: p.value
         for p in dist.entry_points
         if p.group == "console_scripts"
     }
-    assert points["khocr-gen"] == points["ocr-foundry"] == "khocr_gen.cli:main"
+    assert points["ocr-foundry"] == "ocr_foundry.cli:main"
 
 
 def test_evaluate_cli_raw_and_nfc(tmp_path, capsys):

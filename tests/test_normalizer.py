@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from khocr_gen.normalizer import NormalizerConfig, normalize
+from ocr_foundry.normalizer import NormalizerConfig, normalize
 
 
 class TestNormalizerConfig:

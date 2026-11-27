@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 from PIL import ImageFont
 
-from khocr_gen.config import GenerationConfig, TextDecorationConfig
-from khocr_gen.fonts import FontManager
-from khocr_gen.rendering import DecorStyle, ImageRenderer
+from ocr_foundry.config import GenerationConfig, TextDecorationConfig
+from ocr_foundry.fonts import FontManager
+from ocr_foundry.rendering import DecorStyle, ImageRenderer
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 _HAS_REAL_FONTS = (_FONTS_DIR / "khmer").is_dir() and any((_FONTS_DIR / "khmer").iterdir())
@@ -216,7 +216,7 @@ class TestDecoratedCleanRender:
         assert "decorations" not in meta
 
     def test_render_with_one_augmentation_meta_carries_decorations(self):
-        from khocr_gen.config import AugMethodConfig
+        from ocr_foundry.config import AugMethodConfig
 
         cfg = GenerationConfig(
             text_deco=TextDecorationConfig(underline_prob=1.0), bg_color_mode="default"

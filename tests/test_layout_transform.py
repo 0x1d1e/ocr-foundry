@@ -11,10 +11,10 @@ import cv2
 import numpy as np
 import pytest
 
-from khocr_gen.errors import InputValidationError
-from khocr_gen.layout import LayoutConfig, _Placement, _RenderedLine, _write_page
-from khocr_gen.layout_cmd import add_args
-from khocr_gen.layout_transform import plan_page_transform
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.layout import LayoutConfig, _Placement, _RenderedLine, _write_page
+from ocr_foundry.layout_cmd import add_args
+from ocr_foundry.layout_transform import plan_page_transform
 
 if TYPE_CHECKING:
     from pathlib import Path

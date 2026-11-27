@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from khocr_gen.lmdb_pack import pack_lmdb
+from ocr_foundry.lmdb_pack import pack_lmdb
 
 
 class TestPackLmdbErrors:

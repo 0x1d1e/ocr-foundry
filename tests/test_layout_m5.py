@@ -12,12 +12,12 @@ import cv2
 import pytest
 from PIL import features
 
-from khocr_gen.config import GenerationConfig, TextDecorationConfig
-from khocr_gen.errors import InputValidationError
-from khocr_gen.fonts import FontManager
-from khocr_gen.layout import LayoutConfig, generate_layout
-from khocr_gen.layout_shaping import render_positioned
-from khocr_gen.rendering import ImageRenderer
+from ocr_foundry.config import GenerationConfig, TextDecorationConfig
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.fonts import FontManager
+from ocr_foundry.layout import LayoutConfig, generate_layout
+from ocr_foundry.layout_shaping import render_positioned
+from ocr_foundry.rendering import ImageRenderer
 
 ROOT = Path(__file__).resolve().parents[1]
 def _resolve_font(primary: Path, *candidates: Path) -> Path:
@@ -75,7 +75,7 @@ def _cli(tmp_path, text, *options, fonts=None, fallback=False, expected=0):
     output = tmp_path / "out"
     args = ["layout", "--corpus", str(corpus), "--output", str(output), "--fonts", str(fonts or ROOT / "fonts"),
             "--multilingual", "--include-words", "--page-width", "400", "--page-height", "300", "--margin", "20", *options]
-    code = ("import sys; sys.modules['_rust_accel']=None; " if fallback else "") + "from khocr_gen.cli import main; main()"
+    code = ("import sys; sys.modules['_rust_accel']=None; " if fallback else "") + "from ocr_foundry.cli import main; main()"
     result = subprocess.run([sys.executable, "-c", code, *args], cwd=ROOT, capture_output=True, text=True, timeout=60,
                             env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
     assert result.returncode == expected, result.stdout + result.stderr
@@ -219,7 +219,7 @@ def test_decorated_words_share_raster_geometry(tmp_path):
 
 
 def test_missing_shared_raqm_fails_before_output(monkeypatch):
-    import khocr_gen.layout_shaping as shaping
+    import ocr_foundry.layout_shaping as shaping
     shaping._raqm.cache_clear()
     monkeypatch.setattr(shaping.ctypes.util, "find_library", lambda _: None)
     with pytest.raises(InputValidationError, match="shared libraqm"):
@@ -283,7 +283,7 @@ def test_table_height_overflow_and_document_groups(tmp_path):
 def test_public_freetype_abi_offsets():
     import ctypes as ct
 
-    from khocr_gen.layout_shaping import _FTBitmap, _FTFace, _FTSlot
+    from ocr_foundry.layout_shaping import _FTBitmap, _FTFace, _FTSlot
 
     assert _FTBitmap.buffer.offset == 16
     assert _FTBitmap.pixel_mode.offset == 26

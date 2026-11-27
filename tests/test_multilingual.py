@@ -15,15 +15,15 @@ from pathlib import Path
 import pytest
 from PIL import features
 
-from khocr_gen import _rust_accel
-from khocr_gen.config import GenerationConfig
-from khocr_gen.corpus import count_corpus, load_corpus
-from khocr_gen.data_generator import DatasetGenerator
-from khocr_gen.fonts import FontManager
-from khocr_gen.generate import add_args, run
-from khocr_gen.normalizer import NormalizerConfig, normalize
-from khocr_gen.rendering import ImageRenderer
-from khocr_gen.text_support import (
+from ocr_foundry import _rust_accel
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.corpus import count_corpus, load_corpus
+from ocr_foundry.data_generator import DatasetGenerator
+from ocr_foundry.fonts import FontManager
+from ocr_foundry.generate import add_args, run
+from ocr_foundry.normalizer import NormalizerConfig, normalize
+from ocr_foundry.rendering import ImageRenderer
+from ocr_foundry.text_support import (
     coverage_error,
     invalid_control,
     line_separator_error,
@@ -155,7 +155,7 @@ def test_missing_raqm_is_actionable(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("field", ["mixed_font_prob", "text_deco", "text_effect"])
 def test_unsafe_multilingual_span_paths_rejected(field):
-    from khocr_gen.config import TextDecorationConfig, TextEffectConfig
+    from ocr_foundry.config import TextDecorationConfig, TextEffectConfig
 
     value = {
         "mixed_font_prob": 1,
@@ -329,7 +329,7 @@ def test_unsupported_whole_line_cli_returns_nonzero(tmp_path, capsys):
 
 
 def test_realistic_preset_parser_and_guard_contract():
-    from khocr_gen.config_loader import (
+    from ocr_foundry.config_loader import (
         apply_config_defaults,
         load_yaml_config,
         validate_config_keys,
@@ -468,14 +468,14 @@ def test_cluster_fallback_rejects_uncovered_clusters_and_controls(tmp_path, suff
 
 @pytest.mark.parametrize("text", ["क्ष", "জ্ঞ", "ஶ்ரீ", "പ്ര", "ಕ್ಷ", "ក្ដ", "a\u200db"])
 def test_conjuncts_and_joiners_are_indivisible(text):
-    from khocr_gen.text_support import split_grapheme_clusters
+    from ocr_foundry.text_support import split_grapheme_clusters
 
     assert split_grapheme_clusters(text) == [text]
     assert split_grapheme_clusters(text + " X") == [text, " ", "X"]
 
 
 def test_fallback_keeps_connected_arabic_in_one_font(monkeypatch):
-    from khocr_gen import text_support
+    from ocr_foundry import text_support
 
     primary, fallback = object(), object()
     coverage = {primary: set("س"), fallback: set("لام")}
@@ -491,7 +491,7 @@ def test_fallback_keeps_connected_arabic_in_one_font(monkeypatch):
 
 
 def test_bidi_levels_resolve_paragraph_and_validate_controls():
-    from khocr_gen.text_support import get_bidi_levels, resolve_bidi_runs
+    from ocr_foundry.text_support import get_bidi_levels, resolve_bidi_runs
 
     text = "(مرحبا) Hello 123"
     assert get_bidi_levels(text, "rtl") == [1] * 8 + [2] * 9
@@ -503,7 +503,7 @@ def test_bidi_levels_resolve_paragraph_and_validate_controls():
 
 
 def test_bidi_unavailable_fails_closed_only_when_resolution_is_needed(monkeypatch):
-    from khocr_gen import text_support
+    from ocr_foundry import text_support
 
     def unavailable():
         raise OSError("missing FriBidi")

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from khocr_gen.fonts import FontManager
+from ocr_foundry.fonts import FontManager
 
 
 class TestFontManagerInit:

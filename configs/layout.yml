@@ -1,4 +1,4 @@
-# Explicit config: khocr-gen layout --config configs/layout.yml
+# Explicit config: ocr-foundry layout --config configs/layout.yml
 corpus: corpus/corpus.txt
 fonts: fonts/
 output: layout

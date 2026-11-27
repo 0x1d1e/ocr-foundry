@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from khocr_gen.config import GenerationConfig, TextDecorationConfig
-from khocr_gen.parallel import (
+from ocr_foundry.config import GenerationConfig, TextDecorationConfig
+from ocr_foundry.parallel import (
     _init_render_worker,
     _render_sample_batch,
     ensure_worker_main_guard,
@@ -106,20 +106,20 @@ class TestResolveChunkSize:
 
 class TestResolveMpContext:
     def test_returns_context_and_name(self, monkeypatch):
-        monkeypatch.delenv("KHOCR_GEN_MP_START_METHOD", raising=False)
+        monkeypatch.delenv("OCR_FOUNDRY_MP_START_METHOD", raising=False)
         ctx, name = resolve_mp_context()
         assert name in ("forkserver", "spawn")
         assert ctx.get_start_method() == name
 
     def test_linux_default_does_not_fork_from_worker_threads(self, monkeypatch):
-        monkeypatch.delenv("KHOCR_GEN_MP_START_METHOD", raising=False)
+        monkeypatch.delenv("OCR_FOUNDRY_MP_START_METHOD", raising=False)
         if sys.platform != "linux":
             pytest.skip("forkserver is the Linux default")
         _ctx, name = resolve_mp_context()
         assert name == "forkserver"
 
     def test_env_override_valid(self, monkeypatch):
-        monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "spawn")
+        monkeypatch.setenv("OCR_FOUNDRY_MP_START_METHOD", "spawn")
         _ctx, name = resolve_mp_context()
         assert name == "spawn"
 
@@ -128,18 +128,18 @@ class TestResolveMpContext:
 
         if "fork" not in mp.get_all_start_methods():
             pytest.skip("fork is not available")
-        monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "fork")
+        monkeypatch.setenv("OCR_FOUNDRY_MP_START_METHOD", "fork")
         ctx, name = resolve_mp_context()
         assert name == "fork"
         assert ctx.get_start_method() == "fork"
 
     def test_env_override_invalid_falls_back(self, monkeypatch):
-        monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "invalid_method")
+        monkeypatch.setenv("OCR_FOUNDRY_MP_START_METHOD", "invalid_method")
         _ctx, name = resolve_mp_context()
         assert name == "spawn"
 
     def test_env_override_empty_uses_default(self, monkeypatch):
-        monkeypatch.setenv("KHOCR_GEN_MP_START_METHOD", "")
+        monkeypatch.setenv("OCR_FOUNDRY_MP_START_METHOD", "")
         _ctx, name = resolve_mp_context()
         assert name in ("forkserver", "spawn")
 
@@ -182,7 +182,7 @@ class TestWorkerMainGuard:
             ensure_worker_main_guard("spawn", SimpleNamespace(__file__=str(path)))
         message = str(error.value)
         assert "BrokenProcessPool" in message
-        assert "KHOCR_GEN_MP_START_METHOD=fork" in message
+        assert "OCR_FOUNDRY_MP_START_METHOD=fork" in message
 
     def test_unguarded_script_is_rejected_before_pool_start(self, tmp_path):
         path = tmp_path / "unguarded.py"
@@ -191,7 +191,7 @@ class TestWorkerMainGuard:
             ensure_worker_main_guard("forkserver", SimpleNamespace(__file__=str(path)))
         message = str(error.value)
         assert "BrokenProcessPool" in message
-        assert "KHOCR_GEN_MP_START_METHOD=fork" in message
+        assert "OCR_FOUNDRY_MP_START_METHOD=fork" in message
 
     def test_generation_refuses_unguarded_script_and_runs_guarded_one(self, tmp_path):
         from PIL import features
@@ -211,9 +211,9 @@ class TestWorkerMainGuard:
 
         def source(output: Path, mode: str) -> str:
             call = f"""
-from khocr_gen.config import GenerationConfig
-from khocr_gen.data_generator import DatasetGenerator
-from khocr_gen.normalizer import NormalizerConfig
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.data_generator import DatasetGenerator
+from ocr_foundry.normalizer import NormalizerConfig
 cfg = GenerationConfig(
     multilingual=True,
     fonts_dir={str(fonts.parent)!r},
@@ -243,7 +243,7 @@ DatasetGenerator(cfg).generate_dataset(
         unguarded = tmp_path / "unguarded_gen.py"
         unguarded.write_text(source(tmp_path / "unguarded-out", "unguarded"), encoding="utf-8")
         env = os.environ.copy()
-        env.pop("KHOCR_GEN_MP_START_METHOD", None)
+        env.pop("OCR_FOUNDRY_MP_START_METHOD", None)
         failed = subprocess.run(
             [sys.executable, str(unguarded)],
             cwd=tmp_path,

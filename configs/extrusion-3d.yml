@@ -3,7 +3,7 @@
 # run mixes 3D-tilted samples with degraded and clean text.
 # The pipeline still applies exactly one method per image; varieties are mixed
 # by probability weight, and clean-prob takes its share first.
-# Run: khocr-gen generate -c configs/extrusion-3d.yml --corpus corpus/corpus.txt
+# Run: ocr-foundry generate -c configs/extrusion-3d.yml --corpus corpus/corpus.txt
 # (override corpus/fonts/output on the command line as needed)
 height: 128                      # zoom spends glyph size: 64 px resamples dense Khmer
                                  # lines to ~0.31x component retention, 128 px keeps ~0.69x

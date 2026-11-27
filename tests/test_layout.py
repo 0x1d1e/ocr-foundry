@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from khocr_gen.config import GenerationConfig
-from khocr_gen.corpus import load_corpus
-from khocr_gen.errors import InputValidationError
-from khocr_gen.layout import (
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.corpus import load_corpus
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.layout import (
     SYNTHETIC_DOCUMENT,
     LayoutConfig,
     generate_layout,
@@ -647,7 +647,7 @@ class TestLayoutCommand:
         ]
 
     def test_success_exit_zero(self, tmp_path):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = _write_txt(tmp_path / "corpus.txt", ["hello layout"])
         output = tmp_path / "out"
@@ -658,7 +658,7 @@ class TestLayoutCommand:
         assert list((output / "pages").glob("*.png"))
 
     def test_zero_pages_exit_nonzero(self, tmp_path):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = tmp_path / "corpus.jsonl"
         corpus.write_text("not json\n", encoding="utf-8")
@@ -668,7 +668,7 @@ class TestLayoutCommand:
         assert exc.value.code == 2
 
     def test_refuses_non_empty_output(self, tmp_path):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = _write_txt(tmp_path / "corpus.txt", ["hello layout"])
         output = tmp_path / "out"
@@ -683,7 +683,7 @@ class TestLayoutCommand:
         import cv2
         import numpy as np
 
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         entries = [
             {
@@ -775,7 +775,7 @@ class TestLayoutCommand:
         ).read_bytes()
 
     def test_unsafe_crop_cli_exit_two_and_no_page_write(self, tmp_path, capsys):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = _write_txt(tmp_path / "corpus.txt", ["crop must preserve padding"])
         output = tmp_path / "out"
@@ -790,7 +790,7 @@ class TestLayoutCommand:
         "flag,value", [("--page-scale", "nan"), ("--page-scale", "0"), ("--page-rotation", "inf")]
     )
     def test_invalid_transform_cli_exit_two_before_output(self, tmp_path, flag, value):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = _write_txt(tmp_path / "corpus.txt", ["invalid transform"])
         output = tmp_path / "out"
@@ -802,7 +802,7 @@ class TestLayoutCommand:
     def test_tiny_negative_rotation_cli_writes_v3_page(self, tmp_path):
         import cv2
 
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         corpus = _write_txt(tmp_path / "corpus.txt", ["tiny signed page rotation"])
         output = tmp_path / "out"
@@ -820,7 +820,7 @@ class TestLayoutCommand:
         assert image.shape == (page["height"], page["width"])
 
     def test_layout_registered_for_both_entrypoints(self):
-        from khocr_gen.cli import _COMMAND_LOADERS, _LEAF_HELP
+        from ocr_foundry.cli import _COMMAND_LOADERS, _LEAF_HELP
 
         assert "layout" in _COMMAND_LOADERS
         assert "layout" in _LEAF_HELP

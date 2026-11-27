@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from khocr_gen.evaluation import evaluate_files
+from ocr_foundry.evaluation import evaluate_files
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

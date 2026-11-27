@@ -7,14 +7,14 @@ import json
 
 import numpy as np
 
-from khocr_gen import combine_cmd
-from khocr_gen.combine import SPLITS, _detect_split_format, combine_datasets
-from khocr_gen.lmdb_pack import pack_lmdb
+from ocr_foundry import combine_cmd
+from ocr_foundry.combine import SPLITS, _detect_split_format, combine_datasets
+from ocr_foundry.lmdb_pack import pack_lmdb
 
 
 class TestCombineCmdArgs:
     def test_accepts_config_flag(self):
-        """`--config`/`-c` must be registered so `khocr-gen combine --config ...` parses.
+        """`--config`/`-c` must be registered so `ocr-foundry combine --config ...` parses.
 
         cli.py treats "combine" as a config-capable command (alongside "generate") and
         docs/CONFIG.md documents `--config` for it, so the subparser must expose it.

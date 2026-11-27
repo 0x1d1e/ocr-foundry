@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from khocr_gen.augmentation import AUG_METHODS, TEXT_HEIGHT_GUARDED_METHODS
-from khocr_gen.config import AugMethodConfig, GenerationConfig
-from khocr_gen.config_loader import apply_config_defaults, load_yaml_config, validate_config_keys
-from khocr_gen.rendering import ImageRenderer
+from ocr_foundry.augmentation import AUG_METHODS, TEXT_HEIGHT_GUARDED_METHODS
+from ocr_foundry.config import AugMethodConfig, GenerationConfig
+from ocr_foundry.config_loader import apply_config_defaults, load_yaml_config, validate_config_keys
+from ocr_foundry.rendering import ImageRenderer
 
 
 def _renderer(monkeypatch, height=11, minimum=12, decorations=False):
@@ -219,7 +219,7 @@ def test_script_mapping_yaml_cli_precedence(tmp_path):
 
 
 def test_pixel_height_scaling_reaches_both_render_apis(monkeypatch):
-    from khocr_gen.config import ExtremeResizeConfig
+    from ocr_foundry.config import ExtremeResizeConfig
 
     renderer, _ = _renderer(monkeypatch, minimum=0)
     renderer._cfg.script_intensity_scales = {"Latn": 1.0}
@@ -235,7 +235,7 @@ def test_pixel_height_scaling_reaches_both_render_apis(monkeypatch):
 
 
 def test_decorated_image_and_mask_share_one_render_and_one_padding_draw(monkeypatch):
-    from khocr_gen.rendering import DecorStyle
+    from ocr_foundry.rendering import DecorStyle
 
     renderer = ImageRenderer(MagicMock(), GenerationConfig(image_width=200, random_align_when_padded=True))
     image = np.full((48, 80), 255, dtype=np.uint8)
@@ -245,7 +245,7 @@ def test_decorated_image_and_mask_share_one_render_and_one_padding_draw(monkeypa
     placement = MagicMock(side_effect=lambda choices: choices[-1])
     monkeypatch.setattr(renderer, "_sample_decorations", lambda text: DecorStyle(underline=True))
     monkeypatch.setattr(renderer, "_render_decorated_impl", render)
-    monkeypatch.setattr("khocr_gen.rendering.random.choice", placement)
+    monkeypatch.setattr("ocr_foundry.rendering.random.choice", placement)
     result = renderer._render_clean("Hello", False, None, 1)
     assert result is not None
     pixels, _, meta = result
@@ -273,14 +273,14 @@ def test_font_mapping_yaml_cli_precedence(tmp_path):
 @pytest.mark.parametrize("key", ["font_intensity_scales", "script_intensity_scales"])
 @pytest.mark.parametrize("value", ["bad", "=1", "font=-1", "font=nan", "font=inf", {"font": True}, {"font": None}])
 def test_invalid_intensity_factors_rejected(key, value):
-    from khocr_gen.errors import InputValidationError
+    from ocr_foundry.errors import InputValidationError
 
     with pytest.raises(InputValidationError):
         GenerationConfig.from_dict({key: value})
 
 
 def test_font_identity_paths_override_unique_filenames(tmp_path):
-    from khocr_gen.augmentation import match_font_scale
+    from ocr_foundry.augmentation import match_font_scale
 
     path = tmp_path / "fonts" / "Moul.ttf"
     scales = {"Moul.ttf": 0.8, str(path): 0.5}
@@ -291,7 +291,7 @@ def test_font_identity_paths_override_unique_filenames(tmp_path):
 
 
 def test_duplicate_font_filenames_require_exact_path(tmp_path):
-    from khocr_gen.errors import InputValidationError
+    from ocr_foundry.errors import InputValidationError
 
     manager = MagicMock()
     first = str(tmp_path / "a" / "same.ttf")
@@ -303,7 +303,7 @@ def test_duplicate_font_filenames_require_exact_path(tmp_path):
 
 
 def test_font_and_script_factors_reach_all_augmentation_apis(monkeypatch):
-    from khocr_gen.config import ExtremeResizeConfig
+    from ocr_foundry.config import ExtremeResizeConfig
 
     cfg = GenerationConfig(
         script_intensity_scales={"Latn": 0.5},

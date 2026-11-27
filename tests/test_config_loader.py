@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from khocr_gen.config_loader import (
+from ocr_foundry.config_loader import (
     apply_config_defaults,
     load_yaml_config,
     resolve_config_path,

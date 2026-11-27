@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from khocr_gen.config import GenerationConfig
-from khocr_gen.data_generator import DatasetGenerator
-from khocr_gen.parallel import derive_sample_seed, seed_sample_generators
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.data_generator import DatasetGenerator
+from ocr_foundry.parallel import derive_sample_seed, seed_sample_generators
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 _HAS_REAL_FONTS = (_FONTS_DIR / "khmer").is_dir() and any((_FONTS_DIR / "khmer").iterdir())

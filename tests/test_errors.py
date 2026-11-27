@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from khocr_gen.errors import (
+from ocr_foundry.errors import (
     ErrorContext,
     FontLoadError,
     GenerationError,
     InputValidationError,
-    KhocrGenError,
+    OcrFoundryError,
 )
 
 
@@ -20,22 +20,22 @@ class TestErrorContext:
         assert ctx.detail == "some detail"
 
 
-class TestKhocrGenError:
+class TestOcrFoundryError:
     def test_basic_error(self):
-        exc = KhocrGenError("something failed", code="TEST")
+        exc = OcrFoundryError("something failed", code="TEST")
         assert "something failed" in str(exc)
         assert exc.context is not None
         assert exc.context.code == "TEST"
         assert exc.context.detail == "something failed"
 
     def test_repr(self):
-        exc = KhocrGenError("msg", code="E001")
+        exc = OcrFoundryError("msg", code="E001")
         r = repr(exc)
-        assert "KhocrGenError" in r
+        assert "OcrFoundryError" in r
         # The context code is stored separately, not in the repr
 
     def test_default_code(self):
-        exc = KhocrGenError("plain error")
+        exc = OcrFoundryError("plain error")
         assert exc.context is not None
         assert exc.context.code == "internal_error"
         assert str(exc) == "plain error"
@@ -48,12 +48,12 @@ class TestInputValidationError:
         assert exc.context.code == "internal_error"
         assert "file not found" in str(exc)
 
-    def test_is_khocr_gen_error(self):
+    def test_is_ocr_foundry_error(self):
         exc = InputValidationError("bad input")
-        assert isinstance(exc, KhocrGenError)
+        assert isinstance(exc, OcrFoundryError)
 
     def test_can_catch_as_base(self):
-        with pytest.raises(KhocrGenError):
+        with pytest.raises(OcrFoundryError):
             raise InputValidationError("test")
 
     def test_custom_code(self):
@@ -64,12 +64,12 @@ class TestInputValidationError:
 class TestGenerationError:
     def test_basic(self):
         exc = GenerationError("generation failed")
-        assert isinstance(exc, KhocrGenError)
+        assert isinstance(exc, OcrFoundryError)
         assert "generation failed" in str(exc)
 
 
 class TestFontLoadError:
     def test_basic(self):
         exc = FontLoadError("font not found")
-        assert isinstance(exc, KhocrGenError)
+        assert isinstance(exc, OcrFoundryError)
         assert "font not found" in str(exc)

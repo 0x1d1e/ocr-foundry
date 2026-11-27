@@ -9,7 +9,7 @@
     "start": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist ../src/khocr_gen/web/static server.js",
+    "clean": "rm -rf dist ../src/ocr_foundry/web/static server.js",
     "lint": "tsc --noEmit",
     "generate": "tsx src/cli/generate.ts",
     "self-test": "tsx src/cli/generate.ts --self-test-only",

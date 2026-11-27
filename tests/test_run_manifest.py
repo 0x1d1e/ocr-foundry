@@ -11,13 +11,13 @@ import pytest
 from fontTools.ttLib import TTFont
 from PIL import features
 
-from khocr_gen import __version__, _rust_accel
-from khocr_gen.config import GenerationConfig
-from khocr_gen.corpus import CorpusItem
-from khocr_gen.data_generator import DatasetGenerator
-from khocr_gen.normalizer import NormalizerConfig
-from khocr_gen.parallel import _init_render_worker, _render_sample_batch
-from khocr_gen.provenance import (
+from ocr_foundry import __version__, _rust_accel
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.corpus import CorpusItem
+from ocr_foundry.data_generator import DatasetGenerator
+from ocr_foundry.normalizer import NormalizerConfig
+from ocr_foundry.parallel import _init_render_worker, _render_sample_batch
+from ocr_foundry.provenance import (
     build_sample_records,
     compute_recipe_sha256,
     extract_font_license_records,

@@ -18,12 +18,12 @@ from pathlib import Path
 
 import pytest
 
-import khocr_gen.data_generator as dg
-from khocr_gen.config import GenerationConfig
-from khocr_gen.corpus import CorpusItem
-from khocr_gen.data_generator import DatasetGenerator
-from khocr_gen.parallel import _init_render_worker, _render_sample_batch
-from khocr_gen.rendering import ImageRenderer
+import ocr_foundry.data_generator as dg
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.corpus import CorpusItem
+from ocr_foundry.data_generator import DatasetGenerator
+from ocr_foundry.parallel import _init_render_worker, _render_sample_batch
+from ocr_foundry.rendering import ImageRenderer
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 _HAS_REAL_FONTS = (_FONTS_DIR / "khmer").is_dir() and any((_FONTS_DIR / "khmer").iterdir())
@@ -172,8 +172,8 @@ class TestParallelProvenanceSubprocess:
     @staticmethod
     def _gen_script(tmp_path: Path, corpus_path: Path, output_dir: Path) -> Path:
         body = [
-            "from khocr_gen.config import GenerationConfig",
-            "from khocr_gen.data_generator import DatasetGenerator",
+            "from ocr_foundry.config import GenerationConfig",
+            "from ocr_foundry.data_generator import DatasetGenerator",
             f"cfg = GenerationConfig(fonts_dir={str(_FONTS_DIR)!r}, record_metadata=True)",
             "DatasetGenerator(cfg).generate_dataset(",
             f"    {str(corpus_path)!r},",
@@ -202,7 +202,7 @@ class TestParallelProvenanceSubprocess:
 
         script = self._gen_script(tmp_path, corpus_path, output_dir)
         env = os.environ.copy()
-        env["KHOCR_GEN_MP_START_METHOD"] = "fork"
+        env["OCR_FOUNDRY_MP_START_METHOD"] = "fork"
         repo_root = Path(__file__).resolve().parent.parent
         env["PYTHONPATH"] = str(repo_root / "src") + os.pathsep + env.get("PYTHONPATH", "")
         completed = subprocess.run(
@@ -445,7 +445,7 @@ class TestMilestone2ProvenanceAndMetadata:
         output_dir = tmp_path / "out_nfc"
         (output_dir / "images").mkdir(parents=True)
 
-        from khocr_gen.normalizer import NormalizerConfig
+        from ocr_foundry.normalizer import NormalizerConfig
 
         generator = _make_generator(tmp_path, normalizer=NormalizerConfig(policy="nfc"))
         count = generator.generate_split(

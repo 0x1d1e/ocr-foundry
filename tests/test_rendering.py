@@ -10,9 +10,9 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from khocr_gen.config import GenerationConfig
-from khocr_gen.fonts import FontManager
-from khocr_gen.rendering import AUG_METHODS, ImageRenderer
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.fonts import FontManager
+from ocr_foundry.rendering import AUG_METHODS, ImageRenderer
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 _HAS_REAL_FONTS = (_FONTS_DIR / "khmer").is_dir() and any((_FONTS_DIR / "khmer").iterdir())
@@ -90,7 +90,7 @@ class TestApplyAugmentationFailureLogging:
         monkeypatch.setitem(AUG_METHODS, "_test_failing_method", _raise)
         img = np.zeros((48, 200), dtype=np.uint8)
 
-        with caplog.at_level(logging.WARNING, logger="khocr_gen.rendering"):
+        with caplog.at_level(logging.WARNING, logger="ocr_foundry.rendering"):
             result = renderer._apply_augmentation(img, "_test_failing_method", 0.5)
 
         assert result is None
@@ -111,7 +111,7 @@ _SAMPLE_TEXTS = ["Hello World", "ភាសាខ្មែរ", "1234567890"]
 
 
 class TestVariableHeightRendering:
-    """Integration coverage for `khocr-gen generate --line-height-mode variable`."""
+    """Integration coverage for `ocr-foundry generate --line-height-mode variable`."""
 
     def test_fixed_mode_default_matches_image_height(self, real_font_manager):
         cfg = GenerationConfig(fonts_dir=str(_FONTS_DIR), image_height=48)
