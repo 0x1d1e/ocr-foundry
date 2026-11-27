@@ -1307,7 +1307,7 @@
       "split": "test"
     }
   ],
-  "kind": "khocr-gen.benchmark.lock",
+  "kind": "ocr-foundry.benchmark.lock",
   "reference": {
     "path": "references.jsonl",
     "records": 103,

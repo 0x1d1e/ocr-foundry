@@ -44,7 +44,7 @@ from .text_support import detect_script, line_separator_error
 if TYPE_CHECKING:
     from .config import GenerationConfig
 
-_log = logging.getLogger("khocr_gen.generator")
+_log = logging.getLogger("ocr_foundry.generator")
 
 
 class DatasetGenerator:

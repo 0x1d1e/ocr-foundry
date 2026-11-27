@@ -21,7 +21,7 @@ import numpy as np
 
 from .errors import InputValidationError
 
-STREAM_VERSION = "khocr-gen/layout/v4"
+STREAM_VERSION = "ocr-foundry/layout/v4"
 MIN_CONTRAST = 0.75
 MAX_NOISE = 8
 _NOISE_BLOCK = 1 << 18  # pixels per XOF block; bounds memory for very large pages

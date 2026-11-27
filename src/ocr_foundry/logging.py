@@ -1,4 +1,4 @@
-"""Logging utilities for khocr-gen."""
+"""Logging utilities for ocr-foundry."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ _DEFAULT_LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 def configure_logging(level: int = logging.INFO) -> None:
     """Configure package logging once using a consistent format."""
-    root_logger = logging.getLogger("khocr_gen")
+    root_logger = logging.getLogger("ocr_foundry")
     if root_logger.handlers:
         root_logger.setLevel(level)
         return
@@ -21,5 +21,5 @@ def configure_logging(level: int = logging.INFO) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a child logger rooted at khocr_gen."""
-    return logging.getLogger(f"khocr_gen.{name}")
+    """Return a child logger rooted at ocr_foundry."""
+    return logging.getLogger(f"ocr_foundry.{name}")

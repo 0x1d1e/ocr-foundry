@@ -1,4 +1,4 @@
-//! Shared utilities for the khocr-gen Rust acceleration backend.
+//! Shared utilities for the ocr-foundry Rust acceleration backend.
 //!
 //! Image helpers, border estimation, kernel normalisation, and text span splitting.
 

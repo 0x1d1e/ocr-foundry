@@ -1,11 +1,11 @@
-"""Rust acceleration backend for khocr-gen.
+"""Rust acceleration backend for ocr-foundry.
 
 This module wraps the native `_rust_accel` extension (built via maturin/PyO3).
 If the native extension is unavailable, Python augmentation and text splitting fallbacks are used.
 
 Usage::
 
-    from khocr_gen._rust_accel import (
+    from ocr_foundry._rust_accel import (
         apply_sauvola, apply_blur,
         split_text_spans,
         estimate_bg,
@@ -23,7 +23,7 @@ import numpy as np
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_LOGGER = logging.getLogger("khocr_gen._rust_accel")
+_LOGGER = logging.getLogger("ocr_foundry._rust_accel")
 
 # Try to load the native Rust extension
 
@@ -90,7 +90,7 @@ def _make_aug_fallback(name: str) -> Callable[..., Any]:
     """Create a fallback that delegates to the Python augmentation module."""
 
     def _fallback(img: np.ndarray, intensity: float, **kwargs: Any) -> np.ndarray:
-        from khocr_gen.augmentation import AUG_METHODS
+        from ocr_foundry.augmentation import AUG_METHODS
 
         fn = AUG_METHODS.get(name)
         if fn is None:
@@ -179,7 +179,7 @@ else:
 
     def split_text_spans(text: str) -> list[tuple[str, str]]:  # type: ignore[no-redef]
         """Split text into contiguous script spans (pure-Python fallback)."""
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.rendering import ImageRenderer
 
         return ImageRenderer._split_text_into_spans(text)
 
@@ -193,7 +193,7 @@ else:
 
     def estimate_bg(img: np.ndarray) -> int:  # type: ignore[no-redef]
         """Estimate background colour from image border (pure-Python fallback)."""
-        from khocr_gen.augmentation import _estimate_bg
+        from ocr_foundry.augmentation import _estimate_bg
 
         return int(_estimate_bg(img))
 

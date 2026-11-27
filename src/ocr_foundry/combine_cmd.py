@@ -1,4 +1,4 @@
-"""`khocr-gen combine` - merge multiple generated datasets into one."""
+"""`ocr-foundry combine` - merge multiple generated datasets into one."""
 
 from __future__ import annotations
 

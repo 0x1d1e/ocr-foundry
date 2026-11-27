@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 SCHEMA_VERSION = 1
-LOCK_KIND = "khocr-gen.benchmark.lock"
+LOCK_KIND = "ocr-foundry.benchmark.lock"
 DEFAULT_LOCK = "benchmark.lock.json"
 SPLITS = ("train", "dev", "test")
 ROLES = ("baseline", "recipe", "ablation")
@@ -672,7 +672,7 @@ def _spec_from_lock(lock: object) -> dict[str, Any]:
         assert isinstance(lock, dict)
         lock_dict: dict[str, Any] = {k: v for k, v in lock.items() if isinstance(k, str)}
         if lock_dict.get("kind") != LOCK_KIND:
-            raise ValueError("not a khocr-gen benchmark lock")
+            raise ValueError("not an ocr-foundry benchmark lock")
         ref = lock_dict["reference"]
         if not isinstance(ref, dict):
             raise TypeError
@@ -1324,7 +1324,7 @@ def compare(
             "python": platform.python_version(),
             "implementation": platform.python_implementation(),
             "unicode_version": unicodedata.unidata_version,
-            "khocr_gen": __version__,
+            "ocr_foundry": __version__,
         },
         "runs": runs,
         "deltas": deltas,

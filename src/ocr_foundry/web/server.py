@@ -20,7 +20,7 @@ from ..errors import InputValidationError
 from .doc_synth_bridge import DocSynthBridge, DocSynthUnavailableError
 from .foundry_api import FoundryService, PathConfinementError, resolve_within
 
-_LOGGER = logging.getLogger("khocr_gen.web.server")
+_LOGGER = logging.getLogger("ocr_foundry.web.server")
 
 _DOC_SYNTH_EXACT_GET = frozenset({"/api/catalog", "/api/dataset", "/api/self-test"})
 _DOC_SYNTH_EXACT_POST = frozenset({"/api/synthesize", "/api/generate-batch"})
@@ -82,7 +82,7 @@ def _render_fallback_html(version: str, workspace: Path) -> bytes:
 <body>
   <span class="badge">OCR Foundry API Ready</span>
   <h1>OCR Foundry Studio <code>v{escaped_ver}</code></h1>
-  <p>The Python API server is running against workspace <code>{escaped_ws}</code>, but compiled frontend static assets were not found in <code>src/khocr_gen/web/static/</code> or <code>web/dist/</code>.</p>
+  <p>The Python API server is running against workspace <code>{escaped_ws}</code>, but compiled frontend static assets were not found in <code>src/ocr_foundry/web/static/</code> or <code>web/dist/</code>.</p>
   <h2>Build the Web UI</h2>
   <pre>npm --prefix web install &amp;&amp; npm --prefix web run build</pre>
   <h2>Active API Endpoints</h2>

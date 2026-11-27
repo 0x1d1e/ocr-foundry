@@ -139,19 +139,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "khocr-gen-core"
-version = "0.1.0"
-dependencies = [
- "image",
- "memchr",
- "numpy",
- "pyo3",
- "rand",
- "rand_distr",
- "rayon",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.189"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -265,6 +252,19 @@ dependencies = [
  "pyo3",
  "pyo3-build-config",
  "rustc-hash",
+]
+
+[[package]]
+name = "ocr-foundry-core"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "memchr",
+ "numpy",
+ "pyo3",
+ "rand",
+ "rand_distr",
+ "rayon",
 ]
 
 [[package]]

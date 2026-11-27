@@ -1,4 +1,4 @@
-"""`ocr-foundry web` / `khocr-gen web` - launch the OCR Foundry Studio web server."""
+"""`ocr-foundry web` - launch the OCR Foundry Studio web server."""
 
 from __future__ import annotations
 

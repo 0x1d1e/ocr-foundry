@@ -63,7 +63,7 @@ from .rendering import ImageRenderer
 if TYPE_CHECKING:
     from .config import GenerationConfig
 
-_log = logging.getLogger("khocr_gen.layout")
+_log = logging.getLogger("ocr_foundry.layout")
 
 SCHEMA_VERSION = 1
 SYNTHETIC_DOCUMENT = "__unlabeled__"

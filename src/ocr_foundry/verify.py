@@ -1,4 +1,4 @@
-"""`khocr-gen verify` - visual verification of augmentation methods.
+"""`ocr-foundry verify` - visual verification of augmentation methods.
 
 Renders each augmentation method at two fixed intensities on a clean canvas,
 producing side-by-side comparison images. The two intensities default to 0.0
@@ -39,7 +39,7 @@ from .rendering import ImageRenderer
 if TYPE_CHECKING:
     import argparse
 
-_log = logging.getLogger("khocr_gen.verify")
+_log = logging.getLogger("ocr_foundry.verify")
 
 # Rendering-time decorations/effects, not post-hoc augmentation functions --
 # each is verified by re-rendering with exactly one text_deco_*/text_effect_*
@@ -69,7 +69,7 @@ _PIXEL_HEIGHT_METHODS: frozenset[str] = frozenset({"extreme_resize"})
 
 _FALLBACK_TEXTS = [
     "Hello World",
-    "Khocr Gen verification",
+    "OCR Foundry verification",
     "ប្រព័ន្ធ OCR",
     "Invoice #1234",
     "Amount: $1,500.00",

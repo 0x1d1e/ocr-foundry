@@ -14,7 +14,7 @@
 /web/node_modules/
 /web/dist/
 /web/sample_output/
-/src/khocr_gen/web/static/
+/src/ocr_foundry/web/static/
 
 __pycache__/
 uv.lock

@@ -1,4 +1,4 @@
-"""`khocr-gen layout` - compose pages with geometry-preserving affine transforms."""
+"""`ocr-foundry layout` - compose pages with geometry-preserving affine transforms."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .config import GenerationConfig
-from .errors import InputValidationError, KhocrGenError
+from .errors import InputValidationError, OcrFoundryError
 from .layout import LayoutConfig, generate_layout
 from .normalizer import NormalizerConfig
 
@@ -353,7 +353,7 @@ def run(args: argparse.Namespace) -> int:
     except FileExistsError as exc:
         print(f"error: {exc}")
         return 1
-    except (OSError, ValueError, RuntimeError, KhocrGenError) as exc:
+    except (OSError, ValueError, RuntimeError, OcrFoundryError) as exc:
         print(f"error: {exc}")
         return 2
 

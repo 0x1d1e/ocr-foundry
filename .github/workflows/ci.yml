@@ -72,12 +72,12 @@ jobs:
       - name: Assert native Rust acceleration is active
         if: matrix.rust-accel
         run: |
-          uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert HAS_RUST_ACCEL and _native is not None, 'Native acceleration must be active'"
+          uv run python -c "from ocr_foundry._rust_accel import HAS_RUST_ACCEL, _native; assert HAS_RUST_ACCEL and _native is not None, 'Native acceleration must be active'"
 
       - name: Assert native extension is absent and pure-Python fallback is active
         if: ${{ !matrix.rust-accel }}
         run: |
-          uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert not HAS_RUST_ACCEL and _native is None, 'Pure-Python fallback must be active without native extension'"
+          uv run python -c "from ocr_foundry._rust_accel import HAS_RUST_ACCEL, _native; assert not HAS_RUST_ACCEL and _native is None, 'Pure-Python fallback must be active without native extension'"
 
       - name: Lint (ruff)
         run: uv run ruff check .
@@ -86,7 +86,7 @@ jobs:
         run: uv run ty check
 
       - name: Test (pytest with coverage)
-        run: uv run pytest --cov=khocr_gen --cov-report=term-missing
+        run: uv run pytest --cov=ocr_foundry --cov-report=term-missing
 
       - name: CLI rendering smoke test (words, tables, transforms, vertical, fallback)
         run: |

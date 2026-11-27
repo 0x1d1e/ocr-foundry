@@ -1,4 +1,4 @@
-"""`khocr-gen generate` - synthetic dataset generation CLI command."""
+"""`ocr-foundry generate` - synthetic dataset generation CLI command."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .config import GenerationConfig
 from .corpus import count_corpus
-from .errors import InputValidationError, KhocrGenError
+from .errors import InputValidationError, OcrFoundryError
 from .line_height import validate_line_height_config
 
 
@@ -35,7 +35,7 @@ def run(args: argparse.Namespace) -> int:
 
     try:
         gen_cfg = GenerationConfig.from_args(args)
-    except (TypeError, ValueError, KhocrGenError) as exc:
+    except (TypeError, ValueError, OcrFoundryError) as exc:
         print(f"error: {exc}")
         return 2
 
@@ -56,7 +56,7 @@ def run(args: argparse.Namespace) -> int:
                 workers=args.workers,
                 normalizer=gen_cfg.normalizer,
             )
-        except KhocrGenError as exc:
+        except OcrFoundryError as exc:
             print(f"error: {exc}")
             return 2
         cap = args.lines if args.lines > 0 else stats["passing"]
@@ -143,7 +143,7 @@ def run(args: argparse.Namespace) -> int:
     except FileExistsError as exc:
         print(exc)
         return 1
-    except (OSError, ValueError, KhocrGenError) as exc:
+    except (OSError, ValueError, OcrFoundryError) as exc:
         print(f"error: {exc}")
         return 2
     if gen_cfg.multilingual and sum(counts.values()) == 0:

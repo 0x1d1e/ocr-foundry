@@ -28,7 +28,7 @@ from . import __version__
 from . import _rust_accel as _ra
 from .corpus import CorpusItem
 
-_LOGGER = logging.getLogger("khocr_gen.provenance")
+_LOGGER = logging.getLogger("ocr_foundry.provenance")
 
 # Process-level immutable caches
 _FONT_INFO_CACHE: dict[tuple[str, int], dict[str, Any]] = {}
@@ -125,7 +125,7 @@ def get_runtime_versions() -> dict[str, Any]:
     fribidi_ver = features.version("fribidi")
 
     versions: dict[str, Any] = {
-        "khocr_gen": __version__,
+        "ocr_foundry": __version__,
         "python": sys.version.split()[0],
         "pillow": PIL.__version__,
         "unicode": unicodedata.unidata_version,

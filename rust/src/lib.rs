@@ -1,4 +1,4 @@
-//! `khocr_gen._rust_accel` — Rust acceleration backend for khocr-gen.
+//! `ocr_foundry._rust_accel` — Rust acceleration backend for ocr-foundry.
 //!
 //! Provides image augmentation and text span splitting through PyO3 and numpy.
 
@@ -218,7 +218,7 @@ fn _rust_accel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(estimate_bg_rust, m)?)?;
 
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
-    m.add("__doc__", "Rust acceleration backend for khocr-gen.")?;
+    m.add("__doc__", "Rust acceleration backend for ocr-foundry.")?;
 
     Ok(())
 }

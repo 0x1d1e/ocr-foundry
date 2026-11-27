@@ -27,7 +27,7 @@ from .provenance import build_sample_records
 from .rendering import ImageRenderer
 from .text_support import detect_script
 
-_LOGGER = logging.getLogger("khocr_gen.parallel")
+_LOGGER = logging.getLogger("ocr_foundry.parallel")
 _AUTO_PARALLEL_MIN_SAMPLES = 2_048
 _DEFAULT_RENDER_CHUNK_SIZE = 64
 _MAX_RENDER_CHUNK_SIZE = 256
@@ -43,7 +43,7 @@ def derive_sample_seed(
     Stable hashing (SHA-256) over (master_seed, sample_index, sample_id) ensures
     the derived seed is independent of worker allocation, chunking, and scheduling.
     """
-    key = f"khocr-sample-seed/{master_seed}/{sample_index}/{sample_id}".encode()
+    key = f"ocr-foundry-sample-seed/{master_seed}/{sample_index}/{sample_id}".encode()
     digest = hashlib.sha256(key).digest()
     return int.from_bytes(digest[:8], byteorder="big", signed=False)
 
@@ -101,12 +101,12 @@ def resolve_mp_context() -> tuple[Any, str]:
     that thread can deadlock once the parent holds locks from Pillow, OpenCV,
     or coverage. Linux therefore uses ``forkserver``: a fresh single-threaded
     server forks the workers, without re-importing the pipeline for each one.
-    macOS / Windows use ``spawn``. Override with ``KHOCR_GEN_MP_START_METHOD``
+    macOS / Windows use ``spawn``. Override with ``OCR_FOUNDRY_MP_START_METHOD``
     (``forkserver``, ``fork``, or ``spawn``).
     """
     import multiprocessing as mp
 
-    requested = os.environ.get("KHOCR_GEN_MP_START_METHOD", "").strip().lower()
+    requested = os.environ.get("OCR_FOUNDRY_MP_START_METHOD", "").strip().lower()
     available = set(mp.get_all_start_methods())
 
     if requested:
@@ -166,7 +166,7 @@ def ensure_worker_main_guard(start_method: str, main_module: Any | None = None) 
     An unguarded script re-executes on worker startup. The child then raises
     ``RuntimeError`` during bootstrap, and the parent only sees
     ``BrokenProcessPool``. ``fork`` does not re-import ``__main__`` and stays
-    available through ``KHOCR_GEN_MP_START_METHOD``. ``python -c`` and
+    available through ``OCR_FOUNDRY_MP_START_METHOD``. ``python -c`` and
     interactive sessions have no script file to re-import. The guard is parsed
     from the AST: it must be an executable module-level comparison, not text
     inside a string or a branch that does not run.
@@ -191,7 +191,7 @@ def ensure_worker_main_guard(start_method: str, main_module: Any | None = None) 
         '`if __name__ == "__main__":` guard. Wrap generation in that guard so '
         "workers can import the script without starting another pool. Without "
         "it, the child dies during bootstrap and the parent only reports "
-        "BrokenProcessPool. Set KHOCR_GEN_MP_START_METHOD=fork to keep the "
+        "BrokenProcessPool. Set OCR_FOUNDRY_MP_START_METHOD=fork to keep the "
         "previous start method when the parent is still single-threaded."
     )
 

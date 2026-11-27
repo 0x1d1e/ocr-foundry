@@ -1,7 +1,7 @@
-"""Benchmark: Rust vs pure-Python augmentation kernels (khocr-gen).
+"""Benchmark: Rust vs pure-Python augmentation kernels (ocr-foundry).
 
 Calls the compiled `_rust_accel` native functions and the pure-Python
-`khocr_gen.augmentation.AUG_METHODS` fallbacks directly, in the same process,
+`ocr_foundry.augmentation.AUG_METHODS` fallbacks directly, in the same process,
 on identical synthetic inputs -- an apples-to-apples per-call timing
 comparison. Not run via CI; ad hoc benchmark for NIG-6.
 
@@ -17,7 +17,7 @@ import time
 import _rust_accel as native
 import numpy as np
 
-from khocr_gen.augmentation import AUG_METHODS
+from ocr_foundry.augmentation import AUG_METHODS
 
 N_RUNS = 50
 INTENSITY = 0.6

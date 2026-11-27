@@ -16,7 +16,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-_log = logging.getLogger("khocr_gen.config_loader")
+_log = logging.getLogger("ocr_foundry.config_loader")
 
 
 def load_yaml_config(path: str | Path) -> dict[str, Any]:

@@ -26,7 +26,7 @@ from .text_support import line_separator_error
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-_log = logging.getLogger("khocr_gen.corpus")
+_log = logging.getLogger("ocr_foundry.corpus")
 
 _AUTO_PARALLEL_MIN_BYTES = 16 * 1024 * 1024
 

@@ -1,4 +1,4 @@
-"""OCR Foundry - CLI entrypoint shared by `ocr-foundry` and `khocr-gen`.
+"""OCR Foundry - CLI entrypoint.
 
 Supports generate, combine, verify, view, and offline evaluate.
 """
@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import __version__
@@ -194,27 +193,22 @@ def _apply_config_defaults(
 
 
 def _make_parser() -> tuple[argparse.ArgumentParser, dict[str, _SubParser]]:
-    # Preserve the invoked alias in usage/errors, including Windows console scripts.
-    executable = Path(sys.argv[0]).name.removesuffix(".exe")
-    prog = "khocr-gen" if executable == "khocr-gen" else "ocr-foundry"
     parser = argparse.ArgumentParser(
-        prog=prog,
+        prog="ocr-foundry",
         description=(
             "OCR Foundry - synthetic OCR line generation with legacy Khmer/English "
             "and opt-in multilingual RAQM rendering, isolated augmentation, "
             "and offline evaluation."
         ),
-        epilog="ocr-foundry and khocr-gen run the same CLI; install the ocr-foundry distribution (with khocr-gen alias).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
-    # Existing scripts may parse the legacy command's exact version output.
-    version = (
-        f"khocr-gen {__version__}"
-        if prog == "khocr-gen"
-        else f"OCR Foundry {__version__} (ocr-foundry {__version__})"
+    parser.add_argument(
+        "-v",
+        "--version",
+        action="version",
+        version=f"OCR Foundry {__version__} (ocr-foundry {__version__})",
     )
-    parser.add_argument("-v", "--version", action="version", version=version)
 
     subparsers = parser.add_subparsers(
         dest="command", metavar="COMMAND", title="Commands", parser_class=_SubParser

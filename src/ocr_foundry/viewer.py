@@ -1,4 +1,4 @@
-"""`khocr-gen view` - preview images stored in an LMDB (.mdb) database."""
+"""`ocr-foundry view` - preview images stored in an LMDB (.mdb) database."""
 
 from __future__ import annotations
 

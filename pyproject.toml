@@ -43,7 +43,7 @@ dependencies = [
 
 [project.optional-dependencies]
 rust = [
-    "khocr-gen-core",
+    "ocr-foundry-core",
 ]
 dev = [
     "pytest>=7.0",
@@ -52,11 +52,10 @@ dev = [
     "ty>=0.0.1a1",
 ]
 [tool.uv.sources]
-khocr-gen-core = { path = "rust", editable = true }
+ocr-foundry-core = { path = "rust", editable = true }
 
 [project.scripts]
-ocr-foundry = "khocr_gen.cli:main"
-khocr-gen = "khocr_gen.cli:main"
+ocr-foundry = "ocr_foundry.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/0x1d1e/ocr-foundry"
@@ -64,10 +63,10 @@ Issues = "https://github.com/0x1d1e/ocr-foundry/issues"
 Changelog = "https://github.com/0x1d1e/ocr-foundry/blob/main/CHANGELOG.md"
 
 [tool.hatch.build]
-artifacts = ["src/khocr_gen/web/static/**"]
+artifacts = ["src/ocr_foundry/web/static/**"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/khocr_gen"]
+packages = ["src/ocr_foundry"]
 
 [tool.ruff]
 target-version = "py312"
@@ -92,7 +91,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["khocr_gen"]
+known-first-party = ["ocr_foundry"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -106,9 +105,9 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.coverage.run]
-source = ["src/khocr_gen"]
+source = ["src/ocr_foundry"]
 branch = true
-omit = ["src/khocr_gen/_rust_accel.py"]
+omit = ["src/ocr_foundry/_rust_accel.py"]
 
 [tool.coverage.report]
 exclude_also = [
