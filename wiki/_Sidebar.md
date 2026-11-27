@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started)
 - [Installation](Installation)
 - [CLI Reference](CLI-Reference)
+- [Web UI](Web-UI)
 - [Configuration](Configuration)
 - [Evaluation](Evaluation)
 

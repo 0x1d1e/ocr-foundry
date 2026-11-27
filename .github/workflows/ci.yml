@@ -163,3 +163,26 @@ jobs:
 
       - name: Build (release)
         run: cargo build --release
+
+  web:
+    name: web (lint, test, build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Web dependencies
+        run: npm --prefix web ci
+
+      - name: Lint Web UI (tsc)
+        run: npm --prefix web run lint
+
+      - name: Test Web UI
+        run: npm --prefix web test
+
+      - name: Build Web UI static assets
+        run: npm --prefix web run build

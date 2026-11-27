@@ -13,6 +13,7 @@ khocr-gen [-h] [-v] COMMAND ...
 | [`layout`](#khocr-gen-layout) | Compose pages with columns, line geometry and optional page transforms |
 | [`evaluate`](#offline-evaluation) | Score supplied OCR predictions offline (CER, exact-line accuracy) |
 | [`benchmark`](#khocr-gen-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
+| [`web`](#khocr-gen-web) | Launch the unified OCR Foundry Studio Web UI |
 
 Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
 `ocr-foundry` is the primary executable; the legacy `khocr-gen` executable accepts
@@ -481,6 +482,26 @@ khocr-gen combine data_run1/ data_run2/ data_run3/ --output data_merged/
 # Combine with YAML config
 khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
 ```
+
+---
+
+## `khocr-gen web`
+
+Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web` / `khocr-gen web`).
+
+```bash
+ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir DIR] [--open]
+```
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--host HOST` | str | `127.0.0.1` | Bind address for the HTTP server |
+| `--port PORT` | int | `8000` | TCP port to listen on |
+| `--workspace DIR` | str | `./output` | Workspace root directory for generated outputs, LMDB reads, and exports |
+| `--doc-synth-dir DIR` | str | *auto* | Optional path to `web/` for the Node/Playwright Document Synthesis worker |
+| `--open` | flag | false | Open the Web UI URL in the default browser on startup |
+
+See **[Web UI](Web-UI)** for studio views and optional Node/Chromium Document Synthesis requirements.
 
 ---
 

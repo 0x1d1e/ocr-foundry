@@ -9,7 +9,7 @@ is separate and is not automatically updated. The import package is `khocr_gen`,
 and the Rust extension (`khocr-gen-core`) and `KHOCR_GEN_*` environment
 variable names are unchanged. See [branding and compatibility](BRANDING.md).
 
-Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`.
+Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`, `web`.
 Global flags: `-h, --help`, `-v, --version`.
 
 ## `khocr-gen evaluate`
@@ -494,6 +494,31 @@ khocr-gen combine data_run1/ data_run2/ data_run3/ --output data_merged/
 # Combine with YAML config
 khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
 ```
+
+---
+
+## `khocr-gen web`
+
+Start the unified OCR Foundry Studio Web UI server (`ocr-foundry web` / `khocr-gen web`).
+
+```bash
+ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir DIR] [--open]
+```
+
+### Options
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--host HOST` | str | `127.0.0.1` | Bind address for the HTTP server |
+| `--port PORT` | int | `8000` | TCP port to listen on |
+| `--workspace DIR` | str | `./output` | Workspace root directory for generated outputs, LMDB reads, and exports |
+| `--doc-synth-dir DIR` | str | *auto* | Optional path to `web/` for the Node/Playwright Document Synthesis worker |
+| `--open` | flag | false | Open the Web UI URL in the default browser on startup |
+
+Core Foundry views (Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite)
+and browser-side labs (3D Capture Lab, Spectrify Physics Lab) run with Python alone;
+server-side 66-template Document Synthesis requires optional Node.js and Chromium.
+See [WEB_UI.md](WEB_UI.md) for routes, capabilities, and dev mode.
 
 ---
 

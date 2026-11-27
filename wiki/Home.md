@@ -7,8 +7,8 @@
 
 Use `ocr-foundry` for new commands. Existing `khocr-gen` commands use the same CLI;
 the v0.2 `ocr-foundry` distribution installs both executables and keeps `khocr_gen`
-Python imports. `ocr-foundry` 0.2.1 is the version in the tree and will be tagged
-`v0.2.1` when it is published; `khocr-gen` on PyPI is the deprecated redirect. See
+Python imports. `ocr-foundry` 0.2.2 is the version in the tree and will be tagged
+`v0.2.2` when it is published; `khocr-gen` on PyPI is the deprecated redirect. See
 [branding and compatibility](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for the technical identities and version output.
 
@@ -48,6 +48,9 @@ ocr-foundry view --lmdb data/train/lmdb --summary
 
 # 5. Eyeball the augmentations
 ocr-foundry verify --fonts fonts --output verify_output
+
+# 6. Or launch the unified Web UI
+ocr-foundry web --workspace ./output --open
 ```
 
 New here? Start with **[Getting Started](Getting-Started)**.
@@ -67,6 +70,7 @@ New here? Start with **[Getting Started](Getting-Started)**.
 | **Throughput** | Multiprocess generation with auto worker/chunk sizing |
 | **Storage** | Raw images, LMDB, or both; n-way dataset merging with `combine` |
 | **Text handling** | Khmer normalization, filtering by length, rare-character oversampling, seeded splitting and per-sample rendering |
+| **Web UI (`ocr-foundry web`)** | Unified OCR Foundry Studio: Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite, 3D Capture Lab, Spectrify Physics Lab, and optional Node/Chromium 66-template Document Synthesis |
 
 With a fixed corpus, fonts, configuration and runtime, `generate --seed 42`
 (the default) seeds per-sample rendering and augmentation independently of
@@ -89,7 +93,8 @@ See [Evaluation](Evaluation) for commands and the distinction between cohorts.
 |------|----------|
 | **[Getting Started](Getting-Started)** | Install → fonts → corpus → first dataset, end to end |
 | **[Installation](Installation)** | PyPI, source, `uv`, Rust toolchain, optional extras |
-| **[CLI Reference](CLI-Reference)** | Commands and flags: `generate`, `combine`, `layout`, `verify`, `view`, `evaluate`, `benchmark` |
+| **[CLI Reference](CLI-Reference)** | Commands and flags: `generate`, `combine`, `layout`, `verify`, `view`, `evaluate`, `benchmark`, `web` |
+| **[Web UI](Web-UI)** | Unified studio interface, CLI flags, and optional Node/Chromium setup |
 | **[Evaluation](Evaluation)** | Offline scoring, tracked benchmark lock, and the separate Model Version 6 report |
 | **[Configuration](Configuration)** | YAML recipes, precedence rules, full key reference |
 | **[Corpus and Normalization](Corpus-and-Normalization)** | Corpus format, filtering, splits, rare-character oversampling |
