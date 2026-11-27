@@ -1,20 +1,14 @@
 # Multilingual whole-line generation
 
 OCR Foundry is the product name for this generator. The package distribution is
-`ocr-foundry`, which installs both executables. The old `khocr-gen` PyPI distribution
-is separate and is not automatically renamed or updated by an `ocr-foundry` release.
-`khocr_gen` imports, `khocr-gen-core`, and `KHOCR_GEN_*` environment variables retain
-their identities. The primary `ocr-foundry` executable and compatible `khocr-gen`
-executable call the same CLI.
+`ocr-foundry`, with CLI executable `ocr-foundry`, Python package `ocr_foundry`,
+optional Rust crate `ocr-foundry-core`, and `OCR_FOUNDRY_*` environment variables.
 
 ## Generate
 
 ```bash
-khocr-gen generate --config configs/multilingual-realistic.yml \
-  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/ocr-lines
-# Equivalent executable
 ocr-foundry generate --config configs/multilingual-realistic.yml \
-  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/other-lines
+  --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/ocr-lines
 ```
 
 This opt-in path renders a complete logical Unicode line with one font through

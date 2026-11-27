@@ -7,7 +7,7 @@ import random
 
 import pytest
 
-from khocr_gen.config import (
+from ocr_foundry.config import (
     TEXT_EFFECT_NAMES,
     AugMethodConfig,
     ExtrusionConfig,
@@ -15,9 +15,9 @@ from khocr_gen.config import (
     TextDecorationConfig,
     TextEffectConfig,
 )
-from khocr_gen.config_loader import apply_config_defaults, load_yaml_config, validate_config_keys
-from khocr_gen.errors import InputValidationError
-from khocr_gen.normalizer import NormalizerConfig
+from ocr_foundry.config_loader import apply_config_defaults, load_yaml_config, validate_config_keys
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.normalizer import NormalizerConfig
 
 
 class TestAugMethodConfig:
@@ -243,7 +243,7 @@ class TestExtrusionUsageErrors:
 
     @staticmethod
     def _run(capsys, argv):
-        from khocr_gen.cli import main
+        from ocr_foundry.cli import main
 
         with pytest.raises(SystemExit) as excinfo:
             main(argv)
@@ -443,7 +443,7 @@ class TestGenerationConfigAddArgs:
         assert cfg.copies == 10
 
     def test_luminous_halo_cli_and_yaml_roundtrip(self):
-        from khocr_gen.config_loader import apply_config_defaults
+        from ocr_foundry.config_loader import apply_config_defaults
 
         cfg = GenerationConfig()
         assert cfg.luminous_halo.prob == 0.0
@@ -880,12 +880,12 @@ class TestTextEffectConfig:
         assert rebuilt.text_effect.huge_prob == 0.2
 
     def test_sample_picks_one_effect_when_forced(self):
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.rendering import ImageRenderer
 
         random.seed(0)
         assert ImageRenderer._sample_effect(TextEffectConfig(glow_prob=1.0)) == "glow"
 
     def test_sample_returns_none_when_disabled(self):
-        from khocr_gen.rendering import ImageRenderer
+        from ocr_foundry.rendering import ImageRenderer
 
         assert ImageRenderer._sample_effect(TextEffectConfig()) is None

@@ -1,12 +1,12 @@
 # AGENTS.md
 
-`khocr-gen` generates synthetic OCR training data for mixed Khmer/English text.
+`ocr-foundry` generates synthetic OCR training data for mixed Khmer/English text.
 
 Python 3.12+ owns the pipeline. `rust/` provides optional PyO3 acceleration. Keep the Python path working when the Rust extension is unavailable.
 
 ## Read first
 
-- `src/khocr_gen/config.py` for the generation option surface.
+- `src/ocr_foundry/config.py` for the generation option surface.
 - `docs/` for reference behavior.
 - `wiki/` for user-facing documentation.
 
@@ -14,8 +14,8 @@ Code and tests are the source of truth when documentation disagrees.
 
 ## Layout
 
-- `src/khocr_gen/` — CLI, rendering, normalization, augmentation, generation, storage.
-- `rust/` — optional `khocr-gen-core` acceleration.
+- `src/ocr_foundry/` — CLI, rendering, normalization, augmentation, generation, storage.
+- `rust/` — optional `ocr-foundry-core` acceleration.
 - `configs/` — example generation and combine configs.
 - `tests/` — pytest suite.
 - `docs/` — detailed reference docs.
@@ -40,7 +40,7 @@ Keep changes scoped. Don't mix unrelated cleanup into behavioral work.
 
 When adding or changing an option, update its parser/config path, tests, example config where useful, and affected docs.
 
-When touching Rust acceleration, check the Python fallback and boundary in `src/khocr_gen/_rust_accel.py`.
+When touching Rust acceleration, check the Python fallback and boundary in `src/ocr_foundry/_rust_accel.py`.
 
 Don't add generated datasets, fonts, build output, or local environments to the repository.
 
@@ -51,7 +51,7 @@ For Python changes:
 ```bash
 uv sync --extra dev
 uv run ruff check .
-uv run pytest --cov=khocr_gen --cov-report=term-missing
+uv run pytest --cov=ocr_foundry --cov-report=term-missing
 uv run ty check
 ```
 

@@ -1,21 +1,21 @@
-"""Observe both installed command aliases and the stable distribution boundary."""
+"""Observe the installed ocr-foundry command and the stable distribution boundary."""
 
 import subprocess
 import sys
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import distribution
 from pathlib import Path
 
 import pytest
 
-from khocr_gen import __version__
-from khocr_gen.cli import main
+from ocr_foundry import __version__
+from ocr_foundry.cli import main
 
 
-@pytest.fixture(params=["ocr-foundry", "khocr-gen"])
-def executable(request):
-    # Use the console scripts from this interpreter's environment, not PATH.
+@pytest.fixture
+def executable():
+    # Use the console script from this interpreter's environment, not PATH.
     suffix = ".exe" if sys.platform == "win32" else ""
-    path = Path(sys.executable).parent / f"{request.param}{suffix}"
+    path = Path(sys.executable).parent / f"ocr-foundry{suffix}"
     assert path.is_file(), f"Installed console script missing: {path}"
     return path
 
@@ -40,21 +40,14 @@ def test_installed_help_and_error_keep_invoked_name(executable, tmp_path):
 
 
 def test_installed_version_retains_distribution_identity(executable):
-    try:
-        installed = distribution("ocr-foundry")
-    except PackageNotFoundError:
-        installed = distribution("khocr-gen")
+    installed = distribution("ocr-foundry")
     assert installed.version == "0.2.2"
     assert installed.version == __version__
     assert installed.metadata["Name"] == "ocr-foundry"
     assert installed.metadata["Summary"].startswith("OCR Foundry - ")
     result = subprocess.run([str(executable), "--version"], capture_output=True, text=True)
     assert result.returncode == 0
-    expected = (
-        f"khocr-gen {installed.version}"
-        if executable.stem == "khocr-gen"
-        else f"OCR Foundry {installed.version} (ocr-foundry {installed.version})"
-    )
+    expected = f"OCR Foundry {installed.version} (ocr-foundry {installed.version})"
     assert result.stdout.strip() == expected
 
 
@@ -87,11 +80,10 @@ def test_installed_generation_count_and_missing_input(executable, tmp_path):
     assert "Corpus file not found:" in missing.stdout
 
 
-@pytest.mark.parametrize("invocation", ["khocr-gen.exe", "ocr-foundry.exe", "cli.py"])
+@pytest.mark.parametrize("invocation", ["ocr-foundry.exe", "cli.py"])
 def test_windows_and_module_usage(invocation, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [invocation])
     with pytest.raises(SystemExit) as result:
         main(["--help"])
     assert result.value.code == 0
-    command = "khocr-gen" if invocation == "khocr-gen.exe" else "ocr-foundry"
-    assert capsys.readouterr().out.startswith(f"usage: {command} ")
+    assert capsys.readouterr().out.startswith("usage: ocr-foundry ")

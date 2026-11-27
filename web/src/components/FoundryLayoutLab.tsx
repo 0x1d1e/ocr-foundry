@@ -499,7 +499,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
             <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-slate-500">
               <p className="font-medium text-slate-800">Configure layout geometry and click Preview Page Layout</p>
               <p className="mt-1 max-w-md text-xs text-slate-500">
-                Uses <code className="font-mono">khocr_gen.layout.generate_layout</code> for deterministic single-page composition.
+                Uses <code className="font-mono">ocr_foundry.layout.generate_layout</code> for deterministic single-page composition.
               </p>
             </div>
           ) : (

@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from khocr_gen.layout_eval import (
+from ocr_foundry.layout_eval import (
     iou,
     match_regions,
     reading_order_metrics,

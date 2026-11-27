@@ -18,7 +18,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(WEB_ROOT_DIR, '../src/khocr_gen/web/static');
+    const distDir = path.resolve(WEB_ROOT_DIR, '../src/ocr_foundry/web/static');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

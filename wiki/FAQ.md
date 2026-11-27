@@ -1,6 +1,6 @@
 # FAQ
 
-### What is khocr-gen for?
+### What is ocr-foundry for?
 
 Generating synthetic OCR training data for **mixed Khmer/English** text. You give it a text corpus
 and fonts; it produces labelled line images with realistic degradation, optionally packed into LMDB
@@ -13,7 +13,7 @@ No. Generation is CPU-bound image work, parallelised across processes.
 ### Do I need Rust?
 
 No. The Rust extension is an optional accelerator; every accelerated path has a pure-Python
-fallback, so `pip install ocr-foundry` (or legacy `khocr-gen`) works anywhere.
+fallback, so `pip install ocr-foundry` works anywhere.
 
 ### Does the PyPI wheel include the Rust extension?
 
@@ -23,7 +23,7 @@ with the `rust` extra. The `dev` extra alone does not install native acceleratio
 ### How do I check whether acceleration is active?
 
 ```bash
-uv run python -c "from khocr_gen import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
+uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_ACCEL)"
 ```
 
 ### How many images will I get?
@@ -32,7 +32,7 @@ Roughly `filtered_lines × copies` for train, plus one image per line for val an
 font per line with `--font-mode all`). Oversampled training lines add more. Don't guess — run:
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --count-only
+ocr-foundry generate --corpus corpus/corpus.txt --count-only
 ```
 
 ### Why is exactly one augmentation applied per image?
@@ -44,7 +44,7 @@ keeps the distribution controllable and the dataset interpretable.
 ### Can I apply two augmentations to the same image?
 
 Not through the built-in pipeline. Generate twice with different settings and merge with
-`khocr-gen combine` if you want a wider distribution.
+`ocr-foundry combine` if you want a wider distribution.
 
 ### Why don't my bold/italic lines appear?
 
@@ -101,7 +101,7 @@ be a `labels.txt` in the standard format.
 
 ### Can I merge datasets generated with different settings?
 
-Yes. `khocr-gen combine` merges any mix of raw and LMDB splits and always emits LMDB, along with a
+Yes. `ocr-foundry combine` merges any mix of raw and LMDB splits and always emits LMDB, along with a
 merged `vocab.json`.
 
 ### Why was my val/test split empty?
@@ -154,17 +154,17 @@ Yes. Dependencies use `opencv-python-headless`, so no GUI libraries are needed.
 
 ### Is there a viewer?
 
-Yes — `khocr-gen view --lmdb DIR --summary|--output-dir|--labels-only`. For augmentation QA use
-`khocr-gen verify`.
+Yes — `ocr-foundry view --lmdb DIR --summary|--output-dir|--labels-only`. For augmentation QA use
+`ocr-foundry verify`.
 
 ### Is there a Python API?
 
-The package is importable (`khocr_gen.rendering.ImageRenderer`,
-`khocr_gen.data_generator.DatasetGenerator`, `khocr_gen.config.GenerationConfig`), but the supported
+The package is importable (`ocr_foundry.rendering.ImageRenderer`,
+`ocr_foundry.data_generator.DatasetGenerator`, `ocr_foundry.config.GenerationConfig`), but the supported
 interface is the CLI. See **[Architecture](Architecture)** for the module map.
 
 ### How do I report a bug?
 
 Open an issue at <https://github.com/0x1d1e/ocr-foundry/issues>. Include the exact command, the
-config file if you used one, the observed output, and the `khocr-gen --version` value. If images
+config file if you used one, the observed output, and the `ocr-foundry --version` value. If images
 look wrong, attach a sample and the `verify_output` render for the method involved.

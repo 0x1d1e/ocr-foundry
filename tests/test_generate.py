@@ -1,10 +1,10 @@
-"""Tests for the `khocr-gen generate` CLI entry point (generate.run)."""
+"""Tests for the `ocr-foundry generate` CLI entry point (generate.run)."""
 
 from __future__ import annotations
 
 import argparse
 
-from khocr_gen.generate import add_args, run
+from ocr_foundry.generate import add_args, run
 
 
 def _build_args(**overrides) -> argparse.Namespace:

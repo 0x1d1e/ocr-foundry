@@ -21,9 +21,9 @@ _NO_RUST = (
     "        if name == '_rust_accel':\n"
     "            raise ModuleNotFoundError('blocked')\n"
     "sys.meta_path.insert(0, Block())\n"
-    "from khocr_gen import _rust_accel\n"
+    "from ocr_foundry import _rust_accel\n"
     "assert not _rust_accel.HAS_RUST_ACCEL\n"
-    "from khocr_gen.cli import main\n"
+    "from ocr_foundry.cli import main\n"
     "main(sys.argv[1:])\n"
 )
 _V4 = [
@@ -52,7 +52,7 @@ def _run(out: Path, corpus: Path, *extra: str, color: int = 1, rustless: bool = 
     args = ["layout", "--corpus", str(corpus), "--fonts", str(_FONTS_DIR), "--output", str(out)]
     args += ["--color-mode", str(color), *_LAYOUT, *extra]
     command = [sys.executable, "-I", "-c", _NO_RUST, *args] if rustless else None
-    command = command or [sys.executable, "-m", "khocr_gen.cli", *args]
+    command = command or [sys.executable, "-m", "ocr_foundry.cli", *args]
     return subprocess.run(command, capture_output=True, text=True, check=False)
 
 

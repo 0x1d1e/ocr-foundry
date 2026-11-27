@@ -6,9 +6,9 @@ import random
 
 import pytest
 
-from khocr_gen.config import GenerationConfig
-from khocr_gen.errors import InputValidationError
-from khocr_gen.line_height import (
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.line_height import (
     resolve_height_buckets,
     sample_font_scale,
     sample_line_height,

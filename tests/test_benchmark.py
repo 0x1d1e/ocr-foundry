@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from khocr_gen import benchmark
-from khocr_gen.benchmark import (
+from ocr_foundry import benchmark
+from ocr_foundry.benchmark import (
     check_near_duplicate_leakage,
     compare,
     format_comparison_markdown,
@@ -21,8 +21,8 @@ from khocr_gen.benchmark import (
     load_suite,
     verify,
 )
-from khocr_gen.cli import main
-from khocr_gen.evaluation import evaluate_files
+from ocr_foundry.cli import main
+from ocr_foundry.evaluation import evaluate_files
 
 if TYPE_CHECKING:
     from pathlib import Path

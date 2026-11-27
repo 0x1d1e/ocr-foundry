@@ -1,6 +1,6 @@
 # Configuration Guide
 
-`khocr-gen` supports YAML configuration files for reproducible generation recipes.
+`ocr-foundry` supports YAML configuration files for reproducible generation recipes.
 Config files provide defaults that can be overridden by CLI flags.
 
 ## Multilingual recipe
@@ -19,16 +19,16 @@ to 0. See [multilingual semantics and staged capabilities](MULTILINGUAL.md) and
 
 ```bash
 # Auto-detects configs/generate.yml if present
-khocr-gen generate
+ocr-foundry generate
 
 # Explicit path
-khocr-gen generate --config my_config.yml
+ocr-foundry generate --config my_config.yml
 
 # Combine: auto-detects configs/combine.yml
-khocr-gen combine data1/ data2/
+ocr-foundry combine data1/ data2/
 
 # Explicit path
-khocr-gen combine --config my_combine.yml data1/ data2/
+ocr-foundry combine --config my_combine.yml data1/ data2/
 ```
 
 ## Priority
@@ -347,7 +347,7 @@ geo-warp-prob: 0.0
 
 ## `combine` Config
 
-`khocr-gen combine` accepts the same `--config FILE` flag and auto-detects `configs/combine.yml`.
+`ocr-foundry combine` accepts the same `--config FILE` flag and auto-detects `configs/combine.yml`.
 Its keys mirror the `combine` CLI flags:
 
 ```yaml
@@ -365,5 +365,5 @@ verbose: true
 The dataset directories to merge are always given as positional arguments on the command line, not in the config file:
 
 ```bash
-khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
+ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```

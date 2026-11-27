@@ -14,10 +14,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from khocr_gen import layout as layout_module
-from khocr_gen.cli import main
-from khocr_gen.config import GenerationConfig
-from khocr_gen.layout import LayoutConfig, generate_layout
+from ocr_foundry import layout as layout_module
+from ocr_foundry.cli import main
+from ocr_foundry.config import GenerationConfig
+from ocr_foundry.layout import LayoutConfig, generate_layout
 
 
 @pytest.fixture(autouse=True)

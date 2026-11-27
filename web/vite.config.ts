@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-const OUT_DIR = path.resolve(__dirname, '../src/khocr_gen/web/static');
+const OUT_DIR = path.resolve(__dirname, '../src/ocr_foundry/web/static');
 
 export default defineConfig(() => {
   return {
@@ -33,7 +33,7 @@ export default defineConfig(() => {
       },
     },
     build: {
-      outDir: '../src/khocr_gen/web/static',
+      outDir: '../src/ocr_foundry/web/static',
       emptyOutDir: true,
     },
     server: {

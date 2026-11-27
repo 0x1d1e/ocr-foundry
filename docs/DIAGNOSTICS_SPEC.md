@@ -4,7 +4,7 @@
 `khmer-script-diagnostics/1.0`
 
 ## Scope and Tooling Limits
-This specification and the `khocr_gen.diagnostics` module provide **tooling and written
+This specification and the `ocr_foundry.diagnostics` module provide **tooling and written
 policy only**. They incorporate **no authentic font usage survey, no measured degradation
 calibration, no frozen numeric thresholds, and no heldout OCR results**.
 
@@ -179,7 +179,7 @@ screen passes when available frames are at least `T_min`). For corpus stratifica
 
 ## Stratification
 `stratify_by_features(references, predictions, stride=4)` stratifies paired evaluation
-results across four axes implemented in `src/khocr_gen/diagnostics.py`:
+results across four axes implemented in `src/ocr_foundry/diagnostics.py`:
 
 ### Coeng Buckets (`coeng_buckets`, alias `coeng_stacks`)
 - `"0"`: `coeng_stacks == 0`
@@ -221,4 +221,4 @@ Each bucket dictionary contains:
   pixel `width`; it screens frame capacity only and does not verify visual legibility or
   model decodability.
 - No authentic font usage data, calibrated degradation boundaries, or heldout OCR benchmark
-  numbers are embedded in or implied by this specification or `khocr_gen.diagnostics`.
+  numbers are embedded in or implied by this specification or `ocr_foundry.diagnostics`.

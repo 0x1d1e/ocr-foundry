@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from khocr_gen.corpus import (
+from ocr_foundry.corpus import (
     _PASS,
     _SKIP,
     _TOO_LONG,
@@ -26,7 +26,7 @@ from khocr_gen.corpus import (
     load_corpus,
     rare_chars_from_frequencies,
 )
-from khocr_gen.errors import InputValidationError
+from ocr_foundry.errors import InputValidationError
 
 
 def _write_corpus(path: Path, lines: list[str]) -> None:
@@ -214,7 +214,7 @@ class TestThreeWayDisjointSplit:
     """Test 3-way text splitting without text overlap across train/val/test."""
 
     def test_three_way_disjoint_split_no_overlap(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         lines = [f"sample_text_{i % 30}" for i in range(300)]
         train, val, test = DatasetGenerator._split_lines_without_text_overlap(
@@ -233,7 +233,7 @@ class TestThreeWayDisjointSplit:
         assert len(val_texts & test_texts) == 0
 
     def test_zero_test_ratio_returns_empty_test_set(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         lines = [f"text_{i % 20}" for i in range(100)]
         train, val, test = DatasetGenerator._split_lines_without_text_overlap(
@@ -244,7 +244,7 @@ class TestThreeWayDisjointSplit:
         assert len(test) == 0
 
     def test_zero_ratios_returns_all_in_train(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         lines = ["a", "b", "c", "d"]
         train, val, test = DatasetGenerator._split_lines_without_text_overlap(
@@ -306,23 +306,23 @@ class TestRareCharsFromFrequencies:
 
 class TestCopiesForLine:
     def test_no_rare_chars_returns_base_copies(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         assert DatasetGenerator._copies_for_line("hello", 3, None, 3.0) == 3
 
     def test_multiplier_at_or_below_one_returns_base_copies(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         assert DatasetGenerator._copies_for_line("hello", 3, {"h"}, 1.0) == 3
 
     def test_line_with_rare_char_gets_multiplied(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         assert DatasetGenerator._copies_for_line("hello", 3, {"z"}, 3.0) == 3
         assert DatasetGenerator._copies_for_line("hzllo", 3, {"z"}, 3.0) == 9
 
     def test_multiplier_result_never_below_base_copies(self):
-        from khocr_gen.data_generator import DatasetGenerator
+        from ocr_foundry.data_generator import DatasetGenerator
 
         # round(1 * 1.2) == 1, still >= copies via max()
         assert DatasetGenerator._copies_for_line("z", 1, {"z"}, 1.2) >= 1

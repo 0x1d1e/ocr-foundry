@@ -6,12 +6,12 @@ Symptom → cause → fix.
 
 ## Installation
 
-### `uv sync` fails building `khocr-gen-core`
+### `uv sync` fails building `ocr-foundry-core`
 
 Cause: no Rust toolchain on `PATH`. The `dev` and `rust` extras declare the native extension as
 an editable path dependency, and it must be compiled.
 
-Fix: install Rust from <https://rustup.rs>, or remove the `khocr-gen-core` entry from the
+Fix: install Rust from <https://rustup.rs>, or remove the `ocr-foundry-core` entry from the
 `dev`/`rust` extras in `pyproject.toml` and re-sync for a pure-Python environment.
 
 ### `maturin develop` "doesn't take effect"
@@ -36,7 +36,7 @@ a hand-built `maturin develop` binary with its own cached build.
 Fix:
 
 ```bash
-uv cache clean khocr-gen-core
+uv cache clean ocr-foundry-core
 ```
 
 ### `ModuleNotFoundError: No module named 'yaml'` when using `--config`
@@ -210,7 +210,7 @@ Fix: the tool already selects `spawn` there. If a payload is unpicklable in your
 force a method explicitly:
 
 ```bash
-KHOCR_GEN_MP_START_METHOD=spawn khocr-gen generate ...
+OCR_FOUNDRY_MP_START_METHOD=spawn ocr-foundry generate ...
 ```
 
 ### Generation hangs with multiple workers on Linux
@@ -218,7 +218,7 @@ KHOCR_GEN_MP_START_METHOD=spawn khocr-gen generate ...
 Cause: `fork` from `ProcessPoolExecutor`'s own thread deadlocks once the parent process holds
 locks (Python 3.14 warns about this). The default is therefore `forkserver`, not `fork`.
 
-Fix: leave the default, or set `KHOCR_GEN_MP_START_METHOD=spawn` if a worker cannot be pickled.
+Fix: leave the default, or set `OCR_FOUNDRY_MP_START_METHOD=spawn` if a worker cannot be pickled.
 `fork` remains available as an explicit override when you know the parent is still single-threaded.
 
 ### `BrokenProcessPool` from your own script
@@ -233,11 +233,11 @@ if __name__ == "__main__":
     main()
 ```
 
-`khocr-gen`, `python -c`, and an interactive `python -i` session are already safe. To keep an
+`ocr-foundry`, `python -c`, and an interactive `python -i` session are already safe. To keep an
 unguarded script on the old start method:
 
 ```bash
-KHOCR_GEN_MP_START_METHOD=fork python your_script.py
+OCR_FOUNDRY_MP_START_METHOD=fork python your_script.py
 ```
 
 ### Worker batches time out
@@ -272,7 +272,7 @@ Fix: pass pixel values, e.g. `--min 16 --max 800`.
 Cause: `--lmdb` must point at the directory containing `data.mdb`, usually
 `data/<split>/lmdb`, not `data/` or `data/<split>`.
 
-Fix: `khocr-gen view --lmdb data/train/lmdb --summary`.
+Fix: `ocr-foundry view --lmdb data/train/lmdb --summary`.
 
 ### `combine` complains about the output directory
 
@@ -294,5 +294,5 @@ Open an issue at <https://github.com/0x1d1e/ocr-foundry/issues> with:
 
 - the exact command you ran,
 - your config file, if you used one,
-- the output of `khocr-gen --version`,
+- the output of `ocr-foundry --version`,
 - for image-quality problems, a sample image plus the `verify_output` PNG for the method involved.

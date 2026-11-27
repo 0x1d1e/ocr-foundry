@@ -20,10 +20,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from khocr_gen import __version__
-from khocr_gen.cli import main
-from khocr_gen.web.doc_synth_bridge import DocSynthBridge
-from khocr_gen.web.server import create_server
+from ocr_foundry import __version__
+from ocr_foundry.cli import main
+from ocr_foundry.web.doc_synth_bridge import DocSynthBridge
+from ocr_foundry.web.server import create_server
 
 
 def _build_minimal_ttf(dest: Path) -> Path:
@@ -146,10 +146,10 @@ def test_cli_web_lazy_loading_and_help(capsys):
             sys.executable,
             "-c",
             (
-                "import sys, khocr_gen.cli; "
-                "khocr_gen.cli._make_parser(); "
-                "assert 'khocr_gen.web_cmd' not in sys.modules; "
-                "assert 'khocr_gen.web.server' not in sys.modules"
+                "import sys, ocr_foundry.cli; "
+                "ocr_foundry.cli._make_parser(); "
+                "assert 'ocr_foundry.web_cmd' not in sys.modules; "
+                "assert 'ocr_foundry.web.server' not in sys.modules"
             ),
         ],
         capture_output=True,
@@ -181,7 +181,7 @@ def test_cli_web_validation_and_dispatch(tmp_path: Path, monkeypatch):
         captured.update(kwargs)
         return 0
 
-    monkeypatch.setattr("khocr_gen.web.server.serve", fake_serve)
+    monkeypatch.setattr("ocr_foundry.web.server.serve", fake_serve)
     doc_dir = tmp_path / "web"
     doc_dir.mkdir()
     ws = tmp_path / "ws"
@@ -763,7 +763,7 @@ srv.server_close()
     (doc_dir / "doc_synth_worker.ts").write_text("// stub\n", encoding="utf-8")
 
     monkeypatch.setattr(
-        "khocr_gen.web.doc_synth_bridge._find_tsx_command",
+        "ocr_foundry.web.doc_synth_bridge._find_tsx_command",
         lambda _d, _w: [sys.executable, str(worker_py)],
     )
     monkeypatch.setattr(

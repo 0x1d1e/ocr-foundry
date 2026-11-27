@@ -7,8 +7,7 @@
 Transfer and rename completed on **2026-11-11**. The public repository is
 <https://github.com/0x1d1e/ocr-foundry>. This update publishes local `main` and
 the wiki, and sets the GitHub description. v0.2.0 is released from the annotated
-tag `v0.2.0`. `ocr-foundry` is the new PyPI project, and `khocr-gen` 0.2.0 is
-the metadata-only deprecated redirect.
+tag `v0.2.0`, with `ocr-foundry` as the PyPI project.
 
 ## Verified completion (2026-11-11)
 
@@ -17,8 +16,7 @@ Checked facts for the completed transfer:
 - Destination <https://github.com/0x1d1e/ocr-foundry> is public, default branch
   `main`, wiki enabled, viewer permission `ADMIN`.
 - Identity preserved: REST id `1308640687`, node id `R_kgDOTgBFrw`.
-  `gh api repos/LazyGreed/khocr-gen` resolves to the same repository.
-- `https://github.com/LazyGreed/khocr-gen` and its `/wiki` return HTTP 301 to the
+  The previous personal repository URL and its `/wiki` return HTTP 301 to the
   new URLs. The new wiki page returns HTTP 200.
 - Remote `HEAD` before this content publication was
   `4a0877d376bfac90cc2d457f395e7a4bc3ec251d`. Local `main`
@@ -42,18 +40,18 @@ rows remain unresolved.
 
 | Surface | Observed on 2026-11-11 | Still required |
 | --- | --- | --- |
-| Source repository | Public `LazyGreed/khocr-gen`, default branch `main`, not archived; local origin `https://github.com/LazyGreed/khocr-gen.git`; authenticated account has repository admin access | Refresh source identity, refs and access immediately before transfer |
+| Source repository | Public personal source repository, default branch `main`, not archived; authenticated account has repository admin access | Refresh source identity, refs and access immediately before transfer |
 | Repository identity | REST ID `1308640687`, node ID `R_kgDOTgBFrw`, wiki enabled | Preserve these IDs through transfer and rename; compare branch/tag commit IDs and repository contents |
 | Destination organization | `0x1d1e` is an organization; authenticated membership is active with role `admin` (organization owner) | Confirm organization/enterprise policies permit repository creation/transfer and the intended public visibility |
-| Destination name | Visible organization repositories did not list `ocr-foundry` or `khocr-gen`; exact target lookup could not resolve `0x1d1e/ocr-foundry` | Confirm no inaccessible name collision or conflicting fork network; lookup failure does not reserve a name |
+| Destination name | Visible organization repositories did not list `ocr-foundry` or the old repository name; exact target lookup could not resolve `0x1d1e/ocr-foundry` | Confirm no inaccessible name collision or conflicting fork network; lookup failure does not reserve a name |
 | Versions | `pyproject.toml` name `ocr-foundry`, version `0.2.0`; only local/API tag observed is `v0.1.13`; latest GitHub Release is null | Confirm no new tag/release appeared; package `0.2.0` must match tag `v0.2.0` |
 | Existing CI evidence | Latest observed successful CI is remote `main` commit `4a0877d376bfac90cc2d457f395e7a4bc3ec251d`, different from the newer preparation checkout HEAD beginning `1ea0ebd` | After an authorized push, require successful checks on the exact final release commit; earlier success is insufficient |
 | Publish workflow | Any tag push or manual dispatch builds and may upload; no CI dependency; latest observed successful Publish run is also on `4a0877d376bfac90cc2d457f395e7a4bc3ec251d` | Inspect actual upload and files; workflow success alone proves neither publication nor release readiness |
 | Actions configuration | Source Actions enabled, allowed actions `all`; repository `PYPI_TOKEN` name is present; zero environments configured | Check organization policies, token validity/scope/expiry and release permissions after transfer; no protected release environment is currently configured |
 | Merge protection | Source `main` reports `protected: false`; source repository rulesets count is zero | Workflow checks fail on errors but are not currently enforced merge requirements; inspect inherited organization rulesets and branch settings after transfer |
 | PyPI main project | Public `ocr-foundry` JSON endpoint returned 404 | Confirm authorized PyPI account and viable first-upload route; 404 does not prove ownership or name availability |
-| PyPI legacy project | `khocr-gen` exists at `0.1.13`, no `0.2.0`; its metadata points to `LazyGreed/khocr-gen` | Decide any future maintenance separately; it is not an alias automatically updated by this build |
-| Optional native project | Public `khocr-gen-core` JSON endpoint returned 404; Rust metadata is separately versioned `0.1.0` in both manifests | Confirm native project ownership/distribution availability, or use documented source installation; do not promise a working public `ocr-foundry[rust]` install |
+| PyPI legacy v0.1 project | Pre-transfer v0.1 distribution existed at `0.1.13`, no `0.2.0` | Superseded by `ocr-foundry` |
+| Optional native project | Public `ocr-foundry-core` JSON endpoint returned 404; Rust metadata is separately versioned `0.1.0` in both manifests | Confirm native project ownership/distribution availability, or use documented source installation; do not promise a working public `ocr-foundry[rust]` install |
 
 The observations above came from `git remote get-url origin`, local tags,
 `gh repo view`, repository/tags/Actions/environments REST reads,
@@ -84,10 +82,10 @@ operation even for an active owner.
    select organization `0x1d1e`. As a target organization owner, use the offered
    repository-name field to set `ocr-foundry` during transfer. Confirm the final
    destination will be **`https://github.com/0x1d1e/ocr-foundry`** before completing
-   the confirmation. If the UI cannot rename during transfer, verify both names
-   are free, transfer as `0x1d1e/khocr-gen`, then have an authorized administrator
-   rename that same repository to `ocr-foundry`. Stop on any permission/collision
-   error and resolve it; do not create a replacement.
+   the confirmation. If the UI cannot rename during transfer, transfer first
+   and then have an authorized administrator rename that same repository to
+   `ocr-foundry`. Stop on any permission/collision error and resolve it; do not
+   create a replacement.
 4. Verify final owner/name, unchanged REST ID `1308640687` and node ID
    `R_kgDOTgBFrw`, default branch, branches/tags and their commit IDs. Check issues,
    PRs, wiki/history, releases, forks, stars and collaborators. GitHub documents
@@ -95,8 +93,7 @@ operation even for an active owner.
    keys carry with the repository; still inspect the resulting configuration.
    Personal-to-organization transfer can clear issue assignments for people who
    are not organization members.
-5. Check redirects from the actual old repository URL
-   `https://github.com/LazyGreed/khocr-gen` and important old issue/PR/wiki links.
+5. Check redirects from the actual old repository URL and important old issue/PR/wiki links.
    GitHub redirects old repository locations, but reusing the old path for a new
    repository/fork removes those redirects. Leave the old path unused. The earlier
    documentation address `https://github.com/LazyGreed/ocr-foundry` was not the
@@ -117,7 +114,6 @@ transfer, only the source/membership commands are expected to succeed. Compare
 the final repository IDs with the baseline above, not merely its display name.
 
 ```bash
-gh api repos/LazyGreed/khocr-gen --jq '{id,node_id,full_name,default_branch,has_wiki,permissions}'
 gh api user/memberships/orgs/0x1d1e --jq '{state,role}'
 gh api repos/0x1d1e/ocr-foundry --jq '{id,node_id,full_name,default_branch,has_wiki,permissions}'
 git ls-remote https://github.com/0x1d1e/ocr-foundry.git
@@ -163,7 +159,7 @@ creates a project on first successful upload; it **does not reserve the name**.
 Choose and validate a viable first-upload route before allowing a release tag.
 
 Native acceleration is a separate distribution boundary. The main wheel is pure
-Python. The `rust` extra declares `khocr-gen-core`, while the checkout's
+Python. The `rust` extra declares `ocr-foundry-core`, while the checkout's
 `[tool.uv.sources]` resolves it locally from `rust/`. Public package installation
 does not inherit that local path. The native manifests remain at version `0.1.0`
 with a PyO3 `abi3-py312` extension; they need not share main-package version
@@ -180,11 +176,9 @@ is **`v0.2.0`**. No release date is assigned. The pending
 [changelog](../CHANGELOG.md) is the detailed feature inventory; this preparation
 changes documentation and package URLs only.
 
-- OCR Foundry identity and distribution `ocr-foundry`, with both `ocr-foundry`
-  and `khocr-gen` console scripts targeting `khocr_gen.cli:main`. Imports remain
-  `khocr_gen`; native package/crate `khocr-gen-core` and `KHOCR_GEN_*` settings stay.
-  The old `khocr-gen` PyPI project is separate and is not an automatically updated
-  alias. Review old dependency pins; do not promise a compatibility distribution.
+- OCR Foundry identity and distribution `ocr-foundry`, with the `ocr-foundry`
+  console script targeting `ocr_foundry.cli:main`, import package `ocr_foundry`,
+  native package/crate `ocr-foundry-core`, and `OCR_FOUNDRY_*` settings.
 - Opt-in RAQM multilingual whole-line shaping, cluster-aware font fallback,
   explicit normalization/direction, logical labels and JSONL provenance. Manifests
   record runtime/configuration/font identities and ingestion counts.
@@ -231,17 +225,17 @@ artifacts and are not part of the read-only observation block above.
 ```bash
 # Pure-Python lane, repeated per Python version in a clean checkout/environment.
 uv sync --extra dev --python 3.12
-uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert not HAS_RUST_ACCEL and _native is None"
+uv run python -c "from ocr_foundry._rust_accel import HAS_RUST_ACCEL, _native; assert not HAS_RUST_ACCEL and _native is None"
 uv run ruff check .
 uv run ty check
-uv run pytest --cov=khocr_gen --cov-report=term-missing
+uv run pytest --cov=ocr_foundry --cov-report=term-missing
 
 # Separate native lane, repeated per Python version.
 uv sync --extra dev --extra rust --python 3.12
-uv run python -c "from khocr_gen._rust_accel import HAS_RUST_ACCEL, _native; assert HAS_RUST_ACCEL and _native is not None"
+uv run python -c "from ocr_foundry._rust_accel import HAS_RUST_ACCEL, _native; assert HAS_RUST_ACCEL and _native is not None"
 uv run ruff check .
 uv run ty check
-uv run pytest --cov=khocr_gen --cov-report=term-missing
+uv run pytest --cov=ocr_foundry --cov-report=term-missing
 
 # In rust/.
 cargo fmt --check
@@ -260,16 +254,16 @@ Build fresh artifacts to a newly allocated temporary output directory with
 
 - Wheel name `ocr_foundry-0.2.0-py3-none-any.whl`, metadata `Name: ocr-foundry`,
   `Version: 0.2.0`, Python requirement, license and destination project URLs.
-- Both console entry points bound to `khocr_gen.cli:main`, packaged `khocr_gen`
+- Console entry point bound to `ocr_foundry.cli:main`, packaged `ocr_foundry`
   modules and README links; optional native requirement distinguished from the
-  main wheel. No legacy-named distribution is produced.
+  main wheel.
 - Sdist source, metadata, README, license and release documentation, with no
   local environments, secrets, datasets or stale `dist/` artifacts. Build/install
   from the sdist too so its inputs are sufficient outside the working tree.
 - In a fresh environment outside the checkout, install the built wheel with real
-  dependencies; verify `ocr-foundry --help`, `khocr-gen --help`, both version
-  strings (`OCR Foundry 0.2.0 (ocr-foundry 0.2.0)` and `khocr-gen 0.2.0`),
-  `khocr_gen` import/version and an unknown-command nonzero exit. Run a small
+  dependencies; verify `ocr-foundry --help`, version string
+  (`OCR Foundry 0.2.0 (ocr-foundry 0.2.0)`),
+  `ocr_foundry` import/version and an unknown-command nonzero exit. Run a small
   licensed-font/corpus generation and inspect labels/output. Test native
   installation separately if it is part of the supported release path.
 
@@ -345,11 +339,9 @@ second changed package upload. Retain check/commit/artifact evidence for diagnos
 The following is a draft for `v0.2.0`, with no release date. Publication of the
 release still requires the gates above.
 
-> OCR Foundry v0.2.0 introduces the `ocr-foundry` distribution and primary command.
-> Installing it supplies both `ocr-foundry` and the compatible `khocr-gen` command.
-> Python imports remain `khocr_gen`; native `khocr-gen-core` and `KHOCR_GEN_*`
-> settings keep their names. The old `khocr-gen` PyPI project is separate and does
-> not automatically receive this release. Update dependency declarations to
+> OCR Foundry v0.2.0 introduces the `ocr-foundry` distribution, `ocr-foundry`
+> CLI command, `ocr_foundry` Python package, `ocr-foundry-core` Rust crate, and
+> `OCR_FOUNDRY_*` environment namespace. Update dependency declarations to
 > `ocr-foundry` when adopting v0.2.
 >
 > This release adds opt-in multilingual RAQM shaping and cluster-aware font

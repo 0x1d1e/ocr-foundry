@@ -257,7 +257,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           <div>
             <h2 className="text-base font-bold text-slate-900">OCR Foundry CLI Builder</h2>
             <p className="mt-0.5 text-xs text-slate-600">
-              All 8 <code className="font-mono">ocr-foundry</code> subcommands (alias <code className="font-mono">khocr-gen</code>).
+              All 8 <code className="font-mono">ocr-foundry</code> subcommands.
             </p>
           </div>
           <div className="flex flex-wrap gap-1 rounded-md bg-slate-100 p-1">

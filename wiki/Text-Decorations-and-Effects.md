@@ -40,7 +40,7 @@ Constraints and behaviour:
   versa.
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts \
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts \
   --color-mode 3 \
   --text-deco-color-prob 0.3 \
   --text-deco-underline-prob 0.2 \
@@ -81,7 +81,7 @@ effects, raise several probabilities together, for example `huge 0.1 + tiny 0.1 
 gives roughly a 27% chance that *some* effect applies.
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts \
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts \
   --text-effect-huge-prob 0.1 \
   --text-effect-tiny-prob 0.1 \
   --text-effect-shadow-prob 0.1 \
@@ -96,7 +96,7 @@ khocr-gen generate --corpus corpus/corpus.txt --fonts fonts \
 Decorations and effects are independent systems and combine freely:
 
 ```bash
-khocr-gen generate --corpus corpus/corpus.txt --fonts fonts --color-mode 3 \
+ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --color-mode 3 \
   --text-deco-color-prob 0.5 --text-deco-italic-prob 0.4 \
   --text-effect-shadow-prob 0.1 --text-effect-glow-prob 0.1
 ```
@@ -112,13 +112,13 @@ committing to a full generation run):
 
 ```bash
 # One decoration
-khocr-gen verify --fonts fonts --method text_deco_bold
+ocr-foundry verify --fonts fonts --method text_deco_bold
 
 # One effect
-khocr-gen verify --fonts fonts --method text_effect_glow
+ocr-foundry verify --fonts fonts --method text_effect_glow
 
 # Several at once
-khocr-gen verify --fonts fonts --method text_deco_underline text_effect_neon
+ocr-foundry verify --fonts fonts --method text_deco_underline text_effect_neon
 ```
 
 The full set of `--method` names for these is `text_deco_{bold,color,italic,subscript,superscript,underline}`

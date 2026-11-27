@@ -5,9 +5,9 @@
 
 ## Scope and Explicit Non-Claims
 This specification defines the offline region correspondence, reading-order, and
-table-structure scoring contracts implemented in `khocr_gen.layout_eval`.
+table-structure scoring contracts implemented in `ocr_foundry.layout_eval`.
 
-- **No detector or OCR execution:** `khocr_gen.layout_eval` runs no layout
+- **No detector or OCR execution:** `ocr_foundry.layout_eval` runs no layout
   detector, layout generator, image decoder, or OCR model. It scores supplied
   region boxes and table cell grids only.
 - **Separate metric axes:** Layout localization, text recognition (CER/exact-line),

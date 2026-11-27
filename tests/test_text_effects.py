@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from khocr_gen.config import TEXT_EFFECT_NAMES, GenerationConfig, TextEffectConfig
-from khocr_gen.fonts import FontManager
-from khocr_gen.rendering import DecorStyle, ImageRenderer
+from ocr_foundry.config import TEXT_EFFECT_NAMES, GenerationConfig, TextEffectConfig
+from ocr_foundry.fonts import FontManager
+from ocr_foundry.rendering import DecorStyle, ImageRenderer
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 _HAS_REAL_FONTS = (_FONTS_DIR / "khmer").is_dir() and any((_FONTS_DIR / "khmer").iterdir())
@@ -153,7 +153,7 @@ class TestEffectCleanRenderIntegration:
         assert meta.get("decorations") == ["glow"]
 
     def test_effect_and_decoration_can_combine(self):
-        from khocr_gen.config import TextDecorationConfig
+        from ocr_foundry.config import TextDecorationConfig
 
         cfg = GenerationConfig(
             color_mode=3,

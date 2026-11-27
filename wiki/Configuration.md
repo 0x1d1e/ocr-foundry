@@ -1,6 +1,6 @@
 # Configuration
 
-`khocr-gen` supports YAML configuration files for reproducible generation recipes. A config file
+`ocr-foundry` supports YAML configuration files for reproducible generation recipes. A config file
 provides defaults that CLI flags can override.
 
 `layout --config configs/layout.yml` also accepts flat layout options, including
@@ -51,16 +51,16 @@ and [Evaluation](Evaluation) for seed scope and measured results.
 
 ```bash
 # Auto-detects configs/generate.yml if present
-khocr-gen generate
+ocr-foundry generate
 
 # Explicit path
-khocr-gen generate --config my_config.yml
+ocr-foundry generate --config my_config.yml
 
 # Combine: auto-detects configs/combine.yml
-khocr-gen combine data1/ data2/
+ocr-foundry combine data1/ data2/
 
 # Explicit path
-khocr-gen combine --config my_combine.yml data1/ data2/
+ocr-foundry combine --config my_combine.yml data1/ data2/
 ```
 
 The autodetect path is `configs/<command>.yml` relative to the current working directory. An
@@ -76,7 +76,7 @@ Final values are resolved in this order (highest wins):
 
 ```bash
 # YAML says copies: 3, CLI overrides to 10
-khocr-gen generate --config configs/generate.yml --copies 10
+ocr-foundry generate --config configs/generate.yml --copies 10
 ```
 
 ## Format
@@ -447,7 +447,7 @@ count-only: true
 
 ## `combine` config
 
-`khocr-gen combine` accepts the same `--config` flag and auto-detects `configs/combine.yml`. Its
+`ocr-foundry combine` accepts the same `--config` flag and auto-detects `configs/combine.yml`. Its
 keys mirror the `combine` CLI flags:
 
 ```yaml
@@ -466,7 +466,7 @@ The dataset directories to merge are always given as positional arguments on the
 in the config file:
 
 ```bash
-khocr-gen combine --config configs/combine.yml data_run1/ data_run2/
+ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```
 
 ## See also

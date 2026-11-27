@@ -1,4 +1,4 @@
-# `khocr-gen layout`: page, word and table annotations
+# `ocr-foundry layout`: page, word and table annotations
 
 Composes corpus lines into document-disjoint pages. Logical labels reflect the
 configured normalization and tab-to-space cleanup. Word and vertical modes use
@@ -7,7 +7,7 @@ one RAQM paragraph and rasterize its positioned FreeType glyphs.
 ## Command
 
 ```text
-khocr-gen layout --corpus FILE [--fonts DIR] [--output DIR]
+ocr-foundry layout --corpus FILE [--fonts DIR] [--output DIR]
     [--page-width PX] [--page-height PX] [--margin PX]
     [--line-spacing PX] [--max-pages-per-doc N] [--seed N]
     [--width PX] [--line-height PX] [--color-mode {1,3}]

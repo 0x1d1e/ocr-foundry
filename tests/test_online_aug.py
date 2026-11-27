@@ -6,7 +6,7 @@ now correctly importable from the unified augmentation module.
 
 from __future__ import annotations
 
-from khocr_gen.augmentation import (
+from ocr_foundry.augmentation import (
     AUG_METHODS,
     apply_anisotropic_dilation,
     apply_brightness_contrast,

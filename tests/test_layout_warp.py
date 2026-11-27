@@ -10,12 +10,12 @@ import cv2
 import numpy as np
 import pytest
 
-from khocr_gen import layout_degradation as degradation
-from khocr_gen import layout_mesh as mesh_mod
-from khocr_gen.errors import InputValidationError
-from khocr_gen.layout import LayoutConfig, _Placement, _RenderedLine, _write_page
-from khocr_gen.layout_transform import plan_page_transform
-from khocr_gen.layout_warp import (
+from ocr_foundry import layout_degradation as degradation
+from ocr_foundry import layout_mesh as mesh_mod
+from ocr_foundry.errors import InputValidationError
+from ocr_foundry.layout import LayoutConfig, _Placement, _RenderedLine, _write_page
+from ocr_foundry.layout_transform import plan_page_transform
+from ocr_foundry.layout_warp import (
     PageWarp,
     homography_from_corners,
     plan_page_warp,
@@ -409,12 +409,12 @@ def test_photometric_streams_are_stable_and_page_specific():
     np.testing.assert_array_equal(one, again)
     assert not np.array_equal(one, other)
     # Independent recomputation straight from the documented SHAKE-256 stream.
-    key = b"khocr-gen/layout/v4/photometric_noise/3/a"
+    key = b"ocr-foundry/layout/v4/photometric_noise/3/a"
     words = np.frombuffer(hashlib.shake_256(key + b"/block/0").digest(32), "<u4").astype(np.uint64)
     expected = 128 + ((words * np.uint64(11)) >> np.uint64(32)).astype(np.int64) - 5
     np.testing.assert_array_equal(one[0, :8], expected)
     # Frozen values guard against accidental algorithm drift.
-    assert one[0, :8].tolist() == [132, 130, 131, 127, 123, 128, 124, 130]
+    assert one[0, :8].tolist() == [124, 123, 123, 128, 132, 129, 133, 126]
 
 
 @pytest.mark.parametrize(
@@ -558,7 +558,7 @@ def test_photometric_toggles_leave_geometry_identical_and_skip_resampling(tmp_pa
 def test_affine_plus_photometric_provenance_and_cli_help_wording(tmp_path):
     import argparse
 
-    from khocr_gen import layout_cmd
+    from ocr_foundry import layout_cmd
 
     image = _line_image()
     rec, _ = _page(tmp_path / "aff_photo", image, page_rotation=5, page_contrast=0.9, seed=5)

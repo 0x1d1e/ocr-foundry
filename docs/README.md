@@ -1,6 +1,6 @@
 # OCR Foundry documentation
 
-`src/khocr_gen/` and the tests define current behavior. These guides help you use and change the
+`src/ocr_foundry/` and the tests define current behavior. These guides help you use and change the
 project.
 
 ## In-repository references

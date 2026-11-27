@@ -1,6 +1,6 @@
 # OCR Foundry working recipe: horizontal whole-line multilingual text.
 # Supply licensed fonts and a deployment-representative UTF-8 corpus.
-# Run: khocr-gen generate -c configs/multilingual-realistic.yml --corpus ... --fonts ...
+# Run: ocr-foundry generate -c configs/multilingual-realistic.yml --corpus ... --fonts ...
 # No downloads, translation, or page layout; multi-font fallback is opt-in via cluster-font-fallback.
 multilingual: true
 cluster-font-fallback: false     # opt-in cluster-aware font fallback; default single font covering line

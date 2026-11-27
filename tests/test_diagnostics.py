@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 import pytest
 
-from khocr_gen.diagnostics import (
+from ocr_foundry.diagnostics import (
     ScriptProfile,
     calculate_ctc_min_bounds,
     calculate_edit_distance,

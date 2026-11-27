@@ -4,10 +4,9 @@
 
 Expand the existing Khmer/English line generator into a script-aware synthetic
 OCR toolkit with explicit evidence for each language capability. OCR Foundry is
-the product name, distributed as `ocr-foundry` (with `khocr-gen` maintained for
-backwards compatibility). Python imports remain `khocr_gen`, the optional Rust extension
-remains `khocr-gen-core`, and `KHOCR_GEN_*` variables are unchanged. `ocr-foundry`
-is the primary executable with `khocr-gen` as a compatible alias (see [branding](BRANDING.md)).
+the product name, distributed as `ocr-foundry` with the `ocr-foundry` CLI,
+`ocr_foundry` Python package, optional `ocr-foundry-core` Rust extension, and
+`OCR_FOUNDRY_*` environment variables (see [branding](BRANDING.md)).
 
 ## Milestones and current boundaries
 
