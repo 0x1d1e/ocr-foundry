@@ -361,6 +361,7 @@ class FoundryService:
         english_fonts: list[dict[str, Any]] = []
         all_fonts: list[dict[str, Any]] = []
         pools: list[str] = []
+        by_pool: dict[str, list[dict[str, Any]]] = {}
 
         if fonts_exists:
             fm = FontManager(language="mixed", fonts_dir=str(resolved_fonts), verbose=False)
@@ -386,6 +387,11 @@ class FoundryService:
             khmer_fonts = _dedup_pool(fm.khmer_fonts, "khmer")
             english_fonts = _dedup_pool(fm.english_fonts, "english")
             all_fonts = _dedup_pool(fm.all_fonts, None)
+            by_pool = {
+                pool_name: _dedup_pool(entries, pool_name)
+                for pool_name, entries in fm.pools.items()
+                if entries
+            }
 
         defaults = GenerationConfig()
         augmentations: list[dict[str, Any]] = []
@@ -460,6 +466,7 @@ class FoundryService:
                 "english": english_fonts,
                 "all": all_fonts,
                 "pools": pools,
+                "by_pool": by_pool,
             },
             "augmentations": augmentations,
             "text_decorations": text_decorations,
@@ -891,9 +898,13 @@ class FoundryService:
             raise FileNotFoundError(f"Fonts directory not found: {fonts_dir}")
 
         corpus_text = payload.get("corpus_text")
+        lines_raw = payload.get("lines")
         corpus_path_raw = payload.get("corpus_path")
-        if not corpus_text and not corpus_path_raw:
-            raise ValueError("Provide either corpus_text or corpus_path")
+        inline_lines: list[str] = []
+        if isinstance(lines_raw, list):
+            inline_lines = [str(x) for x in lines_raw if str(x).strip()]
+        if not corpus_text and not inline_lines and not corpus_path_raw:
+            raise ValueError("Provide corpus_text, lines, or corpus_path")
 
         resolved_corpus_path: Path | None = None
         if corpus_path_raw:
@@ -914,6 +925,9 @@ class FoundryService:
             with TemporaryDirectory(prefix="foundry-corpus-") as tmpdir:
                 if resolved_corpus_path is not None:
                     corpus_file = resolved_corpus_path
+                elif inline_lines:
+                    corpus_file = Path(tmpdir) / "corpus.txt"
+                    corpus_file.write_text("\n".join(inline_lines) + "\n", encoding="utf-8")
                 else:
                     corpus_file = Path(tmpdir) / "corpus.txt"
                     corpus_file.write_text(str(corpus_text), encoding="utf-8")
@@ -1198,7 +1212,10 @@ class FoundryService:
     def evaluate(self, payload: dict[str, Any]) -> dict[str, Any]:
         normalization = str(payload.get("normalization", "none"))
         word_tok_raw = payload.get("word_tokenization")
-        word_tokenization = str(word_tok_raw) if word_tok_raw else None
+        if isinstance(word_tok_raw, bool):
+            word_tokenization = "whitespace" if word_tok_raw else None
+        else:
+            word_tokenization = str(word_tok_raw) if word_tok_raw else None
         include_diagnostics = bool(payload.get("include_diagnostics", True))
         stride = int(payload.get("stride", 4))
 
@@ -1416,6 +1433,7 @@ class FoundryService:
             raise ValueError("image_source must be 'captured' or 'clean'")
 
         include_ignored = bool(payload.get("include_ignored", False))
+        overwrite = bool(payload.get("overwrite", False))
         padding = max(0, min(32, int(payload.get("padding", 2))))
         norm_cfg = _parse_normalizer(payload.get("normalizer", "none"))
 
@@ -1423,6 +1441,12 @@ class FoundryService:
         if not source_dir.is_dir():
             raise FileNotFoundError(f"Doc-synth directory not found: {source_rel}")
         output_dir = resolve_within(self.workspace, str(output_rel), allow_root=False)
+        if output_dir.exists() and any(output_dir.iterdir()):
+            if not overwrite:
+                raise FileExistsError(
+                    f"Output directory already exists and is non-empty: {output_dir}"
+                )
+            shutil.rmtree(output_dir)
 
         annotation_files: list[Path] = []
         meta_file = source_dir / "metadata.json"

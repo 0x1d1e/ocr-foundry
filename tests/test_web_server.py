@@ -299,6 +299,8 @@ def test_foundry_info_does_not_create_missing_fonts_dir(
     assert info_ok["fonts_dir_exists"] is True
     assert len(info_ok["fonts"]["english"]) >= 1
     assert len(info_ok["fonts"]["all"]) >= 1
+    assert "english" in info_ok["fonts"]["pools"]
+    assert len(info_ok["fonts"]["by_pool"]["english"]) >= 1
 
 
 def test_foundry_preview_line_and_verify(running_server, sample_fonts_dir: Path):
@@ -478,6 +480,22 @@ def test_jobs_generate_layout_combine_lmdb_and_confinement(running_server, sampl
     assert combine_job["status"] == "completed", combine_job
     assert (workspace / "combined_ds" / "train" / "lmdb" / "data.mdb").is_file()
 
+    # Generate job accepts `lines` array as well as `corpus_text`
+    st, gen_lines_resp = _http_json(
+        f"{base_url}/api/foundry/jobs/generate",
+        method="POST",
+        json_body={
+            "lines": ["Inline one", "Inline two"],
+            "output_dir": "gen_lines_ds",
+            "fonts_dir": str(sample_fonts_dir),
+            "copies": 1,
+            "workers": 1,
+        },
+    )
+    assert st == 202
+    gen_lines_job = _wait_for_job(base_url, gen_lines_resp["job_id"])
+    assert gen_lines_job["status"] == "completed", gen_lines_job
+
 
 # ---------------------------------------------------------------------------
 # Evaluation & Benchmarks
@@ -507,11 +525,12 @@ def test_evaluate_and_benchmarks(running_server):
             "reference_jsonl": ref_jsonl,
             "predictions_jsonl": pred_jsonl,
             "normalization": "NFC",
-            "word_tokenization": "whitespace",
+            "word_tokenization": True,
             "include_diagnostics": True,
         },
     )
     assert st == 200
+    assert ev["report"]["word_tokenization"] == "whitespace"
     assert ev["report"]["raw"]["overall"]["samples"] == 2
     assert ev["report"]["raw"]["overall"]["exact_lines"] == 1
     assert "strata" in ev["diagnostics"]
@@ -632,6 +651,31 @@ def test_export_doc_synth_to_foundry(running_server):
     st, err = _http_json(
         f"{base_url}/api/doc-synth/export-foundry",
         method="POST",
+        json_body={
+            "source_dir": "doc_synth",
+            "output_dir": "exported_lines",
+            "image_source": "captured",
+        },
+    )
+    assert st == 409
+    assert err["code"] == "ALREADY_EXISTS"
+
+    st, res_ow = _http_json(
+        f"{base_url}/api/doc-synth/export-foundry",
+        method="POST",
+        json_body={
+            "source_dir": "doc_synth",
+            "output_dir": "exported_lines",
+            "image_source": "clean",
+            "overwrite": True,
+        },
+    )
+    assert st == 200
+    assert res_ow["exported_count"] == 2
+
+    st, err = _http_json(
+        f"{base_url}/api/doc-synth/export-foundry",
+        method="POST",
         json_body={"source_dir": "../outside", "output_dir": "exported_lines"},
     )
     assert st == 403
@@ -640,6 +684,16 @@ def test_export_doc_synth_to_foundry(running_server):
 
 def test_doc_synth_unavailable_returns_503_gracefully(running_server):
     _, base_url, _ = running_server
+    for bad_route in (
+        "/api/dataset/page/../secret",
+        "/api/dataset/page/%2e%2e/secret",
+        "/sample_output/../secret.png",
+        "/sample_output/%2e%2e/secret.png",
+    ):
+        st, payload = _http_json(f"{base_url}{bad_route}")
+        assert st == 403
+        assert payload["code"] == "PATH_FORBIDDEN"
+
     for method, route in (
         ("GET", "/api/catalog"),
         ("GET", "/api/dataset"),

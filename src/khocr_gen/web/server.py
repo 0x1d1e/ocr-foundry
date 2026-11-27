@@ -230,6 +230,14 @@ class FoundryRequestHandler(BaseHTTPRequestHandler):
         }
 
     def _handle_doc_synth_proxy(self, path_and_query: str, method: str) -> None:
+        raw_path = urlsplit(path_and_query).path
+        decoded = unquote(raw_path)
+        if "\x00" in decoded or "\\" in decoded:
+            raise PathConfinementError("Forbidden path in doc-synth route")
+        rel_parts = [part for part in decoded.split("/") if part not in ("", ".")]
+        if ".." in rel_parts:
+            raise PathConfinementError(f"Path traversal is forbidden: {raw_path!r}")
+
         body = self._read_raw_body() if method == "POST" else None
         content_type = self.headers.get("Content-Type")
         status, headers, resp_bytes = self._foundry_server.doc_synth_bridge.forward(
