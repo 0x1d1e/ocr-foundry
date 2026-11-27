@@ -84,6 +84,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
         body: JSON.stringify({
           image_source: 'clean',
           normalizer: 'nfc',
+          overwrite: true,
         }),
       });
       const body = await resp.json().catch(() => ({}));

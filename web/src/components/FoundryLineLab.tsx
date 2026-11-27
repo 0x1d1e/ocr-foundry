@@ -107,15 +107,22 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
 
   const availableFonts = useMemo(() => {
     if (!foundryInfo?.fonts) return [];
-    if (fontPool && foundryInfo.fonts.pools?.[fontPool]) {
-      return foundryInfo.fonts.pools[fontPool];
+    if (fontPool) {
+      if (foundryInfo.fonts.by_pool?.[fontPool]) {
+        return foundryInfo.fonts.by_pool[fontPool];
+      }
+      return foundryInfo.fonts.all.filter((f) => f.pool === fontPool);
     }
     if (language === 'khmer') return foundryInfo.fonts.khmer;
     if (language === 'english') return foundryInfo.fonts.english;
     return foundryInfo.fonts.all;
   }, [foundryInfo, fontPool, language]);
 
-  const poolNames = useMemo(() => Object.keys(foundryInfo?.fonts?.pools ?? {}), [foundryInfo]);
+  const poolNames = useMemo(() => {
+    const pools = foundryInfo?.fonts?.pools;
+    if (Array.isArray(pools) && pools.length > 0) return pools;
+    return Object.keys(foundryInfo?.fonts?.by_pool ?? {});
+  }, [foundryInfo]);
 
   const buildAugPayload = () => {
     const out: Record<string, { prob: number; min: number; max: number }> = {};
@@ -232,7 +239,7 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
         body: JSON.stringify({
           output_dir: batchOutputDir,
           corpus_path: batchCorpusPath || undefined,
-          lines: batchCorpusPath ? undefined : [text],
+          corpus_text: batchCorpusPath ? undefined : text,
           normalizer,
           language,
           font_pool: fontPool || null,
@@ -413,8 +420,8 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
               >
                 <option value="">Random ({availableFonts.length})</option>
                 {availableFonts.map((f) => (
-                  <option key={f} value={f}>
-                    {f.split('/').pop()}
+                  <option key={f.path} value={f.path}>
+                    {f.name || f.path.split('/').pop()}
                   </option>
                 ))}
               </select>
@@ -543,7 +550,7 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
             <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
               {augCatalog.map((m) => {
                 const st = augState[m.name] ?? { enabled: false, prob: 0.3, min: m.default_min, max: m.default_max };
-                const step = m.range_unit === 'px' ? 1 : 0.05;
+                const step = m.range_unit === 'px' || m.range_unit === 'pixels' ? 1 : 0.05;
                 return (
                   <div key={m.name} className="rounded border border-slate-200 bg-white px-2 py-1.5" title={m.description}>
                     <div className="flex items-center justify-between gap-2">

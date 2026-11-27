@@ -81,8 +81,9 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
       .then((data: WorkspaceDatasetsResponse | null) => {
         if (data) {
           setWorkspaceDatasets(data);
-          if (!lmdbPath && data.lmdb_dirs && data.lmdb_dirs.length > 0) {
-            setLmdbPath(data.lmdb_dirs[0]);
+          const lmdbs = data.lmdbs ?? data.lmdb_dirs ?? [];
+          if (!lmdbPath && lmdbs.length > 0) {
+            setLmdbPath(lmdbs[0]);
           }
         }
       })
@@ -173,7 +174,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
           reference_jsonl: refJsonl,
           predictions_jsonl: predJsonl,
           normalization: evalNorm,
-          word_tokenization: evalWords,
+          word_tokenization: evalWords ? 'whitespace' : null,
           include_diagnostics: evalDiag,
         }),
       });
@@ -196,7 +197,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
       if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
       const list = (data as BenchmarksListResponse).suites ?? [];
       setBenchmarks(list);
-      if (list.length > 0 && !selectedSuite) setSelectedSuite(list[0].path || list[0].name);
+      if (list.length > 0 && !selectedSuite) setSelectedSuite(list[0].id || list[0].name);
     } catch (err) {
       setBenchError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -229,6 +230,15 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
       setCompareBusy(false);
     }
   };
+
+  const lmdbDirs = workspaceDatasets?.lmdbs ?? workspaceDatasets?.lmdb_dirs ?? [];
+  const evalMetrics = evalResult
+    ? (evalResult.report.normalized ??
+        evalResult.report.raw ??
+        (evalResult.report.overall
+          ? { overall: evalResult.report.overall, by_language: evalResult.report.by_language ?? {} }
+          : null))
+    : null;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-6">
@@ -281,7 +291,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                 className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 font-mono text-xs"
               />
             </label>
-            {workspaceDatasets?.lmdb_dirs && workspaceDatasets.lmdb_dirs.length > 0 && (
+            {lmdbDirs.length > 0 && (
               <select
                 aria-label="Discovered LMDB directories"
                 value={lmdbPath}
@@ -291,8 +301,8 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                 }}
                 className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
               >
-                <option value="">Discovered LMDBs ({workspaceDatasets.lmdb_dirs.length})...</option>
-                {workspaceDatasets.lmdb_dirs.map((d) => (
+                <option value="">Discovered LMDBs ({lmdbDirs.length})...</option>
+                {lmdbDirs.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
@@ -498,34 +508,34 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
             )}
           </form>
 
-          {evalResult && (
+          {evalResult && evalMetrics && (
             <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 tabular-nums">
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
                   <div className="font-mono text-xl font-bold text-slate-900">
-                    {evalResult.report.overall.cer !== null
-                      ? `${(evalResult.report.overall.cer * 100).toFixed(2)}%`
+                    {evalMetrics.overall.cer !== null
+                      ? `${(evalMetrics.overall.cer * 100).toFixed(2)}%`
                       : '—'}
                   </div>
                   <div className="text-xs text-slate-500">Overall CER</div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
                   <div className="font-mono text-xl font-bold text-emerald-700">
-                    {(evalResult.report.overall.line_accuracy * 100).toFixed(2)}%
+                    {(evalMetrics.overall.line_accuracy * 100).toFixed(2)}%
                   </div>
                   <div className="text-xs text-slate-500">Line Accuracy</div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
                   <div className="font-mono text-xl font-bold text-slate-900">
-                    {evalResult.report.overall.wer !== undefined && evalResult.report.overall.wer !== null
-                      ? `${(evalResult.report.overall.wer * 100).toFixed(2)}%`
+                    {evalMetrics.overall.wer !== undefined && evalMetrics.overall.wer !== null
+                      ? `${(evalMetrics.overall.wer * 100).toFixed(2)}%`
                       : '—'}
                   </div>
                   <div className="text-xs text-slate-500">Overall WER</div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
                   <div className="font-mono text-xl font-bold text-slate-900">
-                    {evalResult.report.overall.exact_lines}/{evalResult.report.overall.samples}
+                    {evalMetrics.overall.exact_lines}/{evalMetrics.overall.samples}
                   </div>
                   <div className="text-xs text-slate-500">Exact Lines</div>
                 </div>
@@ -543,7 +553,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                    {Object.entries(evalResult.report.by_language).map(([lang, m]) => (
+                    {Object.entries(evalMetrics.by_language).map(([lang, m]) => (
                       <tr key={lang}>
                         <td className="py-2 pr-4 font-semibold text-slate-900">{lang}</td>
                         <td className="py-2 pr-4 text-right">{m.samples}</td>
@@ -609,11 +619,14 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                   onChange={(e) => setSelectedSuite(e.target.value)}
                   className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono"
                 >
-                  {benchmarks.map((s) => (
-                    <option key={s.path || s.name} value={s.path || s.name}>
-                      {s.name} ({s.data_kind || 'suite'})
-                    </option>
-                  ))}
+                  {benchmarks.map((s) => {
+                    const suiteKey = s.id || s.name;
+                    return (
+                      <option key={s.path || suiteKey} value={suiteKey}>
+                        {s.name} ({s.data_kind || 'suite'})
+                      </option>
+                    );
+                  })}
                 </select>
                 <button
                   type="button"

@@ -37,14 +37,23 @@ export interface FoundryDecoEffectMeta {
   description: string;
 }
 
+export interface FontEntry {
+  path: string;
+  name: string;
+  stem?: string;
+  pool?: string;
+  styles?: string[];
+}
+
 export interface FoundryInfoResponse {
   fonts_dir?: string;
   fonts_dir_exists?: boolean;
   fonts: {
-    khmer: string[];
-    english: string[];
-    all: string[];
-    pools?: Record<string, string[]>;
+    khmer: FontEntry[];
+    english: FontEntry[];
+    all: FontEntry[];
+    pools: string[];
+    by_pool?: Record<string, FontEntry[]>;
   };
   augmentations: FoundryAugMeta[];
   text_decorations: FoundryDecoEffectMeta[];
@@ -92,7 +101,7 @@ export interface LinePreviewResponse {
   augmentation_intensity?: number | null;
   font?: string | null;
   font_size?: number | null;
-  decorations?: Record<string, unknown>;
+  decorations?: string[] | Record<string, unknown>;
   diagnostics: {
     profile: ScriptProfile;
     ctc: CtcFeasibility;
@@ -134,7 +143,7 @@ export interface JobStatusResponse {
   created_at?: string;
   started_at?: string | null;
   finished_at?: string | null;
-  progress?: number;
+  progress?: number | Record<string, unknown>;
   result?: Record<string, unknown>;
   error?: string | null;
 }
@@ -153,6 +162,7 @@ export interface WorkspaceDatasetsResponse {
     has_lmdb?: boolean;
     splits?: string[];
   }>;
+  lmdbs?: string[];
   lmdb_dirs?: string[];
   doc_synth_dirs?: string[];
 }
@@ -186,12 +196,20 @@ export interface EvaluationMetrics {
   wer?: number | null;
 }
 
+export interface EvaluationScoreBlock {
+  overall: EvaluationMetrics;
+  by_language: Record<string, EvaluationMetrics>;
+}
+
 export interface EvaluateResponse {
   report: {
-    overall: EvaluationMetrics;
-    by_language: Record<string, EvaluationMetrics>;
+    schema_version?: number;
     normalization?: string;
-    word_tokenization?: boolean;
+    word_tokenization?: string | null;
+    raw?: EvaluationScoreBlock;
+    normalized?: EvaluationScoreBlock;
+    overall?: EvaluationMetrics;
+    by_language?: Record<string, EvaluationMetrics>;
   };
   diagnostics?: {
     strata?: Record<string, unknown>;
@@ -200,11 +218,18 @@ export interface EvaluateResponse {
 }
 
 export interface BenchmarkSuiteInfo {
+  id?: string;
   name: string;
+  origin?: string;
   path: string;
   lock_path?: string;
+  has_lock?: boolean;
+  has_manifest?: boolean;
+  release_id?: string | null;
   data_kind?: string;
+  runs?: string[];
   splits?: string[];
+  reference_count?: number;
   lock_exists?: boolean;
   manifest?: Record<string, unknown>;
 }
