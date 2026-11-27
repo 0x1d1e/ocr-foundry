@@ -1,0 +1,60 @@
+{
+  "titles": [
+    "Annual Infrastructure & Digital Operations Report",
+    "Official Notice on Revised Administrative Filing Procedures",
+    "Master Technical Advisory and Systems Service Agreement",
+    "Quarterly Financial Performance and Treasury Summary",
+    "Chapter 4: Foundations of Structured Document Analysis",
+    "Certificate of Academic Excellence and Distinction",
+    "Regional Trade Monitor: Agro-Industrial Supply Chains",
+    "Academic Semester Timetable and Examination Schedule"
+  ],
+  "sectionHeaders": [
+    "1. Executive Background and Scope",
+    "2. Methodology and Quality Verification",
+    "3. Financial Allocation and Budget Forecast",
+    "4. General Covenants and Party Obligations",
+    "5. Conclusions and Recommended Next Steps",
+    "Monthly Transaction Breakdown",
+    "Account Holder and Billing Particulars",
+    "System Throughput and Accuracy Evaluation"
+  ],
+  "paragraphs": [
+    "During the current fiscal period, the operations division expanded automated archival workflows across regional offices to improve audit traceability, reduce manual transcription lag, and standardize bilingual document records.",
+    "Empirical benchmarks demonstrate that consistent structural layouts with explicit table hierarchies lower downstream parsing errors by over forty percent while accelerating quarterly compliance reconciliation across distributed branches.",
+    "Both parties agree to maintain strict confidentiality over proprietary engineering schematics and commercial schedules, providing written notice within fifteen business days prior to any change in delivery milestones.",
+    "Peak electricity demand across the western industrial corridor grew steadily in the third quarter, prompting regional utilities to commission three additional step-down substations and upgrade automated meter telemetry.",
+    "All incoming applicants must submit completed registration forms before the published deadline, enclosing certified grade transcripts and two passport-sized photographs for archival verification by the registrar.",
+    "Modern document intelligence pipelines must jointly resolve multi-column reading order, nested table headers, overlapping stamps, and mixed-script typography without losing fine-grained bounding polygon alignment.",
+    "Field inspectors completed structural load testing along the river crossing viaduct, confirming that precast deck segments reached seventy-five percent completion in full alignment with international safety tolerances.",
+    "Please verify the account reference number, dual-currency totals, and settlement due date shown on this statement before initiating electronic bank transfers or counter payments."
+  ],
+  "listItems": [
+    "Verify the document reference code and issue date printed in the upper header block.",
+    "Retain an archived copy of the payment voucher for annual statutory audit inspection.",
+    "Submit branch progress summaries no later than the second Friday of each calendar month.",
+    "Cross-check the official KHR/USD settlement rate applicable on the invoice posting date.",
+    "Ensure authorized signatures and institutional seals remain legible prior to dispatch.",
+    "Report any warehouse inventory variance exceeding two percent within forty-eight hours."
+  ],
+  "captions": [
+    "Figure 1: Quarterly volume of processed bilingual archive pages (thousands)",
+    "Chart 2: Operating expenditure distribution by technical department",
+    "Table 1: Semi-annual operational metrics and comparative variance",
+    "Figure 2: Regional substation distribution topology and feeder load"
+  ],
+  "footnotes": [
+    "1. All entities, identifiers, and figures in this synthetic sample are entirely fictional.",
+    "2. Reference exchange rate applied for dual-currency reconciliation: 4,080 KHR per 1.00 USD.",
+    "3. Percentages and subtotals are rounded to two decimal places for tabular presentation."
+  ],
+  "codeSnippets": [
+    "function computeCellSpan(grid: number[][], row: number, col: number): [number, number] {\n  const id = grid[row][col];\n  let rs = 1, cs = 1;\n  while (col + cs < grid[row].length && grid[row][col + cs] === id) cs++;\n  while (row + rs < grid.length && grid[row + rs][col] === id) rs++;\n  return [rs, cs];\n}",
+    "export function projectUvToPixel(u: number, v: number, mat: Float64Array): [number, number] {\n  const w = mat[12] * u + mat[13] * v + mat[15];\n  return [(mat[0] * u + mat[1] * v + mat[3]) / w, (mat[4] * u + mat[5] * v + mat[7]) / w];\n}"
+  ],
+  "formulas": [
+    "E[L] = (1 / N) ∑ᵢ₌₁ᴺ ‖ P(uᵢ, vᵢ) − p̂ᵢ ‖₂  ≤  2.0 px",
+    "IoU(A, B) = |A ∩ B| / |A ∪ B|,    F₁ = 2·P·R / (P + R)",
+    "Δz(u, v) = A·sin(πu)·exp(−λv) + κ·max(0, |u − u₀| − δ)"
+  ]
+}

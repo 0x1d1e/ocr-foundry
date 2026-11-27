@@ -1,0 +1,109 @@
+{
+  "khmerNames": [
+    "សុខ\u200bដារ៉ា",
+    "ចន្ទ\u200bសុភា",
+    "កែវ\u200bវិបុល",
+    "លឹម\u200bម៉ាលី",
+    "ហេង\u200bរតនា",
+    "ឈឹម\u200bបញ្ញា",
+    "ពេជ្រ\u200bស្រីនាង",
+    "អ៊ុង\u200bសំអាត",
+    "នួន\u200bពិសិដ្ឋ",
+    "ម៉ៅ\u200bសុខា",
+    "ជា\u200bវាសនា",
+    "ស៊ុន\u200bធីតា",
+    "គង់\u200bណារិទ្ធ",
+    "យ៉ែម\u200bកល្យាណ",
+    "រស់\u200bចំរើន",
+    "ឌុច\u200bលក្ខិណា"
+  ],
+  "englishNames": [
+    "Dara Sokha",
+    "Sophea Chan",
+    "Vibol Keo",
+    "Mali Lim",
+    "Ratana Heng",
+    "Panha Chhim",
+    "Sreynang Pich",
+    "Samath Ung",
+    "Elena Vance",
+    "Marcus Holloway",
+    "Nadia Okafor",
+    "Kenji Takahashi",
+    "Claire Beaumont",
+    "David Lindholm",
+    "Priya Subramanian",
+    "Tomasz Kowalski"
+  ],
+  "khmerCompanies": [
+    "ក្រុមហ៊ុន\u200bមេគង្គ\u200bវឌ្ឍនភាព\u200bអិលធីឌី",
+    "សហគ្រាស\u200bរស្មី\u200bបុប្ផា\u200bពាណិជ្ជកម្ម",
+    "ធនាគារ\u200bទន្លេសាប\u200bសហប្រតិបត្តិការ",
+    "មន្ទីរ\u200bវិស្វកម្ម\u200bសំណង់\u200bប្រាសាទ\u200bថ្ម",
+    "សាកលវិទ្យាល័យ\u200bបច្ចេកវិទ្យា\u200bគិរីរម្យ",
+    "ក្រុមហ៊ុន\u200bផ្គត់ផ្គង់\u200bអគ្គិសនី\u200bបៃតង",
+    "មជ្ឈមណ្ឌល\u200bពាណិជ្ជកម្ម\u200bពន្លឺ\u200bថ្មី",
+    "មន្ទីរពេទ្យ\u200bពហុព្យាបាល\u200bសុវណ្ណ\u200bភូមិ",
+    "ការិយាល័យ\u200bរដ្ឋបាល\u200bខេត្ត\u200bគំរូ",
+    "ភោជនីយដ្ឋាន\u200bផ្កាឈូក\u200bមាស"
+  ],
+  "englishCompanies": [
+    "Mekong Delta Logistics Co., Ltd.",
+    "Kirirom Precision Engineering PLC",
+    "Tonle Horizon Commercial Bank",
+    "Lotus River Supply & Trading",
+    "Baphuon Applied Sciences Institute",
+    "Greengrid Regional Utilities Corp.",
+    "Chaktomuk Legal & Advisory Partners",
+    "Sovann Medical Diagnostics Center",
+    "Eastgate Wholesale Provisions Ltd.",
+    "Golden Lotus Bistro & Roastery"
+  ],
+  "khmerAddresses": [
+    "ផ្ទះលេខ\u200b២៤\u200bផ្លូវ\u200b៣១០\u200bសង្កាត់\u200bបឹងកេងកង\u200bក្រុង\u200bគំរូ",
+    "អគារ\u200b៨៨\u200bមហាវិថី\u200bពន្លឺ\u200bខណ្ឌ\u200bមជ្ឈមណ្ឌល\u200bរាជធានី\u200bគំរូ",
+    "ភូមិ\u200bស្លាក្រាម\u200bឃុំ\u200bបឹងធំ\u200bខេត្ត\u200bសៀមរាប\u200bគំរូ",
+    "ផ្លូវជាតិ\u200bលេខ\u200b៤\u200bសង្កាត់\u200bចោមចៅ\u200bតំបន់\u200bឧស្សាហកម្ម\u200bខ",
+    "លេខ\u200b១៥\u200bផ្លូវ\u200bសន្តិភាព\u200bក្រុង\u200bបាត់ដំបង\u200bគំរូ",
+    "អគារ\u200bពាណិជ្ជកម្ម\u200bកោះពេជ្រ\u200bជាន់ទី\u200b៥\u200bបន្ទប់\u200b៥០២"
+  ],
+  "englishAddresses": [
+    "No. 24, Street 310, Sangkat Boeung Keng Kang, Sample City 12010",
+    "Building 88, Ponleu Blvd, Central District, Metro Zone 12020",
+    "Plot 15, Peace Avenue, Riverside Quarter, North Province 02104",
+    "Unit 502, Floor 5, Diamond Commerce Tower, Harbor Ward 12030",
+    "No. 71, National Route 4, Industrial Park B, West Sector 12405",
+    "Suite 19, Banyan Court, University Road, Highland Town 04112"
+  ],
+  "lineItems": [
+    { "sku": "SYN-104", "km": "ក្រដាស\u200bព្រីន\u200bA4\u200bកម្រាស់\u200b៨០ក្រាម\u200b(កេស)", "en": "A4 Bond Printing Paper 80gsm (Carton)", "unitPriceUsd": 22.5 },
+    { "sku": "SYN-208", "km": "សេវា\u200bថែទាំ\u200bប្រព័ន្ធ\u200bបណ្តាញ\u200bប្រចាំខែ", "en": "Monthly Network Maintenance Service", "unitPriceUsd": 145.0 },
+    { "sku": "SYN-315", "km": "ឧបករណ៍\u200bស្កេន\u200bឯកសារ\u200bល្បឿន\u200bលឿន", "en": "High-Speed Duplex Document Scanner", "unitPriceUsd": 380.0 },
+    { "sku": "SYN-412", "km": "ទឹកថ្នាំ\u200bម៉ាស៊ីន\u200bព្រីន\u200bឡាស៊ែរ\u200bពណ៌\u200bខ្មៅ", "en": "Laser Printer Black Toner Cartridge", "unitPriceUsd": 54.0 },
+    { "sku": "SYN-509", "km": "សេវា\u200bបកប្រែ\u200bឯកសារ\u200bផ្លូវការ\u200b(ទំព័រ)", "en": "Certified Document Translation (Per Page)", "unitPriceUsd": 18.0 },
+    { "sku": "SYN-621", "km": "ការ\u200bដឹកជញ្ជូន\u200bទំនិញ\u200bតាម\u200bខេត្ត", "en": "Inter-Provincial Freight Delivery", "unitPriceUsd": 65.0 },
+    { "sku": "SYN-704", "km": "អាជ្ញាប័ណ្ណ\u200bកម្មវិធី\u200bគ្រប់គ្រង\u200bឃ្លាំង", "en": "Warehouse Inventory Software License", "unitPriceUsd": 210.0 },
+    { "sku": "SYN-819", "km": "គ្រឿង\u200bបន្លាស់\u200bម៉ាស៊ីន\u200bត្រជាក់\u200bឧស្សាហកម្ម", "en": "Industrial HVAC Filter Assembly", "unitPriceUsd": 92.5 },
+    { "sku": "SYN-902", "km": "ការ\u200bពិនិត្យ\u200bគុណភាព\u200bស្តង់ដារ\u200bបច្ចេកទេស", "en": "Technical Quality Assurance Audit", "unitPriceUsd": 320.0 }
+  ],
+  "menuItems": [
+    { "km": "សម្ល\u200bកកូរ\u200bត្រី\u200bរ៉ស់\u200bបន្លែ\u200bស្រស់", "en": "Samlor Korko with River Fish & Herbs", "usd": 6.5, "khr": 26500 },
+    { "km": "អាម៉ុក\u200bត្រី\u200bចំហុយ\u200bស្លឹកចេក", "en": "Steamed Fish Amok in Banana Leaf", "usd": 7.0, "khr": 28500 },
+    { "km": "ឡុកឡាក់\u200bសាច់គោ\u200bម្រេច\u200bកំពត", "en": "Beef Lok Lak with Kampot Pepper Dip", "usd": 8.5, "khr": 34500 },
+    { "km": "គុយទាវ\u200bភ្នំពេញ\u200bពិសេស", "en": "Phnom Penh Style Rice Noodle Soup", "usd": 4.25, "khr": 17500 },
+    { "km": "បាយ\u200bឆា\u200bគ្រឿងសមុទ្រ\u200bម្រះព្រៅ", "en": "Seafood Holy Basil Fried Rice", "usd": 5.5, "khr": 22500 },
+    { "km": "ញាំ\u200bស្វាយ\u200bខ្ចី\u200bត្រីឆ្អើរ", "en": "Green Mango Salad with Smoked Fish", "usd": 4.75, "khr": 19500 },
+    { "km": "កាហ្វេ\u200bទឹកដោះគោ\u200bទឹកកក", "en": "Iced Condensed Milk Coffee", "usd": 2.25, "khr": 9000 },
+    { "km": "តែ\u200bក្រូចឆ្មារ\u200bទឹកឃ្មុំ", "en": "Honey Calamansi Iced Tea", "usd": 2.5, "khr": 10000 }
+  ],
+  "courses": [
+    { "code": "CS-101", "km": "មូលដ្ឋានគ្រឹះ\u200bវិទ្យាសាស្ត្រ\u200bកុំព្យូទ័រ", "en": "Foundations of Computer Science", "credits": 3 },
+    { "code": "MT-204", "km": "ពិជគណិត\u200bលីនេអ៊ែរ\u200bនិង\u200bម៉ាទ្រីស", "en": "Linear Algebra & Matrix Theory", "credits": 4 },
+    { "code": "KH-110", "km": "អក្សរសាស្ត្រ\u200bខ្មែរ\u200bនិង\u200bសំណេរ\u200bរដ្ឋបាល", "en": "Khmer Literature & Formal Writing", "credits": 3 },
+    { "code": "EC-215", "km": "ម៉ាក្រូសេដ្ឋកិច្ច\u200bអនុវត្ត", "en": "Applied Macroeconomics", "credits": 3 },
+    { "code": "EN-302", "km": "ទំនាក់ទំនង\u200bបច្ចេកទេស\u200bភាសា\u200bអង់គ្លេស", "en": "Technical English Communication", "credits": 2 },
+    { "code": "DS-310", "km": "ស្ថិតិ\u200bនិង\u200bការវិភាគ\u200bទិន្នន័យ", "en": "Probability & Data Analysis", "credits": 4 },
+    { "code": "AI-405", "km": "ការ\u200bយល់ដឹង\u200bឯកសារ\u200bនិង\u200bចក្ខុវិស័យ", "en": "Document Understanding & Vision", "credits": 3 },
+    { "code": "SE-412", "km": "វិស្វកម្ម\u200bប្រព័ន្ធ\u200bចែកចាយ", "en": "Distributed Systems Engineering", "credits": 3 }
+  ]
+}

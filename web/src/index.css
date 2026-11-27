@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/public-sans/400.css";
+@import "@fontsource/public-sans/500.css";
+@import "@fontsource/public-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/noto-sans-khmer/400.css";
+@import "@fontsource/noto-sans-khmer/700.css";
+@import "@fontsource/kantumruy-pro/400.css";
+@import "@fontsource/kantumruy-pro/700.css";
+@import "@fontsource/noto-serif-khmer/400.css";
+@import "@fontsource/noto-serif-khmer/700.css";
+@import "@fontsource/battambang/400.css";
+@import "@fontsource/battambang/700.css";
+@import "@fontsource/hanuman/400.css";
+@import "@fontsource/hanuman/700.css";
+@import "@fontsource/siemreap/400.css";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Khmer', sans-serif;
+    --font-body: 'Public Sans', 'Noto Sans Khmer', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  html,
+  body {
+    background-color: #f7f8fa;
+    color: #0f172a;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean table styling inside Ground Truth HTML preview */
+.gt-html-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: #ffffff;
+}
+.gt-html-table th,
+.gt-html-table td {
+  border: 1px solid #cbd5e1;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.gt-html-table th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
