@@ -8,9 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
+import numpy as np
 import pytest
+from PIL import Image
 
+from khocr_gen import parallel
 from khocr_gen.config import GenerationConfig, TextDecorationConfig
 from khocr_gen.parallel import (
     _init_render_worker,
@@ -290,6 +294,51 @@ DatasetGenerator(cfg).generate_dataset(
         assert completed.returncode == 0, completed.stdout + completed.stderr
         labels = (tmp_path / "guarded-out" / "train" / "labels.txt").read_text(encoding="utf-8")
         assert {line.split("\t", 1)[1] for line in labels.splitlines()} == {"Hello", "World"}
+
+
+def test_worker_augments_existing_image_without_rendering_text(tmp_path, monkeypatch):
+    source_dir = tmp_path / "source"
+    source_dir.mkdir()
+    pixels = np.array([[[10, 20, 30], [40, 50, 60]]], dtype=np.uint8)
+    Image.fromarray(pixels).save(source_dir / "input.png")
+
+    enabled_methods = GenerationConfig().enabled_aug_methods()
+    augmented = 255 - pixels
+    renderer = SimpleNamespace(
+        _cfg=SimpleNamespace(enabled_aug_methods=lambda: enabled_methods),
+        render_with_one_augmentation=Mock(return_value=("clean", np.zeros_like(pixels), {})),
+        augment_image=Mock(return_value=[("first", augmented), ("second", pixels)]),
+    )
+    monkeypatch.setattr(
+        parallel,
+        "_WORKER_STATE",
+        {
+            "renderer": renderer,
+            "split_name": "train",
+            "output_images_dir": tmp_path,
+            "font_mode": "random",
+            "retry_limit": 3,
+            "image_dir": source_dir,
+            "output_format": "png",
+        },
+    )
+
+    labels, attempted, succeeded, errors, _, _, heights = _render_sample_batch(
+        [(0, "Hello", "input.png")]
+    )
+
+    renderer.render_with_one_augmentation.assert_not_called()
+    renderer.augment_image.assert_called_once()
+    (image, methods), kwargs = renderer.augment_image.call_args
+    np.testing.assert_array_equal(image, pixels)
+    assert methods is enabled_methods
+    assert kwargs == {"script": "Latn"}
+    assert not errors
+    assert attempted == succeeded == 1
+    assert labels == ["train_000000.png\tHello\n"]
+    assert heights == [1]
+    with Image.open(tmp_path / "train_000000.png") as output:
+        np.testing.assert_array_equal(np.asarray(output), augmented)
 
 
 @pytest.mark.skipif(not _HAS_REAL_FONTS, reason="real fonts not available")

@@ -1,8 +1,4 @@
-"""Parallel data generation workers.
-
-Each worker process renders text lines from a corpus
-and applies exactly one augmentation method per rendered image (isolated augmentation model).
-"""
+"""Parallel workers for rendering text lines and augmenting existing images."""
 
 from __future__ import annotations
 
@@ -247,8 +243,8 @@ def _render_sample_batch(
 ) -> tuple[list[str], int, int, list[str], list[str], list[str], list[int]]:
     """Render a batch of samples in the worker process.
 
-    Each sample is rendered to a clean canvas,
-    then exactly one augmentation method is applied (chosen probabilistically from the enabled methods).
+    Text samples use one probabilistically selected augmentation. Existing images
+    use the first result from ``augment_image``.
 
     Returns:
         (labels_lines, attempted_count, success_count, error_messages, metadata_lines,
@@ -281,7 +277,6 @@ def _render_sample_batch(
         try:
             meta: dict[str, Any] = {}
             if image_dir:
-                # Image-dir mode: augment an existing image
                 img_path = Path(image_dir) / font_ref_or_image
                 img_array = cv2.imread(str(img_path))
                 if img_array is None:
@@ -290,25 +285,13 @@ def _render_sample_batch(
                 if img_array.ndim == 3 and img_array.shape[2] == 3:
                     img_array = cv2.cvtColor(img_array, cv2.COLOR_BGR2RGB)
 
-                # Apply one augmentation probabilistically
-                result = renderer.render_with_one_augmentation(
-                    text,
-                    enabled_methods,
-                    specific_font=font_ref_or_image,
-                    retry_limit=current_retry_limit,
+                aug_results = renderer.augment_image(
+                    img_array, enabled_methods, script=detect_script(text)
                 )
-                if result is None:
-                    # Fallback: augment existing image directly
-                    aug_results = renderer.augment_image(
-                        img_array, enabled_methods, script=detect_script(text)
-                    )
-                    if not aug_results:
-                        continue
-                    _, img = aug_results[0]
-                else:
-                    _, img, meta = result
+                if not aug_results:
+                    continue
+                _, img = aug_results[0]
             else:
-                # Text-rendering mode
                 result = renderer.render_with_one_augmentation(
                     text,
                     enabled_methods,

@@ -258,7 +258,7 @@ khocr-gen generate --corpus corpus/corpus.txt \
 | `--split-ratios TRAIN VAL TEST` | float×3 | *none* | Explicit ratios (e.g. `80 10 10`), normalised to sum to 1.0. Overrides `--val-percent`/`--test-percent`. Use `100 0 0` to disable splitting. |
 | `--test-file FILE` | str | *none* | Separate test corpus file. When set, it is the sole source of the test split — the ratio-based split does not also carve one out. |
 | `--count-only` | flag | - | Print filter stats and estimated image count, then exit |
-| `--image-dir DIR` | str | *none* | Path to existing images (bypass text rendering) |
+| `--image-dir DIR` | str | *none* | Augment existing images in `DIR`. Label files use `path<TAB>label` rows. |
 
 #### Output
 
