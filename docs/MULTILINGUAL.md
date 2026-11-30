@@ -80,13 +80,18 @@ language for the target population rather than assuming identical forms.
 
 | Policy | Behavior |
 |---|---|
-| `legacy-khmer` | Existing `khmernormalizer` cleanup and its `--norm-*` knobs; default without `--multilingual`. Can change accents, compatibility width and URLs. |
+| `legacy-khmer` | `khmernormalizer` cleanup followed by SIL's Khmer syllable rules. Default without `--multilingual`. Can change accents, compatibility width and URLs. |
 | `nfc` | Only Unicode NFC; default for CLI `--multilingual`. Preserves accents, width, URLs, joiners and bidi controls. |
 | `none` | No normalization. |
 
-`--norm-passthrough` remains an override that skips normalization. Legacy cleanup
-knobs, including `--norm-unicode-norm`, apply only to the legacy policy. Python
-`GenerationConfig` callers should pass `NormalizerConfig(policy="nfc")`
+`--norm-passthrough` skips normalization. Cleanup and Khmer language options
+apply only to `legacy-khmer`. By default, Modern Khmer (`km`) preserves the coeng
+da/ta distinction. Use `--norm-fold-coeng-da` to restore folding for Modern Khmer.
+Use `--norm-khmer-language xhm` for Middle Khmer, which always preserves the
+distinction. The optional Rust extension accelerates the same syllable rules
+when it provides the Khmer normalizer.
+
+Python `GenerationConfig` callers should pass `NormalizerConfig(policy="nfc")`
 explicitly when creating a multilingual recipe; its default remains legacy for
 compatibility. All normalizer options now survive worker serialization. Count-only
 and parallel corpus counting use the configured policy.

@@ -91,6 +91,8 @@ font-intensity-scale: {}               # e.g. {Moul.ttf: 0.8}
 bg-color-mode: random                 # default | paper_tones | colored | dark_mode | gradient | random
 
 # Text normalization
+norm_khmer_language: km               # km (Modern Khmer) or xhm (Middle Khmer)
+norm_fold_coeng_da: false             # Applies to km only
 norm_unicode_norm: ""
 norm_emoji_replacement: ""
 norm_url_replacement: ""

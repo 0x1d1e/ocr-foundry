@@ -159,8 +159,8 @@ continues to reflect the natural corpus distribution. Oversampling affects `trai
 
 ## Explicit multilingual policies and references
 
-`--norm-policy legacy-khmer` retains the existing cleanup below. The new
-`--norm-policy nfc` applies only Unicode NFC; `none` applies no normalization.
+`--norm-policy legacy-khmer` applies the cleanup and Khmer syllable rules below.
+`--norm-policy nfc` applies only Unicode NFC. `none` applies no normalization.
 CLI `--multilingual` defaults to NFC, while legacy mode keeps legacy-khmer.
 NFC/none preserve accents, width, URLs, joiners and bidi controls; legacy cleanup
 knobs apply only to legacy-khmer. `--norm-passthrough` still overrides all policies.
@@ -186,6 +186,8 @@ runs on the corpus before rendering.
 
 | Flag | Default | Effect |
 |------|---------|--------|
+| `--norm-khmer-language {km,xhm}` | `km` | Use Modern Khmer (`km`) or Middle Khmer (`xhm`) syllable rules |
+| `--norm-fold-coeng-da` / `--no-norm-fold-coeng-da` | off | Fold coeng da to coeng ta in Modern Khmer only |
 | `--norm-unicode-norm` | `NFKC` | Unicode normalization form |
 | `--norm-emoji-replacement STR` | `""` | Replacement string for emoji |
 | `--norm-url-replacement STR` | `""` | Replacement string for URLs |
@@ -197,8 +199,11 @@ runs on the corpus before rendering.
 
 Notes:
 
-- Normalization is provided by [khmernormalizer](https://github.com/seanghay/khmernormalizer) (MIT),
-  which normalizes Khmer internally.
+- The `legacy-khmer` policy uses [khmernormalizer](https://github.com/seanghay/khmernormalizer)
+  cleanup and SIL's `khnormal` syllable rules. Both are MIT-licensed. Modern and Middle
+  Khmer preserve the coeng da/ta distinction by default.
+- Set `norm_khmer_language` and `norm_fold_coeng_da` in a YAML recipe. CLI flags
+  override YAML values.
 - `--norm-passthrough` is the nuclear option: nothing is normalized. Use it only when your corpus
   is already canonical and you want byte-exact labels.
 - The `norm_no_*` flags are negative switches: they *disable* an individual fix. Spelling matters.

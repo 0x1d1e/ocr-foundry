@@ -20,6 +20,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from ._khnormal import normalize_khmer as _normalize_khmer_python
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -182,6 +184,21 @@ else:
         from ocr_foundry.rendering import ImageRenderer
 
         return ImageRenderer._split_text_into_spans(text)
+
+
+# Khmer syllable normalization
+
+_normalize_khmer_native = getattr(_native, "normalize_khmer_rust", None)
+
+
+def normalize_khmer(text: str, lang: str, fold_coeng_da: bool) -> str:
+    if _normalize_khmer_native is not None:
+        try:
+            return _normalize_khmer_native(text, lang, fold_coeng_da)
+        except UnicodeEncodeError:
+            # Python str can contain lone surrogates, which Rust str cannot encode.
+            pass
+    return _normalize_khmer_python(text, lang, fold_coeng_da=fold_coeng_da)
 
 
 # Utilities

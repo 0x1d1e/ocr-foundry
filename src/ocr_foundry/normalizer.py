@@ -1,46 +1,52 @@
-"""Khmer text normalization via khmernormalizer.
-
-Wraps https://github.com/seanghay/khmernormalizer with configurable parameters exposed to the CLI and config file,
-so users can tune normalization for their corpus.
-"""
+"""Text normalization policies for corpus generation and rendering."""
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from argparse import BooleanOptionalAction
 from dataclasses import asdict, dataclass, fields
-from typing import Any
+from functools import cache
+from typing import TYPE_CHECKING, Any, cast
 
-_HAS_KHMER_NORMALIZER = False
-_normalize_fn: Any = None
-_TextFixerConfig: Any = None
+from ._rust_accel import normalize_khmer as _normalize_khmer
+
+if TYPE_CHECKING:
+    from typing import Literal
+
+_REMOVE_ZWSP = re.compile(r"[\u200b\u200a\u2028]")
+_ELLIPSIS = re.compile(r"\.{3,}")
+_SPACE_BEFORE_PUNCT = re.compile(r" +([៙៚៖!?។៕\u17d8])")
+_SPACE_BEFORE_REPEAT = re.compile(r"[^\S\r\n]+ៗ")
 
 
-def _ensure_backend() -> tuple[Any, Any]:
-    global _HAS_KHMER_NORMALIZER, _normalize_fn, _TextFixerConfig
-    if _HAS_KHMER_NORMALIZER:
-        return _normalize_fn, _TextFixerConfig
-
+@cache
+def _load_cleanup() -> Any:
     try:
-        from khmernormalizer import TextFixerConfig as _TFC
-        from khmernormalizer import normalize as _nf
-
-        _normalize_fn = _nf
-        _TextFixerConfig = _TFC
-        _HAS_KHMER_NORMALIZER = True
+        from khmernormalizer import normalizer
     except ImportError as exc:
         raise ImportError(
             "khmernormalizer is required for text normalization. "
             "Install with: pip install khmernormalizer"
         ) from exc
-    return _normalize_fn, _TextFixerConfig
+    return normalizer
+
+
+def _parse_fold_coeng_da(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        match value.strip().casefold():
+            case "true":
+                return True
+            case "false":
+                return False
+    raise ValueError("fold_coeng_da must be true or false")
 
 
 @dataclass
 class NormalizerConfig:
-    """Parameters for Khmer text normalization.
-
-    All parameters map directly to `khmernormalizer.normalize` kwargs.
-    """
+    """Text policy and options for cleanup and Khmer syllable normalization."""
 
     policy: str = "legacy-khmer"  # legacy-khmer | nfc | none
     unicode_norm: str = ""
@@ -69,14 +75,19 @@ class NormalizerConfig:
     # Shorthand for "apply no normalization at all"
     passthrough: bool = False
 
+    khmer_language: str = "km"
+    fold_coeng_da: bool = False
+
     def __post_init__(self) -> None:
         if self.policy not in {"legacy-khmer", "nfc", "none"}:
             raise ValueError("normalization policy must be legacy-khmer, nfc, or none")
+        if self.khmer_language not in {"km", "xhm"}:
+            raise ValueError("Khmer normalization language must be km or xhm")
+        self.fold_coeng_da = _parse_fold_coeng_da(self.fold_coeng_da)
 
     def to_fix_text_config(self) -> Any:
         """Build a `TextFixerConfig` from this config."""
-        _, TFC = _ensure_backend()
-        return TFC(
+        return _load_cleanup().TextFixerConfig(
             unescape_html=self.unescape_html,
             remove_terminal_escapes=self.remove_terminal_escapes,
             fix_encoding=self.fix_encoding,
@@ -114,7 +125,19 @@ class NormalizerConfig:
             f"{prefix}unicode-norm",
             default="",
             choices=["NFKC", "NFC", "NFD", "NFKD", "none"],
-            help="Unicode normalization form (default: none). khmernormalizer already normalizes internally.",
+            help="Unicode normalization form. 'none' uses the cleanup default (NFKC).",
+        )
+        g.add_argument(
+            f"{prefix}khmer-language",
+            choices=["km", "xhm"],
+            default="km",
+            help="Khmer syllable rules: Modern Khmer (km) or Middle Khmer (xhm)",
+        )
+        g.add_argument(
+            f"{prefix}fold-coeng-da",
+            action=BooleanOptionalAction,
+            default=False,
+            help="Fold coeng da to coeng ta in Modern Khmer",
         )
         g.add_argument(
             f"{prefix}emoji-replacement",
@@ -176,6 +199,8 @@ class NormalizerConfig:
             uncurl_quotes=not bool(_get("no_uncurl_quotes")),
             fix_line_breaks=not bool(_get("no_fix_line_breaks")),
             passthrough=bool(_get("passthrough")),
+            khmer_language=_get("khmer_language") or "km",
+            fold_coeng_da=getattr(args, f"{prefix}fold_coeng_da", False),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -207,15 +232,28 @@ def normalize(text: str, cfg: NormalizerConfig | None = None) -> str:
     if cfg.policy == "nfc":
         return unicodedata.normalize("NFC", text)
 
-    nf, _ = _ensure_backend()
-
-    kwargs: dict[str, Any] = {}
-    if cfg.unicode_norm:
-        kwargs["unicode_norm"] = cfg.unicode_norm
-
-    kwargs["emoji_replacement"] = cfg.emoji_replacement
-    kwargs["url_replacement"] = cfg.url_replacement
-    kwargs["remove_zwsp"] = cfg.remove_zwsp
-    kwargs["fix_text_config"] = cfg.to_fix_text_config()
-
-    return nf(text, **kwargs)
+    # Cleanup adapted from khmernormalizer (Copyright (c) 2023 Seanghay, MIT).
+    backend = _load_cleanup()
+    mappings = backend.mappings
+    if cfg.remove_zwsp:
+        text = _REMOVE_ZWSP.sub("", text)
+    text = backend.fix_text(text, config=cfg.to_fix_text_config())
+    text = backend.fix_quotes(text)
+    text = mappings.MULTIPLE_PUNCT_REGEX.sub(r"\1", text)
+    text = backend.clean_khmer_trailing_vowels(text)
+    form = cast('Literal["NFC", "NFD", "NFKC", "NFKD"]', cfg.unicode_norm or "NFKC")
+    text = unicodedata.normalize(form, text)
+    if cfg.emoji_replacement is not None:
+        text = backend.replace_emoji(text, cfg.emoji_replacement)
+    if cfg.url_replacement is not None:
+        text = mappings.URL_HANDLER_REGEX.sub(cfg.url_replacement, text)
+    text = text.translate(mappings.CHAR_REPLACEMENTS)
+    text = mappings.UNICODE_REPLACEMENTS_REGEX.sub(
+        lambda match: mappings.UNICODE_REPLACEMENTS.get(match[0], f"{match[1]}\u09cc"),
+        text,
+    )
+    text = mappings.WHITESPACES_HANDLER_REGEX.sub(" ", text)
+    text = _ELLIPSIS.sub("\u2026", text)
+    text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
+    text = _SPACE_BEFORE_REPEAT.sub("ៗ", text)
+    return _normalize_khmer(text.strip(), cfg.khmer_language, cfg.fold_coeng_da)

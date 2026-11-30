@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.2] - 2026-11-27
+## [0.2.2]
 
 ### Added
 - `ocr-foundry web` CLI subcommand (`--host`, `--port`,
@@ -38,8 +38,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `pyproject.toml` (`[tool.hatch.build]` artifacts) to bundle
   `src/ocr_foundry/web/static/**` in release archives when built while keeping
   pure-Python builds working when absent.
+- Updated `legacy-khmer` to use SIL's Khmer syllable rules after the existing
+  cleanup. Coeng da and coeng ta stay distinct by default. Select Middle Khmer
+  with `--norm-khmer-language xhm`, or enable Modern Khmer folding with
+  `--norm-fold-coeng-da`. Updated rules can change generated labels.
+- Renamed the Python package from `khocr_gen` to `ocr_foundry`, the runtime
+  environment prefix from `KHOCR_GEN_*` to `OCR_FOUNDRY_*` (including
+  `OCR_FOUNDRY_MP_START_METHOD`), and the optional Rust distribution and crate
+  from `khocr-gen-core` to `ocr-foundry-core`. The Rust extra remains source-only.
+  See [migration instructions](docs/BRANDING.md#migrating-from-021).
 - Updated `.gitignore` to exclude `/web/node_modules/`, `/web/dist/`,
   `/web/sample_output/`, `/src/ocr_foundry/web/static/`, and `/output/`.
+
+### Fixed
+- Document Synthesis line crop export rejects invalid annotation page IDs
+  before creating or replacing output and confines crop writes to each split's
+  images directory.
+- Document Synthesis returns HTTP 503 if the worker exits or times out before
+  readiness.
+
+### Removed
+- The `khocr-gen` console alias. Use `ocr-foundry` in scripts and CI jobs.
 
 ## [0.2.1] - 2026-11-17
 

@@ -28,6 +28,17 @@ ocr-foundry --version
 | Runtime environment namespace | `OCR_FOUNDRY_*` (including `OCR_FOUNDRY_MP_START_METHOD`) |
 | Repository and wiki base URL | `https://github.com/0x1d1e/ocr-foundry` |
 
+## Migrating from 0.2.1
+
+- Replace the removed `khocr-gen` console alias with `ocr-foundry` in scripts
+  and CI jobs.
+- Change Python imports and module invocations from `khocr_gen` to `ocr_foundry`.
+- Rename `KHOCR_GEN_*` environment variables to `OCR_FOUNDRY_*`. For example,
+  use `OCR_FOUNDRY_MP_START_METHOD` in place of `KHOCR_GEN_MP_START_METHOD`.
+- Update references to the optional Rust distribution and crate from
+  `khocr-gen-core` to `ocr-foundry-core`. The Rust extra remains source-only.
+  Run `uv sync --extra dev --extra rust` from the repository root.
+
 ## Scope
 
 Source wiki edits in `wiki/` take effect on the public wiki only after

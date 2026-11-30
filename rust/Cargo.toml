@@ -3,6 +3,7 @@ name = "ocr-foundry-core"
 version = "0.1.0"
 edition = "2021"
 description = "Rust acceleration backend for ocr-foundry — OCR training data generator"
+license = "MIT"
 
 [lib]
 name = "_rust_accel"
@@ -16,6 +17,7 @@ rand_distr = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rayon = "1.10"
 memchr = "2.7"
+regex = "1.11"
 
 [profile.release]
 opt-level = 3

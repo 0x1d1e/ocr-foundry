@@ -283,10 +283,10 @@ class DocSynthBridge:
             if ready_url is None:
                 stderr_hint = " | ".join(list(self._stderr_tail)[-5:])
                 self._cleanup_process_unlocked()
+                caps["worker_running"] = False
                 detail = f" ({stderr_hint})" if stderr_hint else ""
                 raise DocSynthUnavailableError(
-                    f"doc_synth_worker.ts failed to signal readiness{detail}",
-                    self.probe_capabilities(),
+                    f"doc_synth_worker.ts failed to signal readiness{detail}", caps
                 )
 
             self._worker_url = ready_url

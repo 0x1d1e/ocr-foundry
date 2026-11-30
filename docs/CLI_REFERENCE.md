@@ -293,8 +293,14 @@ The legacy flags below are still supported:
 
 #### Text Normalization
 
+The language and cleanup options apply to `--norm-policy legacy-khmer`. Use the
+flat YAML keys `norm_khmer_language` and `norm_fold_coeng_da` to set these options
+in a recipe. The paired fold flags override the YAML value in either direction.
+
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
+| `--norm-khmer-language {km,xhm}` | str | `km` | Use Modern Khmer (`km`) or Middle Khmer (`xhm`) syllable rules |
+| `--norm-fold-coeng-da` / `--no-norm-fold-coeng-da` | flag | off | Fold coeng da to coeng ta in Modern Khmer only |
 | `--norm-unicode-norm` | str | `NFKC` | Unicode normalization form |
 | `--norm-emoji-replacement STR` | str | `""` | Replacement string for emoji |
 | `--norm-url-replacement STR` | str | `""` | Replacement string for URLs |

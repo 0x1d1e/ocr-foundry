@@ -472,7 +472,7 @@ class FoundryService:
             "text_decorations": text_decorations,
             "text_effects": text_effects,
             "normalizers": [
-                {"id": "legacy-khmer", "label": "Legacy Khmer (khmernormalizer)", "default": True},
+                {"id": "legacy-khmer", "label": "Khmer cleanup and syllable normalization", "default": True},
                 {"id": "nfc", "label": "Unicode NFC", "default": False},
                 {"id": "none", "label": "None (passthrough)", "default": False},
             ],
@@ -1441,12 +1441,14 @@ class FoundryService:
         if not source_dir.is_dir():
             raise FileNotFoundError(f"Doc-synth directory not found: {source_rel}")
         output_dir = resolve_within(self.workspace, str(output_rel), allow_root=False)
-        if output_dir.exists() and any(output_dir.iterdir()):
+        replace_output = output_dir.exists() and any(output_dir.iterdir())
+        if replace_output:
             if not overwrite:
                 raise FileExistsError(
                     f"Output directory already exists and is non-empty: {output_dir}"
                 )
-            shutil.rmtree(output_dir)
+            if source_dir.is_relative_to(output_dir) or output_dir.is_relative_to(source_dir):
+                raise PathConfinementError("Overwriting export output requires disjoint directories")
 
         annotation_files: list[Path] = []
         meta_file = source_dir / "metadata.json"
@@ -1467,6 +1469,21 @@ class FoundryService:
         if not annotation_files:
             raise FileNotFoundError(f"No doc-synth annotation files found under {source_rel}")
 
+        annotations: list[tuple[str, dict[str, Any]]] = []
+        for ann_path in annotation_files:
+            ann = json.loads(ann_path.read_text(encoding="utf-8"))
+            page_id = str(ann.get("id") or ann_path.stem)
+            if page_id in {".", ".."} or any(
+                ch in '/\\:*?"<>|' or ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in page_id
+            ):
+                raise PathConfinementError("Annotation page ID must be a single filename component")
+            annotations.append((page_id, ann))
+
+        if replace_output:
+            if resolve_within(self.workspace, output_dir, allow_root=False) != output_dir:
+                raise PathConfinementError("Export output directory changed during validation")
+            shutil.rmtree(output_dir)
+
         split_counts: dict[str, int] = {}
         exported_count = 0
         skipped_count = 0
@@ -1474,9 +1491,7 @@ class FoundryService:
 
         open_files: dict[str, tuple[Any, Any]] = {}
         try:
-            for ann_path in annotation_files:
-                ann = json.loads(ann_path.read_text(encoding="utf-8"))
-                page_id = str(ann.get("id") or ann_path.stem)
+            for page_id, ann in annotations:
                 split = str(ann.get("split") or "train")
                 if split not in {"train", "val", "test"}:
                     split = "train"
@@ -1516,9 +1531,14 @@ class FoundryService:
                     continue
                 page_h, page_w = page_img.shape[:2]
 
+                split_dir = output_dir / split
+                images_dir = split_dir / "images"
                 if split not in open_files:
-                    split_dir = output_dir / split
-                    (split_dir / "images").mkdir(parents=True, exist_ok=True)
+                    if resolve_within(self.workspace, images_dir, allow_root=False) != images_dir:
+                        raise PathConfinementError(
+                            "Export images directory resolves to another path"
+                        )
+                    images_dir.mkdir(parents=True, exist_ok=True)
                     lf = (split_dir / "labels.txt").open("w", encoding="utf-8")
                     mf = (split_dir / "metadata.jsonl").open("w", encoding="utf-8")
                     open_files[split] = (lf, mf)
@@ -1567,7 +1587,13 @@ class FoundryService:
                     split_counts[split] += 1
                     exported_count += 1
                     crop_name = f"{page_id}_{line_idx:04d}.png"
-                    crop_path = output_dir / split / "images" / crop_name
+                    crop_path = resolve_within(
+                        self.workspace, images_dir / crop_name, allow_root=False
+                    )
+                    if not crop_path.is_relative_to(images_dir) or crop_path == images_dir:
+                        raise PathConfinementError(
+                            "Line crop resolves outside its split images directory"
+                        )
                     ok = cv2.imwrite(str(crop_path), crop)
                     if not ok:
                         raise RuntimeError(f"Failed to write line crop: {crop_path}")

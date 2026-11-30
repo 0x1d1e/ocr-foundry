@@ -3,6 +3,7 @@
 //! Provides image augmentation and text span splitting through PyO3 and numpy.
 
 mod augmentation;
+mod khnormal;
 mod utils;
 
 use numpy::{
@@ -214,6 +215,7 @@ fn _rust_accel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(apply_rotation_rgb_rust, m)?)?;
 
     m.add_function(wrap_pyfunction!(split_text_spans, m)?)?;
+    m.add_function(wrap_pyfunction!(khnormal::normalize_khmer_rust, m)?)?;
 
     m.add_function(wrap_pyfunction!(estimate_bg_rust, m)?)?;
 

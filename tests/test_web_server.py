@@ -22,7 +22,6 @@ from PIL import Image
 
 from ocr_foundry import __version__
 from ocr_foundry.cli import main
-from ocr_foundry.web.doc_synth_bridge import DocSynthBridge
 from ocr_foundry.web.server import create_server
 
 
@@ -571,7 +570,11 @@ def test_evaluate_and_benchmarks(running_server):
 # ---------------------------------------------------------------------------
 
 
-def test_export_doc_synth_to_foundry(running_server):
+@pytest.mark.parametrize(
+    ("annotation_id", "page_id"),
+    [("doc_0001", "doc_0001"), (" ទំព័រ 1.v2", " ទំព័រ 1.v2"), (None, "doc_0001")],
+)
+def test_export_doc_synth_to_foundry(running_server, annotation_id, page_id):
     _, base_url, workspace = running_server
     ds_dir = workspace / "doc_synth"
     (ds_dir / "annotations").mkdir(parents=True)
@@ -583,7 +586,7 @@ def test_export_doc_synth_to_foundry(running_server):
     cv2.imwrite(str(ds_dir / "images" / "doc_0001_clean.png"), img)
 
     ann = {
-        "id": "doc_0001",
+        "id": annotation_id,
         "split": "train",
         "clean_image": "images/doc_0001_clean.png",
         "captured_image": "images/doc_0001.png",
@@ -636,10 +639,14 @@ def test_export_doc_synth_to_foundry(running_server):
     assert res["splits"] == {"train": 2}
 
     labels_txt = (workspace / "exported_lines" / "train" / "labels.txt").read_text(encoding="utf-8")
-    lines = labels_txt.strip().splitlines()
+    lines = labels_txt.splitlines()
     assert len(lines) == 2
-    assert lines[0].endswith("\tLine Alpha")
-    assert lines[1].endswith("\tប្រព័ន្ធ OCR")
+    assert lines == [f"{page_id}_0000.png\tLine Alpha", f"{page_id}_0001.png\tប្រព័ន្ធ OCR"]
+    images_dir = workspace / "exported_lines" / "train" / "images"
+    assert {path.name for path in images_dir.iterdir()} == {
+        f"{page_id}_0000.png",
+        f"{page_id}_0001.png",
+    }
     meta_lines = (
         (workspace / "exported_lines" / "train" / "metadata.jsonl")
         .read_text(encoding="utf-8")
@@ -647,6 +654,10 @@ def test_export_doc_synth_to_foundry(running_server):
         .splitlines()
     )
     assert len(meta_lines) == 2
+    record = json.loads(meta_lines[0])
+    assert record["image"] == f"{page_id}_0000.png"
+    assert record["source_page"] == page_id
+    assert record["image_source"] == "captured"
 
     st, err = _http_json(
         f"{base_url}/api/doc-synth/export-foundry",
@@ -682,6 +693,134 @@ def test_export_doc_synth_to_foundry(running_server):
     assert err["code"] == "PATH_FORBIDDEN"
 
 
+@pytest.mark.parametrize(
+    "page_id", ["page/one", "page\\one", "page\x00one", "page\tone", ".", "..", "C:page"]
+)
+@pytest.mark.parametrize("overwrite", [False, True])
+def test_export_doc_synth_rejects_invalid_page_id(running_server, monkeypatch, page_id, overwrite):
+    _, base_url, workspace = running_server
+    ds_dir = workspace / "doc_synth"
+    annotations_dir = ds_dir / "annotations"
+    annotations_dir.mkdir(parents=True)
+    image = np.full((12, 12, 3), 255, dtype=np.uint8)
+    assert cv2.imwrite(str(ds_dir / "page.png"), image)
+    annotation = {"captured_image": "page.png", "lines": [{"text": "OCR", "bbox": [1, 1, 8, 8]}]}
+    for stem, annotation_id in [("a", "valid"), ("b", page_id)]:
+        (annotations_dir / f"{stem}.json").write_text(
+            json.dumps({**annotation, "id": annotation_id}), encoding="utf-8"
+        )
+
+    crop_writes = []
+
+    def record_crop(path, _crop):
+        crop_writes.append(path)
+        return True
+
+    monkeypatch.setattr(cv2, "imwrite", record_crop)
+    output_dir = workspace / "exported_lines"
+    if overwrite:
+        output_dir.mkdir()
+        (output_dir / "previous.txt").write_text("previous export", encoding="utf-8")
+
+    st, err = _http_json(
+        f"{base_url}/api/doc-synth/export-foundry",
+        method="POST",
+        json_body={"output_dir": "exported_lines", "overwrite": overwrite},
+    )
+    assert st == 403
+    assert err["code"] == "PATH_FORBIDDEN"
+    assert crop_writes == []
+    if overwrite:
+        assert {path.name for path in output_dir.iterdir()} == {"previous.txt"}
+        assert (output_dir / "previous.txt").read_text(encoding="utf-8") == "previous export"
+    else:
+        assert not output_dir.exists()
+
+
+@pytest.fixture()
+def doc_synth_export_source(running_server) -> Path:
+    _, _, workspace = running_server
+    source_dir = workspace / "batch" / "doc_synth"
+    images_dir = source_dir / "images"
+    images_dir.mkdir(parents=True)
+    image = np.full((12, 12, 3), 255, dtype=np.uint8)
+    assert cv2.imwrite(str(images_dir / "page.png"), image)
+    annotation = source_dir / "annotations" / "page.json"
+    annotation.parent.mkdir()
+    annotation.write_text(
+        json.dumps({"id": "page", "lines": [{"text": "OCR", "bbox": [1, 1, 8, 8]}]}),
+        encoding="utf-8",
+    )
+    return source_dir
+
+
+@pytest.mark.parametrize(
+    "output_dir",
+    ["batch/doc_synth", "batch", "batch/doc_synth/images", "batch/doc_synth/annotations"],
+    ids=["source", "ancestor", "source-images", "source-annotations"],
+)
+def test_export_doc_synth_rejects_overwrite_overlapping_source(
+    running_server, doc_synth_export_source: Path, monkeypatch, output_dir: str
+):
+    _, base_url, _ = running_server
+    sentinel = doc_synth_export_source / "images" / "page.png"
+    original = sentinel.read_bytes()
+    removals = []
+
+    def reject_removal(path):
+        removals.append(path)
+        raise AssertionError("Source overlap must be rejected before deletion")
+
+    monkeypatch.setattr(shutil, "rmtree", reject_removal)
+    st, err = _http_json(
+        f"{base_url}/api/doc-synth/export-foundry",
+        method="POST",
+        json_body={"source_dir": "batch/doc_synth", "output_dir": output_dir, "overwrite": True},
+    )
+    assert removals == []
+    assert sentinel.read_bytes() == original
+    assert st == 403
+    assert err["code"] == "PATH_FORBIDDEN"
+
+
+def test_export_doc_synth_confines_crop_symlink(
+    running_server, doc_synth_export_source: Path, monkeypatch
+):
+    _, base_url, workspace = running_server
+    output_dir = workspace / "exported_lines"
+    crop_path = output_dir / "train" / "images" / "page_0000.png"
+    crop_path.parent.mkdir(parents=True)
+    sentinel = output_dir / "sentinel.png"
+    sentinel.write_bytes(b"keep")
+    try:
+        crop_path.symlink_to(sentinel)
+    except (NotImplementedError, OSError):
+        pytest.skip("Symlinks are unavailable")
+
+    crop_writes = []
+
+    def record_crop(path, _crop):
+        crop_writes.append(path)
+        return True
+
+    # Preserve the fixture so the request reaches the final crop path check.
+    monkeypatch.setattr(shutil, "rmtree", lambda _path: None)
+    monkeypatch.setattr(cv2, "imwrite", record_crop)
+    st, err = _http_json(
+        f"{base_url}/api/doc-synth/export-foundry",
+        method="POST",
+        json_body={
+            "source_dir": str(doc_synth_export_source.relative_to(workspace)),
+            "output_dir": "exported_lines",
+            "overwrite": True,
+        },
+    )
+    assert st == 403
+    assert err["code"] == "PATH_FORBIDDEN"
+    assert crop_writes == []
+    assert sentinel.read_bytes() == b"keep"
+
+
 def test_doc_synth_unavailable_returns_503_gracefully(running_server):
     _, base_url, _ = running_server
     for bad_route in (
@@ -712,11 +851,81 @@ def test_doc_synth_unavailable_returns_503_gracefully(running_server):
         assert payload["code"] == "DOC_SYNTH_UNAVAILABLE"
 
 
-def test_doc_synth_bridge_subprocess_proxy_and_clean_shutdown(tmp_path: Path, monkeypatch):
+@pytest.fixture()
+def doc_synth_worker(tmp_path: Path, monkeypatch) -> Path:
     doc_dir = tmp_path / "web"
     (doc_dir / "node_modules").mkdir(parents=True)
+    (doc_dir / "doc_synth_worker.ts").touch()
     worker_py = doc_dir / "mock_worker.py"
-    worker_py.write_text(
+
+    which = shutil.which
+    monkeypatch.setattr(
+        shutil, "which", lambda cmd: sys.executable if cmd == "node" else which(cmd)
+    )
+    monkeypatch.setattr(
+        "ocr_foundry.web.doc_synth_bridge.find_chromium_executable", lambda: Path(sys.executable)
+    )
+    monkeypatch.setattr(
+        "ocr_foundry.web.doc_synth_bridge._find_tsx_command",
+        lambda _d, _w: [sys.executable, str(worker_py)],
+    )
+    return worker_py
+
+
+@pytest.mark.parametrize(
+    ("worker_code", "startup_timeout"),
+    [("raise SystemExit(1)", 2.0), ("import sys\nsys.stdin.read()", 0.2)],
+    ids=["early-exit", "timeout"],
+)
+def test_doc_synth_startup_failure_returns_503(
+    tmp_path: Path, monkeypatch, doc_synth_worker: Path, worker_code: str, startup_timeout: float
+):
+    class BoundedLock:
+        def __init__(self):
+            self.lock = threading.Lock()
+
+        def __enter__(self):
+            assert self.lock.acquire(timeout=3), "Doc-Synth lifecycle lock did not become available"
+
+        def __exit__(self, *_exc):
+            self.lock.release()
+
+    doc_synth_worker.write_text(worker_code, encoding="utf-8")
+    srv = create_server(
+        host="127.0.0.1", port=0, workspace=tmp_path / "ws", doc_synth_dir=doc_synth_worker.parent
+    )
+    bridge = srv.doc_synth_bridge
+    monkeypatch.setattr(bridge, "_startup_timeout", startup_timeout)
+    monkeypatch.setattr(bridge, "_lock", BoundedLock())
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    host, port = srv.server_address[:2]
+    base_url = f"http://{host}:{port}"
+
+    try:
+        st, payload = _http_json(f"{base_url}/api/catalog")
+        assert st == 503
+        assert payload["code"] == "DOC_SYNTH_UNAVAILABLE"
+        assert "failed to signal readiness" in payload["error"]
+        assert payload["capabilities"]["available"] is True
+        assert payload["capabilities"]["worker_running"] is False
+        assert bridge._process is None
+        assert bridge._worker_url is None
+
+        st, caps = _http_json(f"{base_url}/api/capabilities")
+        assert st == 200
+        assert caps["doc_synth"] == payload["capabilities"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join(timeout=3)
+    assert not thread.is_alive()
+
+
+def test_doc_synth_bridge_subprocess_proxy_and_clean_shutdown(
+    tmp_path: Path, doc_synth_worker: Path
+):
+    doc_synth_worker.write_text(
         """
 import json, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -760,28 +969,10 @@ srv.server_close()
 """,
         encoding="utf-8",
     )
-    (doc_dir / "doc_synth_worker.ts").write_text("// stub\n", encoding="utf-8")
-
-    monkeypatch.setattr(
-        "ocr_foundry.web.doc_synth_bridge._find_tsx_command",
-        lambda _d, _w: [sys.executable, str(worker_py)],
-    )
-    monkeypatch.setattr(
-        DocSynthBridge,
-        "probe_capabilities",
-        lambda self: {
-            "available": True,
-            "reason": "ok",
-            "node_found": True,
-            "deps_installed": True,
-            "chromium_found": True,
-            "doc_synth_dir": str(doc_dir),
-            "worker_running": self._is_running_unlocked(),
-        },
-    )
-
     workspace = tmp_path / "ws"
-    srv = create_server(host="127.0.0.1", port=0, workspace=workspace, doc_synth_dir=doc_dir)
+    srv = create_server(
+        host="127.0.0.1", port=0, workspace=workspace, doc_synth_dir=doc_synth_worker.parent
+    )
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     host, port = srv.server_address[:2]
