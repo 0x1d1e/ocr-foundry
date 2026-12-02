@@ -1,10 +1,9 @@
 @import "tailwindcss";
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
-@import "@fontsource/public-sans/400.css";
-@import "@fontsource/public-sans/500.css";
-@import "@fontsource/public-sans/600.css";
+@import "@fontsource/instrument-sans/400.css";
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/instrument-sans/700.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
@@ -20,57 +19,368 @@
 @import "@fontsource/hanuman/700.css";
 @import "@fontsource/siemreap/400.css";
 
+@theme {
+  --color-paper: #f7f7f2;
+  --color-paper-alt: #efefe8;
+  --color-ink: #17191b;
+  --color-cobalt: #485bff;
+  --color-deep-cobalt: #3548d5;
+  --color-graphite: #656a67;
+  --color-rules: #dcddd5;
+
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
 @layer base {
-  :root {
-    --font-display: 'Plus Jakarta Sans', 'Noto Sans Khmer', sans-serif;
-    --font-body: 'Public Sans', 'Noto Sans Khmer', sans-serif;
-    --font-mono: 'IBM Plex Mono', monospace;
-  }
-
-  html,
-  body {
-    background-color: #f7f8fa;
-    color: #0f172a;
-    font-family: var(--font-body);
+  html {
+    color-scheme: light;
+    background-color: #f7f7f2;
+    color: #17191b;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
+  body {
+    background-color: #f7f7f2;
+    color: #17191b;
+    overflow-x: clip;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    border-radius: 0;
+  }
+
+  button {
+    min-height: 44px;
+    border: 1px solid #dcddd5;
+    background-color: #f7f7f2;
+    color: #656a67;
+    padding-inline: 0.75rem;
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  button:hover {
+    border-color: #17191b;
+    color: #17191b;
+  }
+
+  button:active {
+    border-color: #0e1012;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    border: 1px solid #dcddd5;
+    background-color: #f7f7f2;
+    color: #17191b;
+  }
+
+  ::placeholder {
+    color: #656a67;
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid #485bff;
+    outline-offset: 3px;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  label:has(input, select, textarea),
+  [role="button"],
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: rgb(72 91 255 / 0.15);
+    color: #17191b;
+  }
+
+  a[href] {
+    color: #3548d5;
+    text-underline-offset: 0.18em;
+    transition: color 150ms;
+  }
+
+  a[href]:hover {
+    color: #485bff;
+  }
+}
+
+@layer components {
+  .skip-link:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .skip-link:focus,
+  .skip-link:focus-within,
+  .skip-link:active {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #17191b;
+    background: #f7f7f2;
+    color: #17191b;
+    text-decoration: none;
+  }
+
+  .studio-main {
+    view-transition-name: studio-main;
+  }
+
+  .studio-title {
+    font-family: var(--font-sans);
+    color: #17191b;
+    font-weight: 600;
     text-wrap: balance;
   }
 
-  code,
-  pre,
-  .font-mono {
+  .section-label {
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #656a67;
+  }
+
+  .btn,
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    background: #f7f7f2;
+    border-radius: 0;
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  .btn {
+    border: 1px solid #17191b;
+    color: #17191b;
+  }
+
+  .btn:hover {
+    border-color: #0e1012;
+    color: #17191b;
+  }
+
+  .btn:active {
+    border-color: #0e1012;
+  }
+
+  .btn-quiet {
+    border: 1px solid #dcddd5;
+    color: #656a67;
+  }
+
+  .btn-quiet:hover {
+    border-color: #17191b;
+    color: #17191b;
+  }
+
+  .btn-quiet:active {
+    border-color: #0e1012;
+  }
+
+  .nav-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-inline-start: 2px solid transparent;
+    background: transparent;
+    color: #656a67;
+    text-align: start;
+  }
+
+  .nav-item:hover {
+    color: #17191b;
+  }
+
+  .nav-item[aria-current="page"] {
+    background: #efefe8;
+    color: #17191b;
+    border-inline-start-color: #485bff;
+  }
+
+  .nav-item-inline {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-top: 1px solid #dcddd5;
+  }
+
+  .studio-card {
+    border: 1px solid #dcddd5;
+    background: #f7f7f2;
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  .studio-card:hover {
+    border-color: #17191b;
+  }
+
+  .underline,
+  .hover\:underline:hover {
+    text-underline-offset: 0.18em;
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+button:hover:not(:disabled):not(.nav-item),
+.studio-card:hover,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):hover,
+select:hover,
+textarea:hover {
+  border-color: #17191b;
 }
 
-/* Clean table styling inside Ground Truth HTML preview */
+.btn:hover:not(:disabled),
+button:active:not(:disabled):not(.nav-item) {
+  border-color: #0e1012;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #485bff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .studio-card {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      transform 200ms;
+  }
+
+  .btn:active,
+  .btn-quiet:active,
+  .nav-item:active {
+    transform: scale(0.98);
+  }
+
+  .studio-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .nav-item[aria-current="page"] {
+    border-inline-start-color: Highlight;
+  }
+}
+
 .gt-html-table table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  background: #ffffff;
+  background: #f7f7f2;
+  color: #17191b;
 }
+
 .gt-html-table th,
 .gt-html-table td {
-  border: 1px solid #cbd5e1;
+  border: 1px solid #dcddd5;
   padding: 5px 8px;
   text-align: left;
   vertical-align: middle;
 }
+
 .gt-html-table th {
-  background: #f1f5f9;
+  background: #efefe8;
   font-weight: 600;
-  color: #0f172a;
+  color: #17191b;
 }

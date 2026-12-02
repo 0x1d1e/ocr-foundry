@@ -6,7 +6,7 @@ import {
   Photo3DParams,
   projectUvPolygon,
 } from '../synth/captureMath';
-import { CATEGORY_COLORS } from '../synth/overlayRenderer';
+import { CATEGORY_COLORS, OVERLAY_INK } from '../synth/overlayRenderer';
 import {
   createThreeCaptureRig,
   detectSoftwareWebGL,
@@ -429,7 +429,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
     <div
       ref={viewportRef}
       data-testid="capture-3d-viewport"
-      className="relative h-screen w-full overflow-hidden bg-slate-900 select-none"
+      className="relative h-screen w-full overflow-hidden bg-paper select-none"
     >
       {/* Dedicated WebGL Mount Container */}
       <div ref={canvasMountRef} className="absolute inset-0 h-full w-full" />
@@ -443,7 +443,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
         >
           {showPolygons &&
             projected.elements.map((el) => {
-              const col = CATEGORY_COLORS[el.category] || '#38bdf8';
+              const col = CATEGORY_COLORS[el.category] || OVERLAY_INK.fallback;
               return (
                 <polygon
                   key={el.id}
@@ -461,7 +461,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                 key={c.id}
                 points={c.polygon.map(([x, y]) => `${x},${y}`).join(' ')}
                 fill="none"
-                stroke={c.isHeader ? '#f59e0b' : '#10b981'}
+                stroke={c.isHeader ? OVERLAY_INK.header : OVERLAY_INK.cell}
                 strokeWidth={1.1}
               />
             ))}
@@ -472,13 +472,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
       {(contextLost || imgError) && (
         <div
           role="alert"
-          className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/85 p-6 text-center"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-paper p-6 text-center"
         >
-          <div className="max-w-md rounded-lg border border-slate-700 bg-slate-900 p-5 text-xs text-slate-200">
-            <div className="font-semibold text-white">
+          <div className="max-w-md border border-ink bg-paper p-5 text-xs text-ink">
+            <div className="font-semibold text-ink">
               {contextLost ? 'WebGL Context Interrupted' : 'Document Texture Unavailable'}
             </div>
-            <p className="mt-1.5 text-slate-300">
+            <p className="mt-1.5 text-graphite">
               {contextLost
                 ? 'The 3D graphics context was reset by the browser. Waiting for automatic restoration.'
                 : imgError}
@@ -488,32 +488,35 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
       )}
 
       {/* Minimal Top-Left Viewport Spec Readout + Sample Switcher */}
-      <div className="pointer-events-auto absolute top-4 left-5 max-w-[min(560px,90vw)] rounded-md border border-slate-700/80 bg-slate-950/92 px-3.5 py-2.5 text-xs text-slate-200">
+      <div className="pointer-events-auto absolute top-4 left-5 max-w-[min(560px,90vw)] border border-ink bg-paper px-3.5 py-2.5 text-xs text-ink">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="font-semibold text-white">
-            Stage B · Three.js 3D Capture Simulator
+          <div>
+            <p className="section-label">Stage B</p>
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-sm font-semibold text-ink">
+              3D Capture Lab
+            </h1>
           </div>
           {pages && pages.length > 0 && onSelectPage && (
             <select
               aria-label="Switch 3D Lab sample template"
               value={annotation?.id ?? ''}
               onChange={(e) => onSelectPage(e.target.value)}
-              className="max-w-[260px] rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-100 focus:border-blue-500 focus:outline-none"
+              className="max-w-[260px] border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink "
             >
               {annotation && !pages.some((p) => p.id === annotation.id) && (
                 <option value={annotation.id}>
-                  {annotation.id} — {TEMPLATE_NAME_BY_ID[annotation.template_id] ?? annotation.template_id} (Live)
+                  {annotation.id} : {TEMPLATE_NAME_BY_ID[annotation.template_id] ?? annotation.template_id} (Live)
                 </option>
               )}
               {pages.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.id} — {TEMPLATE_NAME_BY_ID[p.template_id] ?? p.template_id}
+                  {p.id} : {TEMPLATE_NAME_BY_ID[p.template_id] ?? p.template_id}
                 </option>
               ))}
             </select>
           )}
         </div>
-        <div className="mt-1 font-mono text-[11px] text-slate-300 tabular-nums">
+        <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
           <span>{annotation ? annotation.id : 'No document'}</span>
           <span aria-hidden="true"> · </span>
           <span>pitch {params.cameraPitchDeg}°</span>
@@ -525,7 +528,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
           <span>{imgLoading ? 'Loading texture…' : `${projected.elements.length} UV-projected polygons`}</span>
         </div>
         {activeSpecOn && (
-          <div className="mt-0.5 font-mono text-[11px] text-sky-300">
+          <div className="mt-0.5 font-mono text-[11px] text-cobalt">
             Spectrify active · {activeSpecCfg.illuminantId} · {activeSpecCfg.paperId}
           </div>
         )}
@@ -537,37 +540,37 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
           <button
             type="button"
             onClick={() => setDockOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 rounded-t-md border border-b-0 border-slate-700 bg-slate-950/95 px-3.5 py-1 text-[11px] font-medium text-slate-200 hover:text-white"
+            className="inline-flex items-center gap-1.5 border border-b-0 border-ink bg-paper px-3.5 py-1 text-[11px] font-medium text-ink hover:text-cobalt"
           >
-            {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+            {dockOpen ? <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" /> : <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />}
             {dockOpen ? 'Hide Controls (H)' : 'Show Controls (H)'}
           </button>
         </div>
 
         {dockOpen && (
-          <div className="rounded-lg border border-slate-700 bg-slate-950/95 px-5 py-3.5 text-xs text-slate-200 shadow-lg">
+          <div className=" border border-ink bg-paper px-5 py-3.5 text-xs text-ink ">
             {/* Row 1: Presets, Desk Surface, Toggles */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-slate-400">Presets:</span>
+                <span className="text-[11px] text-graphite">Presets:</span>
                 <button
                   type="button"
                   onClick={() => applyPreset('desk_flat')}
-                  className="whitespace-nowrap rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className="whitespace-nowrap bg-paper-alt px-2.5 py-1 text-[11px] font-medium text-ink"
                 >
                   Flat Desk
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset('folded_handheld')}
-                  className="whitespace-nowrap rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className="whitespace-nowrap bg-paper-alt px-2.5 py-1 text-[11px] font-medium text-ink"
                 >
                   Folded + Thumb
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset('steep_tilt')}
-                  className="whitespace-nowrap rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className="whitespace-nowrap bg-paper-alt px-2.5 py-1 text-[11px] font-medium text-ink"
                 >
                   Steep Perspective
                 </button>
@@ -575,21 +578,21 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   type="button"
                   onClick={() => setParams((p) => ({ ...DEFAULT_3D_PARAMS, paperWidthWorld: p.paperWidthWorld }))}
                   aria-label="Reset 3D camera and mesh"
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 whitespace-nowrap bg-paper-alt px-2 py-1 text-[11px] text-graphite"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw aria-hidden="true" className="h-3 w-3" />
                   Reset
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-400">Desk</span>
+                  <span className="text-graphite">Desk</span>
                   <select
                     aria-label="Desk surface material"
                     value={params.deskTheme}
                     onChange={(e) => update('deskTheme', e.target.value as Photo3DParams['deskTheme'])}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-100"
+                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
                   >
                     <option value="oak_wood">Oak Wood</option>
                     <option value="dark_slate">Dark Slate</option>
@@ -603,7 +606,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                     type="checkbox"
                     checked={params.hasFingerOcclusion}
                     onChange={(e) => update('hasFingerOcclusion', e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800"
+                    className="h-3.5 w-3.5 border-rules bg-paper-alt"
                   />
                   <span>Thumb Occlusion</span>
                 </label>
@@ -613,7 +616,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                     type="checkbox"
                     checked={showPolygons}
                     onChange={(e) => setShowPolygons(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800"
+                    className="h-3.5 w-3.5 border-rules bg-paper-alt"
                   />
                   <span>UV Polygons</span>
                 </label>
@@ -623,7 +626,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                     type="checkbox"
                     checked={showTableCells}
                     onChange={(e) => setShowTableCells(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800"
+                    className="h-3.5 w-3.5 border-rules bg-paper-alt"
                   />
                   <span>Table Grid</span>
                 </label>
@@ -631,26 +634,26 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
             </div>
 
             {/* Row 1.5: Spectrify 31-Band Physical Material, Illuminant & Camera Sensor Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 py-2.5">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium text-sky-300">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink py-2.5">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium text-ink">
                 <input
                   type="checkbox"
                   checked={activeSpecOn}
                   onChange={(e) => setSpecEnabled(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 accent-sky-500"
+                  className="h-3.5 w-3.5 border-rules bg-paper-alt accent-cobalt"
                 />
                 <span>Spectrify Spectral Optics</span>
               </label>
 
               <div className={`flex flex-wrap items-center gap-2.5 ${activeSpecOn ? 'opacity-100' : 'opacity-45'}`}>
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-400">Light</span>
+                  <span className="text-graphite">Light</span>
                   <select
                     aria-label="3D Spectrify illuminant"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.illuminantId}
                     onChange={(e) => updateSpecCfg('illuminantId', e.target.value as IlluminantId)}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-100"
+                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
                   >
                     {ILLUMINANT_CATALOG.map((il) => (
                       <option key={il.id} value={il.id}>
@@ -661,13 +664,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                 </label>
 
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-400">Paper</span>
+                  <span className="text-graphite">Paper</span>
                   <select
                     aria-label="3D Spectrify paper material"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.paperId}
                     onChange={(e) => updateSpecCfg('paperId', e.target.value as PaperMaterialId)}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-100"
+                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
                   >
                     {PAPER_MATERIAL_CATALOG.map((pm) => (
                       <option key={pm.id} value={pm.id}>
@@ -678,13 +681,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                 </label>
 
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-400">Sensor</span>
+                  <span className="text-graphite">Sensor</span>
                   <select
                     aria-label="3D Spectrify camera sensor"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.cameraId}
                     onChange={(e) => updateSpecCfg('cameraId', e.target.value as CameraSensorId)}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-100"
+                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
                   >
                     {CAMERA_SENSOR_CATALOG.map((cm) => (
                       <option key={cm.id} value={cm.id}>
@@ -700,7 +703,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
             <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3 md:grid-cols-6">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Page Curl</span>
+                  <span className="text-graphite">Page Curl</span>
                   <span className="font-mono tabular-nums">{Math.round(params.curlStrength * 100)}%</span>
                 </div>
                 <input
@@ -710,13 +713,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   step={0.02}
                   value={params.curlStrength}
                   onChange={(e) => update('curlStrength', Number(e.target.value))}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Fold Crease</span>
+                  <span className="text-graphite">Fold Crease</span>
                   <span className="font-mono tabular-nums">{params.foldAngle.toFixed(2)}</span>
                 </div>
                 <input
@@ -729,13 +732,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                     const v = Number(e.target.value);
                     setParams((p) => ({ ...p, foldAngle: v, foldCount: v > 0.02 ? Math.max(1, p.foldCount) : 0 }));
                   }}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Wrinkles</span>
+                  <span className="text-graphite">Wrinkles</span>
                   <span className="font-mono tabular-nums">{Math.round(params.wrinkleAmp * 100)}%</span>
                 </div>
                 <input
@@ -745,13 +748,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   step={0.02}
                   value={params.wrinkleAmp}
                   onChange={(e) => update('wrinkleAmp', Number(e.target.value))}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Camera Pitch</span>
+                  <span className="text-graphite">Camera Pitch</span>
                   <span className="font-mono tabular-nums">{params.cameraPitchDeg}°</span>
                 </div>
                 <input
@@ -761,13 +764,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   step={1}
                   value={params.cameraPitchDeg}
                   onChange={(e) => update('cameraPitchDeg', Number(e.target.value))}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Camera Yaw</span>
+                  <span className="text-graphite">Camera Yaw</span>
                   <span className="font-mono tabular-nums">{params.cameraYawDeg}°</span>
                 </div>
                 <input
@@ -777,13 +780,13 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   step={1}
                   value={params.cameraYawDeg}
                   onChange={(e) => update('cameraYawDeg', Number(e.target.value))}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">Gloss Glare</span>
+                  <span className="text-graphite">Gloss Glare</span>
                   <span className="font-mono tabular-nums">{Math.round(params.glareStrength * 100)}%</span>
                 </div>
                 <input
@@ -793,7 +796,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                   step={0.02}
                   value={params.glareStrength}
                   onChange={(e) => update('glareStrength', Number(e.target.value))}
-                  className="accent-blue-500"
+                  className="accent-cobalt"
                 />
               </label>
             </div>

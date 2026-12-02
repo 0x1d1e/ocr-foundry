@@ -90,13 +90,13 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
   const probeX = xForBand(selectedIdx);
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+    <div className=" border border-rules bg-paper p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rules pb-2.5">
         <div>
-          <h3 className="text-xs font-semibold text-slate-900">
+          <h3 className="text-xs font-semibold text-ink">
             31-Band Spectral Physics Response (400–700 nm · 10 nm)
           </h3>
-          <div className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
+          <div className="mt-0.5 font-mono text-[11px] text-graphite tabular-nums">
             <span>λ = {probeNm} nm</span>
             <span aria-hidden="true"> · </span>
             <span>I(λ) {illuminant.spd[selectedIdx].toFixed(2)}</span>
@@ -111,7 +111,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+        <div className="flex items-center gap-0.5 bg-paper-alt p-0.5">
           {(
             [
               ['combined', 'Combined'],
@@ -125,9 +125,9 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-                tab === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`whitespace-nowrap px-2 py-1 text-[11px] font-medium transition-colors ${
+ tab === id ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
             >
               {label}
             </button>
@@ -156,7 +156,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
                   y1={y}
                   x2={CHART_W - PAD_R}
                   y2={y}
-                  stroke="#e2e8f0"
+                  stroke="#DCDDD5"
                   strokeWidth={1}
                 />
                 <text
@@ -165,7 +165,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
                   textAnchor="end"
                   fontSize="9.5"
                   fontFamily="IBM Plex Mono, monospace"
-                  fill="#64748b"
+                  fill="#656A67"
                 >
                   {labelVal}
                 </text>
@@ -184,7 +184,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
                   y1={PAD_T}
                   x2={x}
                   y2={PAD_T + PLOT_H}
-                  stroke="#f1f5f9"
+                  stroke="#DCDDD5"
                   strokeWidth={1}
                 />
                 <text
@@ -193,7 +193,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
                   textAnchor="middle"
                   fontSize="9.5"
                   fontFamily="IBM Plex Mono, monospace"
-                  fill="#64748b"
+                  fill="#656A67"
                 >
                   {nm}nm
                 </text>
@@ -221,11 +221,11 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
           {/* Curves per selected tab */}
           {(tab === 'combined' || tab === 'illuminant') && (
             <>
-              <path d={toAreaPath(illuminant.spd, maxY)} fill="#f59e0b" fillOpacity={0.1} />
+              <path d={toAreaPath(illuminant.spd, maxY)} fill="#485BFF" fillOpacity={0.1} />
               <polyline
                 points={toPolyline(illuminant.spd, maxY)}
                 fill="none"
-                stroke="#d97706"
+                stroke="#485BFF"
                 strokeWidth={2}
               />
             </>
@@ -236,13 +236,13 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
               <polyline
                 points={toPolyline(paper.reflectance, maxY)}
                 fill="none"
-                stroke="#0f172a"
+                stroke="#17191B"
                 strokeWidth={2}
               />
               <polyline
                 points={toPolyline(ink.reflectance, maxY)}
                 fill="none"
-                stroke="#475569"
+                stroke="#656A67"
                 strokeWidth={1.7}
                 strokeDasharray="4 3"
               />
@@ -277,17 +277,17 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
 
           {tab === 'radiance' && (
             <>
-              <path d={toAreaPath(paperRadiance, maxY)} fill="#0284c7" fillOpacity={0.14} />
+              <path d={toAreaPath(paperRadiance, maxY)} fill="#485BFF" fillOpacity={0.14} />
               <polyline
                 points={toPolyline(paperRadiance, maxY)}
                 fill="none"
-                stroke="#0284c7"
+                stroke="#485BFF"
                 strokeWidth={2}
               />
               <polyline
                 points={toPolyline(inkRadiance, maxY)}
                 fill="none"
-                stroke="#334155"
+                stroke="#656A67"
                 strokeWidth={1.8}
                 strokeDasharray="4 3"
               />
@@ -300,7 +300,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
             y1={PAD_T}
             x2={probeX}
             y2={PAD_T + PLOT_H + 9}
-            stroke="#0f172a"
+            stroke="#17191B"
             strokeWidth={1.2}
             strokeDasharray="2 2"
           />
@@ -317,26 +317,26 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
               maxY
             )}
             r={3.5}
-            fill="#0f172a"
+            fill="#17191B"
           />
         </svg>
 
         {/* Clean inline legend */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-graphite">
           {(tab === 'combined' || tab === 'illuminant') && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-0.5 w-3.5 bg-amber-600" />
+              <span className="inline-block h-0.5 w-3.5 bg-cobalt" />
               Illuminant I(λ) · {illuminant.cctK}K
             </span>
           )}
           {(tab === 'combined' || tab === 'materials') && (
             <>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-3.5 bg-slate-900" />
+                <span className="inline-block h-0.5 w-3.5 bg-ink" />
                 Paper R(λ)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-slate-500" />
+                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-graphite" />
                 Ink R(λ)
               </span>
             </>
@@ -352,11 +352,11 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
           {tab === 'radiance' && (
             <>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-3.5 bg-sky-600" />
+                <span className="inline-block h-0.5 w-3.5 bg-cobalt" />
                 Reflected Paper L(λ)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-slate-700" />
+                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-ink" />
                 Reflected Ink L(λ)
               </span>
             </>

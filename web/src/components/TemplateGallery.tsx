@@ -97,15 +97,15 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   if (error && !metadata) {
     return (
       <div className="mx-auto max-w-4xl px-6 py-16 text-center">
-        <h1 className="font-display text-xl font-bold text-slate-900">
+        <h1 id="studio-view-title" tabIndex={-1} className="studio-title font-sans text-xl font-bold text-ink">
           Could Not Load Dataset Samples
         </h1>
-        <p className="mt-2 text-sm text-rose-700">{error}</p>
+        <p className="mt-2 text-sm text-ink">{error}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="mt-4 rounded-md bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+            className="btn mt-4 px-4 py-2 text-xs font-semibold text-ink "
           >
             Retry Loading Dataset
           </button>
@@ -116,8 +116,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
   if (loading && !metadata) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-16 text-center text-sm text-slate-500">
-        Loading template gallery...
+      <div className="mx-auto max-w-4xl px-6 py-16 text-center text-sm text-graphite">
+        <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-semibold text-ink">
+          Template Sample Gallery
+        </h1>
+        <p className="mt-2">Loading template gallery...</p>
       </div>
     );
   }
@@ -125,10 +128,10 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   if (!metadata) {
     return (
       <div className="mx-auto max-w-4xl px-6 py-16 text-center">
-        <h1 className="font-display text-xl font-bold text-slate-900">
+        <h1 id="studio-view-title" tabIndex={-1} className="studio-title font-sans text-xl font-bold text-ink">
           Template Samples Not Yet Generated
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-graphite">
           Run <code className="font-mono">npm run generate -- --count {TEMPLATE_CATALOG.length} --seed 42</code> to
           build one sample for every template.
         </p>
@@ -139,42 +142,42 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   return (
     <div className="flex min-h-screen flex-col">
       {/* Desktop Sticky Top Filter & View Toolbar (non-sticky on mobile to keep mobile chrome compact) */}
-      <div className="border-b border-slate-200 bg-white px-6 py-4 lg:sticky lg:top-0 lg:z-20 lg:bg-white/95 lg:backdrop-blur-xs">
+      <div className="border-b border-rules bg-paper px-6 py-4 lg:sticky lg:top-0 lg:z-20 lg:bg-paper ">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
-            <h1 className="font-display text-lg font-bold tracking-tight text-slate-900">
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title font-sans text-lg font-bold tracking-tight text-ink">
               Template Sample Gallery
             </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              One deterministic sample per template across all {TEMPLATE_CATALOG.length} layouts — click any card to inspect exact DOM ground truth or launch in 3D Capture Lab.
+            <p className="mt-0.5 text-xs text-graphite">
+              One deterministic sample per template across all {TEMPLATE_CATALOG.length} layouts. Click any card to inspect exact DOM ground truth or launch in 3D Capture Lab.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-graphite tabular-nums">
             <span>
-              <strong className="font-mono text-slate-900">{filteredPages.length}</strong> of{' '}
-              <strong className="font-mono text-slate-900">{metadata.count}</strong> samples
+              <strong className="font-mono text-ink">{filteredPages.length}</strong> of{' '}
+              <strong className="font-mono text-ink">{metadata.count}</strong> samples
             </span>
-            <span aria-hidden="true" className="text-slate-300">|</span>
+            <span aria-hidden="true" className="text-graphite">|</span>
             <span>
-              <strong className="font-mono text-slate-900">{metadata.templates_used.length}/{TEMPLATE_CATALOG.length}</strong> templates
+              <strong className="font-mono text-ink">{metadata.templates_used.length}/{TEMPLATE_CATALOG.length}</strong> templates
             </span>
-            <span aria-hidden="true" className="text-slate-300">|</span>
-            <span className="font-mono text-slate-500">seed {metadata.seed}</span>
+            <span aria-hidden="true" className="text-graphite">|</span>
+            <span className="font-mono text-graphite">seed {metadata.seed}</span>
           </div>
         </div>
 
         {/* Filter Controls Row */}
         <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-[210px] flex-1 max-w-xs">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-graphite" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search template name, category, ID..."
               aria-label="Search template gallery"
-              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+              className="w-full border border-rules bg-paper py-1.5 pr-3 pl-8 text-xs text-ink placeholder:text-graphite "
             />
           </div>
 
@@ -182,7 +185,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter by template category"
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
           >
             <option value="all">All Categories ({CATEGORY_ORDER.length})</option>
             {CATEGORY_ORDER.map((cat) => (
@@ -192,34 +195,34 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             ))}
           </select>
 
-          <div className="flex items-center rounded-md bg-slate-100 p-0.5">
+          <div className="flex items-center bg-paper-alt p-0.5">
             {(['all', 'photo', 'scan', 'clean'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setCaptureFilter(m)}
-                className={`whitespace-nowrap rounded px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
-                  captureFilter === m
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+ captureFilter === m
+ ? 'bg-paper text-ink '
+ : 'text-graphite hover:text-ink'
+ }`}
               >
                 {m === 'photo' ? '3D Photo' : m}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center rounded-md bg-slate-100 p-0.5">
+          <div className="flex items-center bg-paper-alt p-0.5">
             {(['all', 'khmer', 'english', 'mixed'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLangFilter(l)}
-                className={`whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
-                  langFilter === l
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`whitespace-nowrap px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+ langFilter === l
+ ? 'bg-paper text-ink '
+ : 'text-graphite hover:text-ink'
+ }`}
               >
                 {l}
               </button>
@@ -227,8 +230,8 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500">Preview:</span>
-            <div className="flex items-center rounded-md bg-slate-100 p-0.5">
+            <span className="text-[11px] font-medium text-graphite">Preview:</span>
+            <div className="flex items-center bg-paper-alt p-0.5">
               {(
                 [
                   ['captured', 'Captured'],
@@ -240,11 +243,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   key={layer}
                   type="button"
                   onClick={() => setPreviewLayer(layer)}
-                  className={`whitespace-nowrap rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    previewLayer === layer
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium transition-colors ${
+ previewLayer === layer
+ ? 'bg-paper text-ink '
+ : 'text-graphite hover:text-ink'
+ }`}
                 >
                   {lbl}
                 </button>
@@ -260,9 +263,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   setCaptureFilter('all');
                   setLangFilter('all');
                 }}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 border border-rules bg-paper px-2 py-1 text-[11px] font-medium text-ink hover:bg-paper-alt"
               >
-                <X className="h-3 w-3" />
+                <X aria-hidden="true" className="h-3 w-3" />
                 Reset
               </button>
             )}
@@ -271,11 +274,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       </div>
 
       {/* Main Gallery Grid */}
-      <main className="flex-1 px-6 py-5">
+      <div className="flex-1 px-6 py-5">
         {filteredPages.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white py-16 text-center">
-            <p className="text-sm font-medium text-slate-800">No template samples match the current filters.</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className=" border border-rules bg-paper py-16 text-center">
+            <p className="text-sm font-medium text-ink">No template samples match the current filters.</p>
+            <p className="mt-1 text-xs text-graphite">
               Try clearing the search query or selecting All Categories.
             </p>
           </div>
@@ -293,21 +296,21 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               return (
                 <article
                   key={p.id}
-                  className={`group flex flex-col overflow-hidden rounded-lg border bg-white transition-colors ${
-                    isSelected
-                      ? 'border-blue-600 ring-1 ring-blue-600/20'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
+                  className={`studio-card group flex flex-col overflow-hidden border bg-paper ${
+ isSelected
+ ? 'border-cobalt '
+ : 'border-rules hover:border-ink'
+ }`}
                 >
                   {/* Thumbnail Stage */}
                   <button
                     type="button"
                     onClick={() => onInspectPage(p.id)}
                     aria-label={`Inspect ${p.templateName} (${p.id})`}
-                    className="relative flex h-56 w-full items-center justify-center overflow-hidden border-b border-slate-200 bg-slate-100/90 p-2.5 text-left"
+                    className="relative flex h-56 w-full items-center justify-center overflow-hidden border-b border-rules bg-paper-alt p-2.5 text-left"
                   >
                     {brokenImages[`${p.id}_${previewLayer}`] ? (
-                      <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-slate-300 bg-white text-xs text-slate-500">
+                      <div className="flex h-full w-full items-center justify-center border border-dashed border-rules bg-paper text-xs text-graphite">
                         Preview unavailable ({p.id})
                       </div>
                     ) : (
@@ -319,7 +322,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                         onError={() =>
                           setBrokenImages((prev) => ({ ...prev, [`${p.id}_${previewLayer}`]: true }))
                         }
-                        className="max-h-full max-w-full border border-slate-200/80 bg-white object-contain shadow-xs transition-transform duration-150 group-hover:scale-[1.015]"
+                        className="max-h-full max-w-full border border-rules bg-paper object-contain duration-150 "
                       />
                     )}
                   </button>
@@ -327,27 +330,27 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   {/* Card Details */}
                   <div className="flex flex-1 flex-col p-3.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-mono font-semibold text-blue-800">{p.id}</span>
-                      <span className="capitalize text-slate-500">
+                      <span className="font-mono font-semibold text-deep-cobalt">{p.id}</span>
+                      <span className="capitalize text-graphite">
                         {p.capture_mode === 'photo' ? '3D Photo' : p.capture_mode} · {p.language_mode}
                       </span>
                     </div>
 
                     <h2
                       title={p.templateName}
-                      className="mt-1 truncate text-[13px] font-semibold text-slate-900"
+                      className="mt-1 truncate text-[13px] font-semibold text-ink"
                     >
                       {p.templateName}
                     </h2>
 
-                    <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-graphite">
                       <span className="truncate">{formatCategory(p.category)}</span>
-                      <span className="shrink-0 font-mono text-[10.5px] text-slate-400">
+                      <span className="shrink-0 font-mono text-[10.5px] text-graphite">
                         {p.orientation}
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-slate-500 tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-graphite tabular-nums">
                       <span>{p.element_count} els</span>
                       <span aria-hidden="true">·</span>
                       <span>{p.line_count} ln</span>
@@ -364,27 +367,27 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                         </>
                       )}
                       <span aria-hidden="true">·</span>
-                      <span className="text-emerald-700">
+                      <span className="text-ink">
                         err {p.max_projection_error_px.toFixed(2)}px
                       </span>
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5">
+                    <div className="mt-3 flex items-center gap-2 border-t border-rules pt-2.5">
                       <button
                         type="button"
                         onClick={() => onInspectPage(p.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 border border-rules bg-paper px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper-alt"
                       >
-                        <Eye className="h-3.5 w-3.5 text-slate-500" />
+                        <Eye aria-hidden="true" className="h-3.5 w-3.5 text-graphite" />
                         Inspect GT
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenPageIn3DLab(p.id)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
+                        className="inline-flex items-center justify-center gap-1.5 border border-rules bg-paper-alt px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-paper-alt"
                       >
-                        <Box className="h-3.5 w-3.5 text-slate-500" />
+                        <Box aria-hidden="true" className="h-3.5 w-3.5 text-graphite" />
                         3D Lab
                       </button>
                     </div>
@@ -394,7 +397,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             })}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

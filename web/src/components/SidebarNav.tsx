@@ -110,22 +110,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         type="button"
         aria-current={active ? 'page' : undefined}
         onClick={() => onNavigate(item.id)}
-        className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-[13px] transition-colors ${
-          active
-            ? 'bg-blue-50 font-semibold text-blue-900'
-            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-        }`}
+        className="nav-item"
       >
-        <span className="flex items-center gap-2.5 truncate">
-          <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-700' : 'text-slate-400'}`} />
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="truncate">{item.label}</span>
         </span>
         {trailing && (
-          <span
-            className={`font-mono text-[11px] tabular-nums ${
-              active ? 'text-blue-700' : 'text-slate-400'
-            }`}
-          >
+          <span className="font-mono text-[11px] tabular-nums">
             {trailing}
           </span>
         )}
@@ -136,40 +128,37 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   return (
     <>
       {/* Mobile Compact Navigation Bar (< lg) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-rules bg-paper lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <button
             type="button"
             onClick={() => onNavigate('foundry-line')}
-            className="flex items-center gap-2 text-left"
+            className="flex min-h-11 items-center gap-2 border-0 bg-transparent px-0 text-left text-ink hover:text-cobalt"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded bg-slate-900 text-white">
+            <span className="flex h-7 w-7 items-center justify-center border border-ink text-ink">
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                <rect x="3" y="2.5" width="14" height="15" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="3" y="2.5" width="14" height="15" stroke="currentColor" strokeWidth="1.6" />
                 <line x1="6" y1="6.5" x2="14" y2="6.5" stroke="currentColor" strokeWidth="1.5" />
                 <line x1="6" y1="10" x2="11" y2="10" stroke="currentColor" strokeWidth="1.5" />
-                <rect x="6" y="12.5" width="8" height="2.5" stroke="#60a5fa" strokeWidth="1.3" />
+                <rect x="6" y="12.5" width="8" height="2.5" stroke="#485BFF" strokeWidth="1.3" />
               </svg>
             </span>
-            <span className="font-display text-sm font-bold tracking-tight text-slate-900">
-              OCR Foundry Studio
+            <span className="font-sans text-sm font-semibold tracking-tight text-ink">
+              OCR <span className="font-serif italic font-normal">Foundry</span>
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('synthesize')}
-            className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-2.5 py-1.5 text-xs font-semibold text-white"
+            className="btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-ink"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             Synthesize
           </button>
         </div>
 
-        <nav
-          aria-label="Mobile workspace navigation"
-          className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5"
-        >
+        <nav aria-label="Mobile workspace navigation" className="nav-row">
           {[...FOUNDRY_ITEMS, ...DOC_SYNTH_ITEMS, ...REFERENCE_ITEMS].map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;
@@ -179,13 +168,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(item.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-blue-50 text-blue-800'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                className="nav-item nav-item-inline"
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {item.shortLabel}
               </button>
             );
@@ -194,27 +179,27 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       </header>
 
       {/* Desktop Fixed Vertical Navigation Rail (lg+) */}
-      <aside className="hidden w-[240px] shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <aside className="hidden w-[240px] shrink-0 border-r border-rules bg-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         {/* Brand Block */}
-        <div className="border-b border-slate-200 px-4 py-4">
+        <div className="border-b border-rules px-4 py-4">
           <button
             type="button"
             onClick={() => onNavigate('foundry-line')}
-            className="flex w-full items-center gap-2.5 text-left"
+            className="flex min-h-11 w-full items-center gap-2.5 border-0 bg-transparent px-0 text-left text-ink hover:text-cobalt"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-ink text-ink">
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                <rect x="3" y="2.5" width="14" height="15" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="3" y="2.5" width="14" height="15" stroke="currentColor" strokeWidth="1.6" />
                 <line x1="6" y1="6.5" x2="14" y2="6.5" stroke="currentColor" strokeWidth="1.5" />
                 <line x1="6" y1="10" x2="11" y2="10" stroke="currentColor" strokeWidth="1.5" />
-                <rect x="6" y="12.5" width="8" height="2.5" stroke="#60a5fa" strokeWidth="1.3" />
+                <rect x="6" y="12.5" width="8" height="2.5" stroke="#485BFF" strokeWidth="1.3" />
               </svg>
             </span>
             <div className="min-w-0">
-              <div className="font-display truncate text-[15px] font-bold tracking-tight text-slate-900">
-                OCR Foundry
+              <div className="truncate font-sans text-[15px] font-semibold tracking-tight text-ink">
+                OCR <span className="font-serif italic font-normal">Foundry</span>
               </div>
-              <div className="truncate font-mono text-[11px] text-slate-500">
+              <div className="truncate font-mono text-[11px] text-graphite">
                 Studio v{version}
               </div>
             </div>
@@ -223,24 +208,24 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('synthesize')}
-            className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-700 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800"
+            className="btn mt-3.5 flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-ink transition-colors "
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             Synthesize Page
           </button>
         </div>
 
         {/* Vertical Primary Navigation */}
         <nav aria-label="Primary vertical navigation" className="flex-1 overflow-y-auto px-2.5 py-4">
-          <div className="px-2.5 text-[11px] font-medium text-slate-400">OCR Foundry</div>
+          <div className="section-label px-2.5">OCR Foundry</div>
           <div className="mt-1.5 space-y-0.5">{FOUNDRY_ITEMS.map(renderNavItem)}</div>
 
-          <div className="mt-5 flex items-center justify-between px-2.5 text-[11px] font-medium text-slate-400">
+          <div className="section-label mt-5 flex items-center justify-between gap-2 px-2.5">
             <span>Doc-Synth &amp; Optics</span>
             {!docSynthAvailable && (
               <span
                 title={capabilities?.doc_synth?.reason || 'Doc-Synth worker unavailable'}
-                className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9.5px] text-amber-800"
+                className="border border-ink bg-paper-alt px-1.5 py-0.5 font-mono text-[10px] tracking-[0.08em] text-ink"
               >
                 offline
               </span>
@@ -248,48 +233,44 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           </div>
           <div className="mt-1.5 space-y-0.5">{DOC_SYNTH_ITEMS.map(renderNavItem)}</div>
 
-          <div className="mt-5 px-2.5 text-[11px] font-medium text-slate-400">Reference</div>
+          <div className="section-label mt-5 px-2.5">Reference</div>
           <div className="mt-1.5 space-y-0.5">{REFERENCE_ITEMS.map(renderNavItem)}</div>
         </nav>
 
         {/* Bottom Pinned Runtime & Dataset Summary */}
-        <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3.5 text-xs">
-          <div className="text-[11px] font-medium text-slate-500">Runtime &amp; Coverage</div>
+        <div className="border-t border-rules bg-paper-alt px-4 py-3.5 text-xs">
+          <div className="section-label">Runtime &amp; Coverage</div>
           <dl className="mt-2 space-y-1.5 tabular-nums">
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Foundry Core</dt>
-              <dd className="font-mono font-semibold text-emerald-700">
+              <dt className="text-graphite">Foundry Core</dt>
+              <dd className="font-mono font-semibold text-ink">
                 {capabilities?.foundry?.rust_accel ? 'Rust+Py' : 'Python'}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Doc-Synth</dt>
-              <dd
-                className={`font-mono font-semibold ${
-                  docSynthAvailable ? 'text-emerald-700' : 'text-amber-700'
-                }`}
-              >
+              <dt className="text-graphite">Doc-Synth</dt>
+              <dd className="font-mono font-semibold text-ink">
                 {docSynthAvailable ? 'READY' : 'UNAVAIL'}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Templates</dt>
-              <dd className="font-mono font-semibold text-slate-900">
+              <dt className="text-graphite">Templates</dt>
+              <dd className="font-mono font-semibold text-ink">
                 {coveredTemplates}/{totalTemplates} ({totalPages}p)
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Bundled OFL</dt>
-              <dd className="font-mono font-semibold text-slate-900">{FONT_CATALOG.length} fonts</dd>
+              <dt className="text-graphite">Bundled OFL</dt>
+              <dd className="font-mono font-semibold text-ink">{FONT_CATALOG.length} fonts</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Khmer Shaping</dt>
+              <dt className="text-graphite">Khmer Shaping</dt>
               <dd
                 className={`font-mono font-semibold ${
-                  selfTest ? (shapingPassed ? 'text-emerald-700' : 'text-rose-700') : 'text-slate-500'
-                }`}
+ selfTest ? 'text-ink' : 'text-graphite'
+ }`}
               >
-                {selfTest ? `${shapingTotal}/${shapingTotal} ${shapingPassed ? 'PASS' : 'FAIL'}` : '—'}
+                {selfTest ? `${shapingTotal}/${shapingTotal} ${shapingPassed ? 'PASS' : 'FAIL'}` : 'n/a'}
               </dd>
             </div>
           </dl>
