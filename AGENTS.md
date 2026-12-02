@@ -1,71 +1,145 @@
-# AGENTS.md
+# Agent Instructions
 
-`ocr-foundry` generates synthetic OCR training data for mixed Khmer/English text.
+This file governs how agents work. Discover project facts from their authoritative sources rather than treating these instructions as documentation.
 
-Python 3.12+ owns the pipeline. `rust/` provides optional PyO3 acceleration. Keep the Python path working when the Rust extension is unavailable.
+## Investigate
 
-## Read first
+- Inspect the current branch, working tree, and relevant local changes.
+- Establish the requested outcome and acceptance criteria.
+- Trace affected workflows from configuration through generated output.
+- Read relevant implementation, tests, contracts, and specifications.
+- Verify assumptions against evidence.
+- Distinguish actual behavior from intended behavior.
+- Read selectively; avoid loading unrelated documentation.
 
-- `src/ocr_foundry/config.py` for the generation option surface.
-- `docs/` for reference behavior.
-- `wiki/` for user-facing documentation.
+Use these entry points when relevant:
 
-Code and tests are the source of truth when documentation disagrees.
+| Need | Consult |
+|---|---|
+| Setup and usage | README.md |
+| Technical documentation | docs/README.md |
+| Configuration | src/ocr_foundry/config.py, configs/ |
+| Public contracts | docs/BRANDING.md, docs/CLI_REFERENCE.md |
+| Rendering | docs/MULTILINGUAL.md |
+| Degradation | docs/AUGMENTATION.md |
+| Document geometry | docs/PAGE_LAYOUT.md |
+| Evaluation | docs/EVALUATION.md, docs/EVALUATION_SPEC.md |
+| Native acceleration | docs/RUST_ACCELERATION.md, rust/ |
+| Studio | docs/WEB_UI.md, web/ |
+| Dependencies | pyproject.toml, lockfiles |
+| Verification | tests/, .github/workflows/ |
+| User documentation | wiki/ |
 
-## Layout
+## Execute
 
-- `src/ocr_foundry/` — CLI, rendering, normalization, augmentation, generation, storage.
-- `rust/` — optional `ocr-foundry-core` acceleration.
-- `configs/` — example generation and combine configs.
-- `tests/` — pytest suite.
-- `docs/` — detailed reference docs.
-- `wiki/` — source for the GitHub wiki.
+- Work autonomously within the authorized scope.
+- Prefer root-cause fixes over workarounds.
+- Minimize complexity, dependencies, and unnecessary abstractions.
+- Reuse existing implementations before introducing new ones.
+- Use uv for Python and npm for frontend dependency management.
+- Introduce Rust only where measured benefits justify its complexity.
+- Preserve public interfaces and downstream compatibility.
+- Preserve CLI > YAML > built-in default configuration precedence.
+- Trace option changes across CLI, configuration, library, and Studio.
+- Preserve unrelated changes; avoid destructive Git operations.
+- Do not leave placeholders, fake success paths, or silent failures.
+- Do not mix unrelated cleanup into behavioral changes.
 
-## Invariants
+## Data Integrity
 
-- OCR labels must match the text represented by the rendered image.
-- Augmentations may degrade appearance, not silently change label semantics.
-- Keep Khmer normalization behavior explicit and tested.
-- CLI flags override YAML values; YAML overrides built-in defaults.
-- Seeded generation should stay reproducible where the pipeline promises determinism.
-- Dataset splits must remain disjoint according to their documented semantics.
-- Variable-height rendering must not clip glyphs.
-- Rust acceleration is optional. Preserve a compatible Python fallback.
+- Preserve semantic agreement between rendered images and OCR labels.
+- Make intentional normalization and label transformations explicit.
+- Verify glyph coverage, shaping, clipping, and combining-mark placement.
+- Test affected scripts and mixed-script combinations.
+- Preserve geometric agreement between images and annotations.
+- Verify reading order, bounding boxes, polygons, and table annotations when modifying document generation.
+- Prevent leakage across dataset splits.
+- Preserve documented split membership, ordering, metadata, and storage contracts unless explicitly authorized to change them.
+- Use licensed corpora, fonts, and source images.
+- Record provenance for externally sourced data.
+- Keep generated datasets, local environments, and build artifacts outside version control.
 
-## Working rules
+## Reproducibility and Evaluation
 
-Inspect the relevant implementation and tests before editing.
+- Route randomness through the existing seeded pipeline.
+- Preserve determinism within documented guarantees.
+- Verify seeded generation across worker counts when affected.
+- Record seeds, configurations, input hashes, and runtime dependencies.
+- Establish baselines, metrics, and acceptance gates before experiments.
+- Preserve frozen benchmark manifests and evaluation protocols.
+- Never modify references or thresholds to accommodate a candidate.
+- Keep synthetic and real-world evaluation cohorts distinguishable.
+- Compare candidates under equivalent experimental conditions.
+- Report relevant per-script and degradation-specific results.
+- Never equate successful generation with improved OCR accuracy.
+- Support improvement claims with downstream empirical evidence.
+- Report negative, inconclusive, and failed experiments.
 
-Keep changes scoped. Don't mix unrelated cleanup into behavioral work.
+## Performance and Native Acceleration
 
-When adding or changing an option, update its parser/config path, tests, example config where useful, and affected docs.
+- Profile before optimizing.
+- Measure throughput, latency, and memory under representative workloads.
+- Preserve a functional Python fallback.
+- Verify that the intended execution backend is actually active.
+- Test native and fallback implementations independently.
+- Preserve parameter semantics and documented numerical tolerances.
+- Keep concurrency, memory consumption, and output buffering bounded.
+- Reject optimizations that compromise correctness or data integrity.
 
-When touching Rust acceleration, check the Python fallback and boundary in `src/ocr_foundry/_rust_accel.py`.
+## Studio
 
-Don't add generated datasets, fonts, build output, or local environments to the repository.
+- Preserve consistency between Studio and CLI behavior.
+- Reuse existing components and visual conventions.
+- Keep long-running operations observable and cancellable.
+- Handle loading, progress, errors, and partial failures.
+- Validate external paths, files, and requests.
+- Preserve accessibility and responsive behavior.
+- Inspect actual browser output for visual changes.
+- Verify packaged frontend assets when changing distribution behavior.
 
-## Validation
+## Verify
 
-For Python changes:
+- Reproduce reported failures before fixing them where possible.
+- Add regression tests for changed behavior.
+- Run targeted checks first; expand according to change impact.
+- Follow current CI workflows rather than duplicated commands.
+- Generate and inspect representative samples for rendering changes.
+- Verify labels, annotations, and exported artifacts.
+- Test affected CLI, library, Studio, and packaging boundaries.
+- Inspect the final diff for unintended modifications.
+- Never weaken assertions or skip tests to conceal failures.
+- Never report unexecuted checks as passing.
 
-```bash
-uv sync --extra dev
-uv run ruff check .
-uv run pytest --cov=ocr_foundry --cov-report=term-missing
-uv run ty check
-```
+## Documentation
 
-`ty` is currently informational in CI.
+- Update documentation when behavior or contracts change.
+- Update affected configuration examples.
+- Record experimental outcomes in their designated documents.
+- Keep wiki source consistent with implemented behavior.
+- Distinguish historical proposals from current capabilities.
+- Avoid duplicating project facts across documentation.
+- Keep AGENTS.md focused on agent behavior.
 
-For Rust changes:
+## Anti-Slop
 
-```bash
-cd rust
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo build --release
-```
+Load applicable skills when available:
 
-Existing Rust format or clippy debt may be non-blocking in CI. Don't introduce new failures.
+- antislop: all work.
+- antislop-code: code comments.
+- antislop-copywriting: documentation and prose.
+- antislop-ui and antislop-human: interface changes.
 
-Run focused tests while iterating, then the relevant full checks before claiming completion.
+Comments must explain non-obvious constraints, invariants, or decisions. Avoid redundant prose, speculative features, unnecessary abstractions, decorative interfaces, and unsupported claims.
+
+## Deliver
+
+Before declaring completion, report:
+
+- Outcome and relevant changes.
+- Evidence against acceptance criteria.
+- Verification performed and results.
+- Remaining failures, limitations, and assumptions.
+
+Commit, push, or open pull requests according to task authorization. Publish packages and releases only when authorized.
+
+Completion requires evidence, not confidence.
