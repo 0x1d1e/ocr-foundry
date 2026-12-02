@@ -105,7 +105,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           <button
             type="button"
             onClick={onRetry}
-            className="btn mt-4 px-4 py-2 text-xs font-semibold text-ink "
+            className="btn-primary mt-4"
           >
             Retry Loading Dataset
           </button>
@@ -118,7 +118,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     return (
       <div className="mx-auto max-w-4xl px-6 py-16 text-center text-sm text-graphite">
         <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-semibold text-ink">
-          Template Sample Gallery
+          Template Gallery
         </h1>
         <p className="mt-2">Loading template gallery...</p>
       </div>
@@ -146,7 +146,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
             <h1 id="studio-view-title" tabIndex={-1} className="studio-title font-sans text-lg font-bold tracking-tight text-ink">
-              Template Sample Gallery
+              Template Gallery
             </h1>
             <p className="mt-0.5 text-xs text-graphite">
               One deterministic sample per template across all {TEMPLATE_CATALOG.length} layouts. Click any card to inspect exact DOM ground truth or launch in 3D Capture Lab.
@@ -169,7 +169,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
         {/* Filter Controls Row */}
         <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[210px] flex-1 max-w-xs">
+          <div className="relative min-w-0 max-w-xs flex-[1_1_13rem]">
             <Search aria-hidden="true" className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-graphite" />
             <input
               type="search"
@@ -177,7 +177,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search template name, category, ID..."
               aria-label="Search template gallery"
-              className="w-full border border-rules bg-paper py-1.5 pr-3 pl-8 text-xs text-ink placeholder:text-graphite "
+              className="studio-field w-full bg-paper py-1.5 pr-3 pl-8 text-ink"
             />
           </div>
 
@@ -200,6 +200,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               <button
                 key={m}
                 type="button"
+                aria-pressed={captureFilter === m}
                 onClick={() => setCaptureFilter(m)}
                 className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
  captureFilter === m
@@ -217,6 +218,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               <button
                 key={l}
                 type="button"
+                aria-pressed={langFilter === l}
                 onClick={() => setLangFilter(l)}
                 className={`whitespace-nowrap px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
  langFilter === l

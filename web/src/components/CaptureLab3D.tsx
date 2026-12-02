@@ -492,7 +492,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="section-label">Stage B</p>
-            <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-sm font-semibold text-ink">
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title studio-title-compact text-ink">
               3D Capture Lab
             </h1>
           </div>
@@ -501,7 +501,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
               aria-label="Switch 3D Lab sample template"
               value={annotation?.id ?? ''}
               onChange={(e) => onSelectPage(e.target.value)}
-              className="max-w-[260px] border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink "
+              className="max-w-[min(100%,260px)] border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
             >
               {annotation && !pages.some((p) => p.id === annotation.id) && (
                 <option value={annotation.id}>
@@ -539,6 +539,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
         <div className="flex justify-center">
           <button
             type="button"
+            aria-expanded={dockOpen}
             onClick={() => setDockOpen((o) => !o)}
             className="inline-flex items-center gap-1.5 border border-b-0 border-ink bg-paper px-3.5 py-1 text-[11px] font-medium text-ink hover:text-cobalt"
           >
@@ -548,10 +549,10 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
         </div>
 
         {dockOpen && (
-          <div className=" border border-ink bg-paper px-5 py-3.5 text-xs text-ink ">
+          <div className="capture-controls border border-ink bg-paper px-3 py-3.5 text-xs text-ink sm:px-5">
             {/* Row 1: Presets, Desk Surface, Toggles */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className="text-[11px] text-graphite">Presets:</span>
                 <button
                   type="button"

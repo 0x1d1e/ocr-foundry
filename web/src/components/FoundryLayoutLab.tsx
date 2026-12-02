@@ -157,17 +157,16 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-6">
-      <div className="border-b border-rules pb-4">
-        <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">Page Layout Composer (`ocr-foundry layout`)</h1>
-        <p className="mt-1 text-sm text-graphite">
-          Compose lines into multi-column pages or tables with <code className="font-mono text-xs">LayoutConfig</code>,
-          horizontal/vertical writing modes, word/baseline/polygon annotations, and geometric/photometric warps.
-        </p>
-      </div>
+    <div className="studio-page space-y-5">
+      <header className="studio-page-header">
+        <div>
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title">Page Layout</h1>
+          <p>Compose pages and tables, adjust writing direction and distortions, and inspect word and baseline annotations.</p>
+        </div>
+      </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={runPreview} className="space-y-4 border border-rules bg-paper p-5">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[390px_minmax(0,1fr)]">
+        <form onSubmit={runPreview} className="studio-panel studio-form space-y-4">
           <div>
             <label htmlFor="layout-corpus" className="block text-xs font-semibold text-ink">
               Page Lines (one line per row)
@@ -180,6 +179,17 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               className="mt-1 w-full border border-rules px-2.5 py-2 font-mono text-xs text-ink "
             />
           </div>
+
+          <button type="submit" disabled={busy} className="btn-primary w-full">
+            {busy ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Play aria-hidden="true" className="size-4" />}
+            {busy ? 'Composing page…' : 'Preview page layout'}
+          </button>
+
+          {error && (
+            <div role="alert" className="border border-rules bg-paper-alt p-3 text-sm">
+              {error}
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-2.5 text-xs">
             <label>
@@ -214,7 +224,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
             </label>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <label>
               <span className="font-medium text-ink">Line H</span>
               <input
@@ -441,38 +451,26 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="btn flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-ink disabled:opacity-60"
-          >
-            {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
-            {busy ? 'Composing Page...' : 'Preview Page Layout'}
-          </button>
-
-          {error && (
-            <div role="alert" className=" border border-cobalt bg-paper-alt p-3 text-xs text-ink">
-              {error}
-            </div>
-          )}
-
           {/* Batch layout job */}
-          <div className="space-y-2 border-t border-rules pt-3 text-xs">
-            <div className="font-semibold text-ink">Batch Layout Job ({capabilities?.workspace || './output'})</div>
+          <div className="space-y-2 border-t border-rules pt-3 text-sm">
+            <h2 className="studio-section-title">Batch layout</h2>
+            <p className="break-words text-graphite">Workspace {capabilities?.workspace || './output'}</p>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={jobOutputDir}
                 onChange={(e) => setJobOutputDir(e.target.value)}
-                placeholder="output subdir"
-                className=" border border-rules px-2 py-1 font-mono"
+                aria-label="Batch output subdirectory"
+                placeholder="Output subdirectory"
+                className="w-full px-2 py-1 font-mono"
               />
               <input
                 type="text"
                 value={jobCorpusPath}
                 onChange={(e) => setJobCorpusPath(e.target.value)}
-                placeholder="corpus path (opt)"
-                className=" border border-rules px-2 py-1 font-mono"
+                aria-label="Batch corpus path (optional)"
+                placeholder="Corpus path (optional)"
+                className="w-full px-2 py-1 font-mono"
               />
             </div>
             <button
@@ -494,7 +492,8 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
         </form>
 
         {/* Preview Panel */}
-        <div className=" border border-rules bg-paper p-5">
+        <section aria-labelledby="layout-preview-title" className="studio-panel">
+          <h2 id="layout-preview-title" className="studio-section-title mb-4 border-b border-rules pb-3">Preview</h2>
           {!preview ? (
             <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-graphite">
               <p className="font-medium text-ink">Configure layout geometry and click Preview Page Layout</p>
@@ -536,7 +535,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               )}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -7,7 +7,6 @@ import {
   Loader2,
   Play,
   Rocket,
-  Sliders,
 } from 'lucide-react';
 import {
   CapabilitiesResponse,
@@ -98,6 +97,16 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
   const [batchJob, setBatchJob] = useState<JobStatusResponse | null>(null);
   const [batchError, setBatchError] = useState<string | null>(null);
   const pollRef = useRef<number | null>(null);
+  const verifyHeading = useRef<HTMLHeadingElement>(null);
+  const batchHeading = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    if (verifyOpen) verifyHeading.current?.focus();
+  }, [verifyOpen]);
+
+  useLayoutEffect(() => {
+    if (batchOpen) batchHeading.current?.focus();
+  }, [batchOpen]);
 
   useEffect(() => {
     return () => {
@@ -153,8 +162,8 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
     return out;
   };
 
-  const runPreview = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const runPreview = async (e: React.FormEvent) => {
+    e.preventDefault();
     setPreviewBusy(true);
     setPreviewError(null);
     try {
@@ -284,52 +293,52 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
   const ctc = preview?.diagnostics?.ctc;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-rules pb-4">
+    <div className="studio-page space-y-5">
+      <header className="studio-page-header">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">Line Synthesis &amp; Verify Lab</h1>
-            <span className=" bg-paper-alt px-2 py-0.5 font-mono text-[11px] font-medium text-ink">
-              {capabilities?.foundry?.rust_accel ? 'Rust + Python' : 'Pure Python'}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-graphite">
-            Interactive <code className="font-mono text-xs">ImageRenderer</code> playground with Khmer normalization,
-            CTC feasibility bounds, isolated 46-method verification, and batch dataset launcher.
-          </p>
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title">Line Lab</h1>
+          <p>Render a Khmer or English line, compare the clean and augmented images, and check the OCR label.</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            aria-expanded={verifyOpen}
+            aria-controls="line-verification"
             onClick={() => setVerifyOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors ${
- verifyOpen ? 'border-cobalt bg-paper-alt text-deep-cobalt' : 'border-rules bg-paper text-ink hover:bg-paper-alt'
- }`}
+            className="btn"
           >
-            <FlaskConical aria-hidden="true" className="h-3.5 w-3.5" />
-            Verify Strip (46)
+            <FlaskConical aria-hidden="true" className="size-4" />
+            Verify methods
           </button>
           <button
             type="button"
+            aria-expanded={batchOpen}
+            aria-controls="line-batch"
             onClick={() => setBatchOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors ${
- batchOpen ? 'border-cobalt bg-paper-alt text-deep-cobalt' : 'border-rules bg-paper text-ink hover:bg-paper-alt'
- }`}
+            className="btn"
           >
-            <Rocket aria-hidden="true" className="h-3.5 w-3.5" />
-            Batch Generate
+            <Rocket aria-hidden="true" className="size-4" />
+            Generate batch
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Main Split: Controls + Live Clean/Augmented Preview & Diagnostics */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={runPreview} className="space-y-4 border border-rules bg-paper p-5">
-          <div>
-            <div className="flex items-center justify-between">
-              <label htmlFor="line-text" className="text-xs font-semibold text-ink">
-                Input Text Line
+      <form
+        onSubmit={runPreview}
+        onInvalidCapture={(event) => {
+          let details = (event.target as HTMLElement).closest('details');
+          while (details) {
+            details.open = true;
+            details = details.parentElement?.closest('details') ?? null;
+          }
+        }}
+        className="line-workspace studio-form"
+      >
+        <div className="studio-panel space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="line-text" className="font-semibold text-ink">
+                Text to render
               </label>
               <select
                 aria-label="Load sample line"
@@ -337,164 +346,176 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                 onChange={(e) => {
                   if (e.target.value) setText(e.target.value);
                 }}
-                className=" border border-rules bg-paper-alt px-2 py-0.5 text-[11px] text-graphite"
+                className="w-40 px-2.5 text-ink"
               >
-                <option value="">Load preset...</option>
+                <option value="">Load sample…</option>
                 {SAMPLE_LINES.map((s, idx) => (
                   <option key={idx} value={s}>
                     {s.slice(0, 36)}
                   </option>
                 ))}
               </select>
+          </div>
+          <textarea
+            id="line-text"
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="block w-full px-3 py-2"
+          />
+          <button type="submit" disabled={previewBusy} className="btn-primary w-full">
+            {previewBusy ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Play aria-hidden="true" className="size-4" />}
+            {previewBusy ? 'Rendering…' : 'Render preview'}
+          </button>
+          {previewError && (
+            <p role="alert" className="border border-rules bg-paper-alt p-3 text-sm">{previewError}</p>
+          )}
+        </div>
+
+        <div className="line-settings studio-panel order-last">
+          <h2 className="studio-section-title mb-2">Render settings</h2>
+          <details>
+            <summary>Language, font &amp; image</summary>
+            <div className="space-y-3 pb-3">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Normalizer</span>
+                  <select
+                    value={normalizer}
+                    onChange={(e) => setNormalizer(e.target.value as typeof normalizer)}
+                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  >
+                    {(foundryInfo?.normalizers?.length
+                      ? foundryInfo.normalizers
+                      : [
+                          { id: 'legacy-khmer', label: 'legacy-khmer' },
+                          { id: 'nfc', label: 'nfc' },
+                          { id: 'none', label: 'none' },
+                        ]
+                    ).map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.label || n.id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Language Pool</span>
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as typeof language)}
+                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="mixed">mixed</option>
+                    <option value="khmer">khmer</option>
+                    <option value="english">english</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Font Pool</span>
+                  <select
+                    value={fontPool}
+                    onChange={(e) => {
+                      setFontPool(e.target.value);
+                      setFontPath('');
+                    }}
+                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">Auto ({language})</option>
+                    {poolNames.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Font Override</span>
+                  <select
+                    value={fontPath}
+                    onChange={(e) => setFontPath(e.target.value)}
+                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">Random ({availableFonts.length})</option>
+                    {availableFonts.map((f) => (
+                      <option key={f.path} value={f.path}>
+                        {f.name || f.path.split('/').pop()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Height (px)</span>
+                  <input
+                    type="number"
+                    min={16}
+                    max={256}
+                    value={imageHeight}
+                    onChange={(e) => setImageHeight(Math.max(16, Number(e.target.value)))}
+                    className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Color Mode</span>
+                  <select
+                    value={colorMode}
+                    onChange={(e) => setColorMode(Number(e.target.value) as 1 | 3)}
+                    className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
+                  >
+                    <option value={3}>RGB (3ch)</option>
+                    <option value={1}>Gray (1ch)</option>
+                  </select>
+                </label>
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Seed</span>
+                  <input
+                    type="number"
+                    value={seed}
+                    onChange={(e) => setSeed(Number(e.target.value))}
+                    className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs">
+                  <span className="font-semibold text-ink">Background Mode</span>
+                  <select
+                    value={bgColorMode}
+                    onChange={(e) => setBgColorMode(e.target.value)}
+                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  >
+                    {(foundryInfo?.bg_color_modes?.length ? foundryInfo.bg_color_modes : BG_COLOR_MODES).map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="mt-5 flex cursor-pointer items-center gap-2 text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={multilingual}
+                    onChange={(e) => setMultilingual(e.target.checked)}
+                    className="h-3.5 w-3.5 border-rules text-deep-cobalt"
+                  />
+                  <span>Multilingual RAQM</span>
+                </label>
+              </div>
+
             </div>
-            <textarea
-              id="line-text"
-              rows={2}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              className="mt-1.5 w-full border border-rules px-3 py-2 text-sm text-ink "
-            />
-          </div>
+          </details>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Normalizer</span>
-              <select
-                value={normalizer}
-                onChange={(e) => setNormalizer(e.target.value as typeof normalizer)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-              >
-                {(foundryInfo?.normalizers?.length
-                  ? foundryInfo.normalizers
-                  : [
-                      { id: 'legacy-khmer', label: 'legacy-khmer' },
-                      { id: 'nfc', label: 'nfc' },
-                      { id: 'none', label: 'none' },
-                    ]
-                ).map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.label || n.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Language Pool</span>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as typeof language)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-              >
-                <option value="mixed">mixed</option>
-                <option value="khmer">khmer</option>
-                <option value="english">english</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Font Pool</span>
-              <select
-                value={fontPool}
-                onChange={(e) => {
-                  setFontPool(e.target.value);
-                  setFontPath('');
-                }}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-              >
-                <option value="">Auto ({language})</option>
-                {poolNames.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Font Override</span>
-              <select
-                value={fontPath}
-                onChange={(e) => setFontPath(e.target.value)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-              >
-                <option value="">Random ({availableFonts.length})</option>
-                {availableFonts.map((f) => (
-                  <option key={f.path} value={f.path}>
-                    {f.name || f.path.split('/').pop()}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Height (px)</span>
-              <input
-                type="number"
-                min={16}
-                max={256}
-                value={imageHeight}
-                onChange={(e) => setImageHeight(Math.max(16, Number(e.target.value)))}
-                className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
-              />
-            </label>
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Color Mode</span>
-              <select
-                value={colorMode}
-                onChange={(e) => setColorMode(Number(e.target.value) as 1 | 3)}
-                className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
-              >
-                <option value={3}>RGB (3ch)</option>
-                <option value={1}>Gray (1ch)</option>
-              </select>
-            </label>
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Seed</span>
-              <input
-                type="number"
-                value={seed}
-                onChange={(e) => setSeed(Number(e.target.value))}
-                className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs">
-              <span className="font-semibold text-ink">Background Mode</span>
-              <select
-                value={bgColorMode}
-                onChange={(e) => setBgColorMode(e.target.value)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-              >
-                {(foundryInfo?.bg_color_modes?.length ? foundryInfo.bg_color_modes : BG_COLOR_MODES).map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-5 flex cursor-pointer items-center gap-2 text-xs text-ink">
-              <input
-                type="checkbox"
-                checked={multilingual}
-                onChange={(e) => setMultilingual(e.target.checked)}
-                className="h-3.5 w-3.5 border-rules text-deep-cobalt"
-              />
-              <span>Multilingual RAQM</span>
-            </label>
-          </div>
-
-          {/* Decorations & Text Effects */}
-          <details className=" border border-rules bg-paper-alt p-3">
-            <summary className="cursor-pointer text-xs font-semibold text-ink">
-              Decorations ({decoCatalog.length}) &amp; Text Effects ({effectCatalog.length})
-            </summary>
-            <div className="mt-2.5 space-y-2.5 text-xs">
-              <div className="grid grid-cols-2 gap-1.5">
+          <details>
+            <summary>Decorations &amp; text effects</summary>
+            <div className="space-y-2.5 pb-3">
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                 {decoCatalog.map((d) => {
                   const active = (decoProb[d.name] ?? 0) > 0;
                   return (
@@ -507,14 +528,14 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                         }
                         className="h-3.5 w-3.5 border-rules text-deep-cobalt"
                       />
-                      <span className="truncate capitalize">{d.name}</span>
+                      <span className="capitalize">{d.name}</span>
                     </label>
                   );
                 })}
               </div>
               <div className="border-t border-rules pt-2">
-                <div className="mb-1 text-[11px] font-medium text-graphite">Text Effect (first hit wins)</div>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="mb-1 text-sm text-graphite">The first selected effect is applied.</div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                   {effectCatalog.map((ef) => {
                     const active = (effectProb[ef.name] ?? 0) > 0;
                     return (
@@ -527,7 +548,7 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                           }
                           className="h-3 w-3 border-rules text-deep-cobalt"
                         />
-                        <span className="truncate capitalize">{ef.name}</span>
+                        <span className="capitalize">{ef.name}</span>
                       </label>
                     );
                   })}
@@ -536,415 +557,401 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
             </div>
           </details>
 
-          {/* 28 Isolated Augmentations */}
-          <details className=" border border-rules bg-paper-alt p-3" open>
-            <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-ink">
-              <span className="inline-flex items-center gap-1.5">
-                <Sliders aria-hidden="true" className="h-3.5 w-3.5 text-graphite" />
-                Isolated Augmentations ({augCatalog.length})
-              </span>
-              <span className="font-mono text-[11px] text-graphite">
-                {Object.values(augState).filter((s) => s.enabled).length} active
-              </span>
+          <details>
+            <summary>
+              Augmentations <span className="ml-1 text-xs font-normal text-graphite">({Object.values(augState).filter((s) => s.enabled).length} active)</span>
             </summary>
-            <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
+            <div className="max-h-80 space-y-2 overflow-y-auto px-1 pb-3">
               {augCatalog.map((m) => {
                 const st = augState[m.name] ?? { enabled: false, prob: 0.3, min: m.default_min, max: m.default_max };
                 const step = m.range_unit === 'px' || m.range_unit === 'pixels' ? 1 : 0.05;
                 return (
-                  <div key={m.name} className=" border border-rules bg-paper px-2 py-1.5" title={m.description}>
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="flex cursor-pointer items-center gap-1.5 font-medium text-ink">
+                  <div key={m.name} className="space-y-1 border border-rules bg-paper-alt px-2.5 py-2" title={m.description}>
+                    <label className="flex cursor-pointer items-center gap-1.5 font-medium text-ink">
+                      <input
+                        type="checkbox"
+                        checked={st.enabled}
+                        onChange={(e) =>
+                          setAugState((prev) => ({
+                            ...prev,
+                            [m.name]: { ...st, enabled: e.target.checked },
+                          }))
+                        }
+                        className="h-3.5 w-3.5 border-rules text-deep-cobalt"
+                      />
+                      <span className="font-mono">{m.name}</span>
+                    </label>
+                    {st.enabled && (
+                      <div className="grid grid-cols-3 gap-2 text-graphite">
+                        <label className="grid gap-1">Probability
                         <input
-                          type="checkbox"
-                          checked={st.enabled}
+                          aria-label={`${m.name} probability`}
+                          type="number"
+                          step={0.05}
+                          min={0}
+                          max={1}
+                          value={st.prob}
                           onChange={(e) =>
                             setAugState((prev) => ({
                               ...prev,
-                              [m.name]: { ...st, enabled: e.target.checked },
+                              [m.name]: { ...st, prob: Number(e.target.value) },
                             }))
                           }
-                          className="h-3.5 w-3.5 border-rules text-deep-cobalt"
+                          className="w-full px-1.5 font-mono"
                         />
-                        <span className="font-mono">{m.name}</span>
-                      </label>
-                      {st.enabled && (
-                        <div className="flex items-center gap-1 font-mono text-[10.5px] text-graphite">
-                          <span>p</span>
-                          <input
-                            type="number"
-                            step={0.05}
-                            min={0}
-                            max={1}
-                            value={st.prob}
-                            onChange={(e) =>
-                              setAugState((prev) => ({
-                                ...prev,
-                                [m.name]: { ...st, prob: Number(e.target.value) },
-                              }))
-                            }
-                            className="w-12 border border-rules px-1 py-0.5 text-right"
-                          />
-                          <span>min</span>
-                          <input
-                            type="number"
-                            step={step}
-                            value={st.min}
-                            onChange={(e) =>
-                              setAugState((prev) => ({
-                                ...prev,
-                                [m.name]: { ...st, min: Number(e.target.value) },
-                              }))
-                            }
-                            className="w-12 border border-rules px-1 py-0.5 text-right"
-                          />
-                          <span>max</span>
-                          <input
-                            type="number"
-                            step={step}
-                            value={st.max}
-                            onChange={(e) =>
-                              setAugState((prev) => ({
-                                ...prev,
-                                [m.name]: { ...st, max: Number(e.target.value) },
-                              }))
-                            }
-                            className="w-12 border border-rules px-1 py-0.5 text-right"
-                          />
-                        </div>
-                      )}
-                    </div>
+                        </label>
+                        <label className="grid gap-1">Min
+                        <input
+                          aria-label={`${m.name} minimum intensity`}
+                          type="number"
+                          step={step}
+                          value={st.min}
+                          onChange={(e) =>
+                            setAugState((prev) => ({
+                              ...prev,
+                              [m.name]: { ...st, min: Number(e.target.value) },
+                            }))
+                          }
+                          className="w-full px-1.5 font-mono"
+                        />
+                        </label>
+                        <label className="grid gap-1">Max
+                        <input
+                          aria-label={`${m.name} maximum intensity`}
+                          type="number"
+                          step={step}
+                          value={st.max}
+                          onChange={(e) =>
+                            setAugState((prev) => ({
+                              ...prev,
+                              [m.name]: { ...st, max: Number(e.target.value) },
+                            }))
+                          }
+                          className="w-full px-1.5 font-mono"
+                        />
+                        </label>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </details>
 
-          <button
-            type="submit"
-            disabled={previewBusy}
-            className="btn flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-ink transition-colors disabled:opacity-60"
-          >
-            {previewBusy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
-            {previewBusy ? 'Rendering Line...' : 'Render Clean vs Augmented'}
-          </button>
+        </div>
 
-          {previewError && (
-            <div role="alert" className=" border border-cobalt bg-paper-alt p-3 text-xs text-ink">
-              {previewError}
+        <section aria-labelledby="line-preview-title" className="line-preview studio-panel">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rules pb-3">
+            <h2 id="line-preview-title" className="studio-section-title">Preview</h2>
+            <span role="status" className="text-sm text-graphite">
+              {previewBusy ? 'Rendering line…' : preview && !previewError ? 'Preview ready' : ''}
+            </span>
+          </div>
+          {!preview ? (
+            <div className="flex min-h-36 items-center justify-center border border-dashed border-rules bg-paper-alt px-4 py-6 text-center text-sm text-graphite">
+              Clean and augmented images will appear here when you render the line.
+            </div>
+          ) : (
+            <div className="studio-enter space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">Label:</span>
+                  <code className="min-w-0 max-w-full bg-paper-alt px-2 py-0.5 font-mono text-sm [overflow-wrap:anywhere] text-ink">{preview.label}</code>
+                  {preview.applied_augmentation && (
+                    <span className=" bg-paper-alt px-2 py-0.5 font-mono font-medium text-deep-cobalt">
+                      {preview.applied_augmentation}
+                      {preview.augmentation_intensity != null ? ` @ ${preview.augmentation_intensity.toFixed(2)}` : ''}
+                    </span>
+                  )}
+                </div>
+                <div className="font-mono text-graphite tabular-nums">
+                  {preview.width}×{preview.height} px
+                  {preview.font ? ` · ${preview.font.split('/').pop()}` : ''}
+                </div>
+              </div>
+
+              <div className="grid gap-3">
+                <figure className="min-w-0 border border-rules bg-paper-alt p-3">
+                  <figcaption className="mb-2 text-sm font-semibold">Clean</figcaption>
+                  <div className="flex min-h-[84px] items-center justify-center border border-rules bg-paper p-2">
+                    <img src={preview.clean_data_url} alt="Line before augmentation" className="max-w-full" />
+                  </div>
+                </figure>
+                <figure className="min-w-0 border border-rules bg-paper-alt p-3">
+                  <figcaption className="mb-2 text-sm font-semibold">
+                    Augmented {preview.applied_augmentation ? `(${preview.applied_augmentation})` : '(no augmentation applied)'}
+                  </figcaption>
+                  <div className="flex min-h-[84px] items-center justify-center border border-rules bg-paper p-2">
+                    <img src={preview.augmented_data_url} alt="Line after the augmentation step" className="max-w-full" />
+                  </div>
+                </figure>
+              </div>
+
+              {profile && ctc && (
+                <div className="grid grid-cols-1 gap-4 border-t border-rules pt-4 xl:grid-cols-2">
+                  <div>
+                    <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Activity aria-hidden="true" className="h-3.5 w-3.5 text-deep-cobalt" />
+                      Script Complexity Profile
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                      {[
+                        ['Chars', profile.char_count],
+                        ['Clusters', profile.cluster_count],
+                        ['Coeng Stacks', profile.coeng_stacks],
+                        ['Multi-Coeng', profile.multiple_coeng_stacks],
+                        ['Marks/Vowels', profile.marks_diacritics],
+                        ['Transitions', profile.script_transitions],
+                      ].map(([lbl, val]) => (
+                        <div key={String(lbl)} className=" border border-rules bg-paper-alt px-2.5 py-1.5">
+                          <div className="font-mono text-sm font-bold text-ink">{val}</div>
+                          <div className="text-[11px] text-graphite">{lbl}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink">
+                      <span>CTC Temporal Feasibility (stride {ctc.stride ?? 4})</span>
+                      <span
+                        className="inline-flex items-center gap-1 font-mono text-ink"
+                      >
+                        {ctc.feasible ? (
+                          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        ) : (
+                          <AlertCircle aria-hidden="true" className="h-3.5 w-3.5" />
+                        )}
+                        {ctc.feasible ? 'FEASIBLE' : 'UNDERFLOW'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                      <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
+                        <div className="font-mono text-sm font-bold text-ink">{ctc.ctc_min_frames}</div>
+                        <div className="text-[11px] text-graphite">Min Frames</div>
+                      </div>
+                      <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
+                        <div className="font-mono text-sm font-bold text-ink">{ctc.available_frames}</div>
+                        <div className="text-[11px] text-graphite">Avail Frames</div>
+                      </div>
+                      <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
+                        <div className="font-mono text-sm font-bold text-ink">
+                          {ctc.headroom >= 0 ? '+' : ''}
+                          {ctc.headroom}
+                        </div>
+                        <div className="text-[11px] text-graphite">Headroom</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-        </form>
+        </section>
+      </form>
 
-        {/* Right Output Canvas & Diagnostics */}
-        <div className="space-y-5">
-          <div className=" border border-rules bg-paper p-5">
-            {!preview ? (
-              <div className="flex min-h-[260px] flex-col items-center justify-center text-center text-sm text-graphite">
-                <p className="font-medium text-ink">Render a line to compare Clean vs Augmented output</p>
-                <p className="mt-1 max-w-md text-xs text-graphite">
-                  Adjust normalizer, font pool, decorations, or isolated augmentations on the left and click Render.
+      <div id="line-verification" hidden={!verifyOpen}>
+        {verifyOpen && (
+          <section aria-labelledby="line-verify-title" className="studio-panel studio-form studio-enter">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
+              <div>
+                <h2 ref={verifyHeading} tabIndex={-1} id="line-verify-title" className="studio-section-title line-followup-title">
+                  Verify methods
+                </h2>
+                <p className="text-sm text-graphite">
+                  Compare each selected method at minimum and maximum intensity. {verifySelected.size} of {allVerifyMethods.length} selected.
                 </p>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-ink">Label:</span>
-                    <code className=" bg-paper-alt px-2 py-0.5 font-mono text-ink">{preview.label}</code>
-                    {preview.applied_augmentation && (
-                      <span className=" bg-paper-alt px-2 py-0.5 font-mono font-medium text-deep-cobalt">
-                        {preview.applied_augmentation}
-                        {preview.augmentation_intensity != null ? ` @ ${preview.augmentation_intensity.toFixed(2)}` : ''}
-                      </span>
-                    )}
-                  </div>
-                  <div className="font-mono text-graphite tabular-nums">
-                    {preview.width}×{preview.height} px
-                    {preview.font ? ` · ${preview.font.split('/').pop()}` : ''}
-                  </div>
-                </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select
+                  aria-label="Filter verification methods"
+                  value={verifyFilter}
+                  onChange={(e) => setVerifyFilter(e.target.value as typeof verifyFilter)}
+                  className="px-2 py-1"
+                >
+                  <option value="all">All methods</option>
+                  <option value="aug">Augmentations</option>
+                  <option value="text_deco">Decorations</option>
+                  <option value="text_effect">Text effects</option>
+                </select>
+                <label className="inline-flex items-center gap-1">
+                  <span>MIN</span>
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={verifyMin}
+                    onChange={(e) => setVerifyMin(Number(e.target.value))}
+                    className="w-14 border border-rules px-1.5 py-1 font-mono"
+                  />
+                </label>
+                <label className="inline-flex items-center gap-1">
+                  <span>MAX</span>
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={verifyMax}
+                    onChange={(e) => setVerifyMax(Number(e.target.value))}
+                    className="w-14 border border-rules px-1.5 py-1 font-mono"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setVerifySelected(new Set(filteredVerifyMethods.map((m) => m.id)))}
+                  className="btn"
+                >
+                  Select visible
+                </button>
+                <button
+                  type="button"
+                  disabled={verifyBusy || verifySelected.size === 0}
+                  onClick={runVerifyStrip}
+                  className="btn-primary"
+                >
+                  {verifyBusy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+                  {verifyBusy ? 'Verifying…' : 'Run verification'}
+                </button>
+              </div>
+            </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className=" border border-rules bg-paper-alt p-3">
-                    <div className="mb-2 text-xs font-semibold text-ink">Clean Render</div>
-                    <div className="flex min-h-[84px] items-center justify-center overflow-auto border border-rules bg-paper p-2">
-                      <img src={preview.clean_data_url} alt="Clean line render" className="max-w-full" />
-                    </div>
-                  </div>
-                  <div className=" border border-rules bg-paper-alt p-3">
-                    <div className="mb-2 text-xs font-semibold text-ink">
-                      Augmented Render {preview.applied_augmentation ? `(${preview.applied_augmentation})` : '(clean fallback)'}
-                    </div>
-                    <div className="flex min-h-[84px] items-center justify-center overflow-auto border border-rules bg-paper p-2">
-                      <img src={preview.augmented_data_url} alt="Augmented line render" className="max-w-full" />
-                    </div>
-                  </div>
-                </div>
+            <div className="mt-3 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+              {filteredVerifyMethods.map((m) => {
+                const checked = verifySelected.has(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() =>
+                      setVerifySelected((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(m.id)) next.delete(m.id);
+                        else next.add(m.id);
+                        return next;
+                      })
+                    }
+                    className={` border px-2 py-0.5 font-mono text-[11px] ${
+                      checked
+                        ? 'border-cobalt bg-paper-alt font-semibold text-deep-cobalt'
+                        : 'border-rules bg-paper-alt text-graphite hover:bg-paper-alt'
+                    }`}
+                  >
+                    {m.id}
+                  </button>
+                );
+              })}
+            </div>
 
-                {profile && ctc && (
-                  <div className="grid grid-cols-1 gap-4 border-t border-rules pt-4 xl:grid-cols-2">
-                    <div>
-                      <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
-                        <Activity aria-hidden="true" className="h-3.5 w-3.5 text-deep-cobalt" />
-                        Script Complexity Profile
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-                        {[
-                          ['Chars', profile.char_count],
-                          ['Clusters', profile.cluster_count],
-                          ['Coeng Stacks', profile.coeng_stacks],
-                          ['Multi-Coeng', profile.multiple_coeng_stacks],
-                          ['Marks/Vowels', profile.marks_diacritics],
-                          ['Transitions', profile.script_transitions],
-                        ].map(([lbl, val]) => (
-                          <div key={String(lbl)} className=" border border-rules bg-paper-alt px-2.5 py-1.5">
-                            <div className="font-mono text-sm font-bold text-ink">{val}</div>
-                            <div className="text-[11px] text-graphite">{lbl}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink">
-                        <span>CTC Temporal Feasibility (stride {ctc.stride ?? 4})</span>
-                        <span
-                          className="inline-flex items-center gap-1 font-mono text-ink"
-                        >
-                          {ctc.feasible ? (
-                            <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
-                          ) : (
-                            <AlertCircle aria-hidden="true" className="h-3.5 w-3.5" />
-                          )}
-                          {ctc.feasible ? 'FEASIBLE' : 'UNDERFLOW'}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-                        <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
-                          <div className="font-mono text-sm font-bold text-ink">{ctc.ctc_min_frames}</div>
-                          <div className="text-[11px] text-graphite">Min Frames</div>
-                        </div>
-                        <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
-                          <div className="font-mono text-sm font-bold text-ink">{ctc.available_frames}</div>
-                          <div className="text-[11px] text-graphite">Avail Frames</div>
-                        </div>
-                        <div className=" border border-rules bg-paper-alt px-2.5 py-1.5">
-                          <div className="font-mono text-sm font-bold text-ink">
-                            {ctc.headroom >= 0 ? '+' : ''}
-                            {ctc.headroom}
-                          </div>
-                          <div className="text-[11px] text-graphite">Headroom</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
+            {verifyError && (
+              <div role="alert" className="mt-3 border border-cobalt bg-paper-alt p-2.5 text-xs text-ink">
+                {verifyError}
               </div>
             )}
-          </div>
 
-          {/* Isolated Verify MIN/MAX Method Strip */}
-          {verifyOpen && (
-            <div className=" border border-rules bg-paper p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-ink">
-                    Isolated MIN/MAX Verification ({verifySelected.size} selected / {allVerifyMethods.length} total)
-                  </h2>
-                  <p className="text-xs text-graphite">
-                    28 augmentations + 6 text_deco_* + 12 text_effect_* verified one at a time.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <select
-                    value={verifyFilter}
-                    onChange={(e) => setVerifyFilter(e.target.value as typeof verifyFilter)}
-                    className=" border border-rules bg-paper px-2 py-1"
-                  >
-                    <option value="all">All (46)</option>
-                    <option value="aug">Augmentations (28)</option>
-                    <option value="text_deco">Decorations (6)</option>
-                    <option value="text_effect">Text Effects (12)</option>
-                  </select>
-                  <label className="inline-flex items-center gap-1">
-                    <span>MIN</span>
-                    <input
-                      type="number"
-                      step={0.1}
-                      value={verifyMin}
-                      onChange={(e) => setVerifyMin(Number(e.target.value))}
-                      className="w-14 border border-rules px-1.5 py-1 font-mono"
-                    />
-                  </label>
-                  <label className="inline-flex items-center gap-1">
-                    <span>MAX</span>
-                    <input
-                      type="number"
-                      step={0.1}
-                      value={verifyMax}
-                      onChange={(e) => setVerifyMax(Number(e.target.value))}
-                      className="w-14 border border-rules px-1.5 py-1 font-mono"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setVerifySelected(new Set(filteredVerifyMethods.map((m) => m.id)))}
-                    className=" border border-rules px-2 py-1 hover:bg-paper-alt"
-                  >
-                    Select Visible
-                  </button>
-                  <button
-                    type="button"
-                    disabled={verifyBusy || verifySelected.size === 0}
-                    onClick={runVerifyStrip}
-                    className="btn inline-flex items-center gap-1.5 px-3 py-1 font-semibold text-ink disabled:opacity-50"
-                  >
-                    {verifyBusy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
-                    Run Verify
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-3 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-                {filteredVerifyMethods.map((m) => {
-                  const checked = verifySelected.has(m.id);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() =>
-                        setVerifySelected((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(m.id)) next.delete(m.id);
-                          else next.add(m.id);
-                          return next;
-                        })
-                      }
-                      className={` border px-2 py-0.5 font-mono text-[11px] ${
- checked
- ? 'border-cobalt bg-paper-alt font-semibold text-deep-cobalt'
- : 'border-rules bg-paper-alt text-graphite hover:bg-paper-alt'
- }`}
-                    >
-                      {m.id}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {verifyError && (
-                <div role="alert" className="mt-3 border border-cobalt bg-paper-alt p-2.5 text-xs text-ink">
-                  {verifyError}
-                </div>
-              )}
-
-              {verifyResults.length > 0 && (
-                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {verifyResults.map((res) => (
-                    <div key={res.method} className=" border border-rules bg-paper-alt p-2.5">
-                      <div className="mb-1.5 flex items-center justify-between text-xs">
-                        <span className="font-mono font-semibold text-ink">{res.method}</span>
-                        <span className="font-mono text-[11px] text-graphite">
-                          MIN {res.local_min} / MAX {res.local_max}
-                        </span>
-                      </div>
-                      <img src={res.comparison_data_url} alt={`Verify ${res.method}`} className="w-full border border-rules bg-paper" />
+            {verifyResults.length > 0 && (
+              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                {verifyResults.map((res) => (
+                  <div key={res.method} className=" border border-rules bg-paper-alt p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-mono font-semibold text-ink">{res.method}</span>
+                      <span className="font-mono text-[11px] text-graphite">
+                        MIN {res.local_min} / MAX {res.local_max}
+                      </span>
                     </div>
-                  ))}
-                </div>
+                    <img src={res.comparison_data_url} alt={`Verify ${res.method}`} className="w-full border border-rules bg-paper" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <div id="line-batch" hidden={!batchOpen}>
+        {batchOpen && (
+          <form aria-labelledby="line-batch-title" onSubmit={launchGenerateJob} className="studio-panel studio-form studio-enter">
+            <div className="border-b border-rules pb-3">
+              <h2 ref={batchHeading} tabIndex={-1} id="line-batch-title" className="studio-section-title line-followup-title">
+                Generate a batch
+              </h2>
+              <p className="text-sm break-words text-graphite">
+                Generate a dataset using the line above or a corpus file. Output goes under{' '}
+                <code className="font-mono">{capabilities?.workspace || './output'}</code>.
+              </p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+              <label>
+                <span className="font-medium text-ink">Output Subdir</span>
+                <input
+                  type="text"
+                  value={batchOutputDir}
+                  onChange={(e) => setBatchOutputDir(e.target.value)}
+                  className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
+                />
+              </label>
+              <label>
+                <span className="font-medium text-ink">Corpus Path (opt)</span>
+                <input
+                  type="text"
+                  value={batchCorpusPath}
+                  onChange={(e) => setBatchCorpusPath(e.target.value)}
+                  placeholder="uses input line if empty"
+                  className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
+                />
+              </label>
+              <label>
+                <span className="font-medium text-ink">Copies</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={batchCopies}
+                  onChange={(e) => setBatchCopies(Math.max(1, Number(e.target.value)))}
+                  className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
+                />
+              </label>
+              <label>
+                <span className="font-medium text-ink">Max Lines</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={batchMaxLines}
+                  onChange={(e) => setBatchMaxLines(Math.max(1, Number(e.target.value)))}
+                  className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
+                />
+              </label>
+              <label>
+                <span className="font-medium text-ink">Storage</span>
+                <select
+                  value={batchStorage}
+                  onChange={(e) => setBatchStorage(e.target.value as typeof batchStorage)}
+                  className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
+                >
+                  <option value="both">both (raw+lmdb)</option>
+                  <option value="raw">raw</option>
+                  <option value="lmdb">lmdb</option>
+                </select>
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button type="submit" className="btn-primary">
+                <Rocket aria-hidden="true" className="size-4" />
+                Start batch job
+              </button>
+              {batchJob && (
+                <span className="font-mono text-xs text-ink">
+                  Job {batchJob.id}: <strong>{batchJob.status}</strong>
+                  {batchJob.result?.output_dir ? ` -> ${String(batchJob.result.output_dir)}` : ''}
+                  {batchJob.error ? ` (${batchJob.error})` : ''}
+                </span>
               )}
             </div>
-          )}
-
-          {/* Batch Generate Launcher */}
-          {batchOpen && (
-            <form onSubmit={launchGenerateJob} className=" border border-rules bg-paper p-5">
-              <div className="border-b border-rules pb-3">
-                <h2 className="text-sm font-bold text-ink">Batch `generate` Job Launcher</h2>
-                <p className="text-xs text-graphite">
-                  Launches background <code className="font-mono">DatasetGenerator.generate_dataset</code> inside workspace{' '}
-                  <code className="font-mono">{capabilities?.workspace || './output'}</code>.
-                </p>
+            {batchError && (
+              <div role="alert" className="mt-2 border border-cobalt bg-paper-alt p-2 text-xs text-ink">
+                {batchError}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
-                <label>
-                  <span className="font-medium text-ink">Output Subdir</span>
-                  <input
-                    type="text"
-                    value={batchOutputDir}
-                    onChange={(e) => setBatchOutputDir(e.target.value)}
-                    className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
-                  />
-                </label>
-                <label>
-                  <span className="font-medium text-ink">Corpus Path (opt)</span>
-                  <input
-                    type="text"
-                    value={batchCorpusPath}
-                    onChange={(e) => setBatchCorpusPath(e.target.value)}
-                    placeholder="uses input line if empty"
-                    className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
-                  />
-                </label>
-                <label>
-                  <span className="font-medium text-ink">Copies</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={batchCopies}
-                    onChange={(e) => setBatchCopies(Math.max(1, Number(e.target.value)))}
-                    className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
-                  />
-                </label>
-                <label>
-                  <span className="font-medium text-ink">Max Lines</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={batchMaxLines}
-                    onChange={(e) => setBatchMaxLines(Math.max(1, Number(e.target.value)))}
-                    className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
-                  />
-                </label>
-                <label>
-                  <span className="font-medium text-ink">Storage</span>
-                  <select
-                    value={batchStorage}
-                    onChange={(e) => setBatchStorage(e.target.value as typeof batchStorage)}
-                    className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
-                  >
-                    <option value="both">both (raw+lmdb)</option>
-                    <option value="raw">raw</option>
-                    <option value="lmdb">lmdb</option>
-                  </select>
-                </label>
-              </div>
-              <div className="mt-3 flex items-center gap-3">
-                <button
-                  type="submit"
-                  className="btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-ink "
-                >
-                  <Rocket aria-hidden="true" className="h-3.5 w-3.5" />
-                  Start Generate Job
-                </button>
-                {batchJob && (
-                  <span className="font-mono text-xs text-ink">
-                    Job {batchJob.id}: <strong>{batchJob.status}</strong>
-                    {batchJob.result?.output_dir ? ` -> ${String(batchJob.result.output_dir)}` : ''}
-                    {batchJob.error ? ` (${batchJob.error})` : ''}
-                  </span>
-                )}
-              </div>
-              {batchError && (
-                <div role="alert" className="mt-2 border border-cobalt bg-paper-alt p-2 text-xs text-ink">
-                  {batchError}
-                </div>
-              )}
-            </form>
-          )}
-        </div>
+            )}
+          </form>
+        )}
       </div>
     </div>
   );

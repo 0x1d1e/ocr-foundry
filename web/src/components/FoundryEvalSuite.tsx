@@ -241,10 +241,10 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
     : null;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-rules pb-4">
+    <div className="studio-page space-y-5">
+      <header className="studio-page-header">
         <div>
-          <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">LMDB, Merge, Evaluate &amp; Benchmarks</h1>
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title">Evaluation &amp; LMDB</h1>
           <p className="mt-1 text-sm text-graphite">
             Inspect packed LMDB shards (<code className="font-mono text-xs">view</code>), merge datasets (<code className="font-mono text-xs">combine</code>),
             score transcripts (<code className="font-mono text-xs">evaluate</code>), and verify frozen benchmark suites.
@@ -263,6 +263,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
             <button
               key={id}
               type="button"
+              aria-pressed={tab === id}
               onClick={() => setTab(id)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium transition-colors ${
  tab === id ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
@@ -273,13 +274,13 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
       {/* LMDB Browser */}
       {tab === 'lmdb' && (
-        <div className="space-y-4 border border-rules bg-paper p-5">
+        <div className="studio-panel studio-form space-y-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-[280px] flex-1 text-xs">
+            <label className="min-w-0 flex-[1_1_17.5rem] text-xs">
               <span className="font-semibold text-ink">
                 LMDB Path (confined to workspace {capabilities?.workspace || './output'})
               </span>
@@ -313,7 +314,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
               type="button"
               disabled={lmdbBusy || !lmdbPath.trim()}
               onClick={() => void loadLmdb(lmdbPath, 0)}
-              className="btn inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
+              className="btn-primary"
             >
               {lmdbBusy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
               Load LMDB
@@ -416,7 +417,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              className="btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-ink "
+              className="btn-primary"
             >
               <GitMerge aria-hidden="true" className="h-3.5 w-3.5" />
               Run `combine` Job
@@ -494,7 +495,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
               <button
                 type="submit"
                 disabled={evalBusy}
-                className="btn ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 font-semibold text-ink disabled:opacity-50"
+                className="btn-primary ml-auto"
               >
                 {evalBusy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
                 Score Predictions
@@ -588,7 +589,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
         <div className="space-y-4 border border-rules bg-paper p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
             <div>
-              <h2 className="text-sm font-bold text-ink">Frozen Benchmark Suites (`ocr-foundry benchmark`)</h2>
+              <h2 className="studio-section-title">Frozen Benchmark Suites</h2>
               <p className="text-xs text-graphite">Discovers local benchmark suites &amp; SHA-256 lock manifests.</p>
             </div>
             <button
@@ -632,7 +633,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                   type="button"
                   disabled={compareBusy || !selectedSuite}
                   onClick={() => void runBenchmarkCompare()}
-                  className="btn inline-flex items-center gap-1.5 px-3.5 py-1.5 font-semibold text-ink disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {compareBusy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
                   Compare Suite Runs

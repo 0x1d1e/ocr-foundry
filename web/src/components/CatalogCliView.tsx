@@ -144,30 +144,13 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] space-y-8 px-6 py-6">
-      <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-semibold text-ink">
-        Catalog and CLI
-      </h1>
-      <section className="grid grid-cols-2 gap-4 border-b border-rules pb-6 md:grid-cols-4">
-        <div className=" border border-rules bg-paper p-4">
-          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{TEMPLATE_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-graphite">Document Templates</div>
+    <div className="studio-page space-y-5">
+      <header className="studio-page-header">
+        <div>
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title">Catalog &amp; CLI</h1>
+          <p>Build commands and look up templates, fonts, and capture degradations.</p>
         </div>
-        <div className=" border border-rules bg-paper p-4">
-          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{FONT_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-graphite">Bundled OFL Fonts (12 Khmer + 8 Latin)</div>
-        </div>
-        <div className=" border border-rules bg-paper p-4">
-          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{DEGRADATION_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-graphite">Capture Degradations (Scan + 3D Photo)</div>
-        </div>
-        <div className=" border border-rules bg-paper p-4">
-          <div className="font-mono text-2xl font-bold text-ink tabular-nums">
-            {selfTest ? (selfTest.passed ? `${selfTest.clusters.length}/${selfTest.clusters.length}` : 'FAIL') : 'n/a'}
-          </div>
-          <div className="mt-0.5 text-xs font-medium text-graphite">Khmer Shaping Self-Test Checks</div>
-        </div>
-      </section>
+      </header>
 
       {/* Section 1: Startup Khmer Shaping Self-Test Report */}
       <section className=" border border-rules bg-paper p-5">
@@ -179,7 +162,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
         )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
           <div>
-            <h2 className="text-base font-bold text-ink">Chromium Khmer Shaping Self-Test</h2>
+            <h2 className="studio-section-title">Chromium Khmer Shaping Self-Test</h2>
             <p className="mt-0.5 text-xs text-graphite">
               Verifies HarfBuzz coeng subscripts, double subscripts, and stacked vowels before any batch starts.
               {selfTest ? ` Chromium ${selfTest.chromiumVersion}.` : ''}
@@ -255,7 +238,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
       <section className=" border border-rules bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-ink">OCR Foundry CLI Builder</h2>
+            <h2 className="studio-section-title">OCR Foundry CLI Builder</h2>
             <p className="mt-0.5 text-xs text-graphite">
               All 8 <code className="font-mono">ocr-foundry</code> subcommands.
             </p>
@@ -287,7 +270,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
             value={foundryCustomCmd}
             onChange={(e) => setFoundryCustomCmd(e.target.value)}
             aria-label="OCR Foundry CLI command"
-            className="flex-1 border border-ink bg-paper px-3.5 py-2.5 font-mono text-xs text-ink "
+            className="studio-field min-w-0 flex-1 bg-paper px-3.5 py-2.5 font-mono text-ink"
           />
           <button
             type="button"
@@ -312,7 +295,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               {foundryInfo.configs.map((c) => (
                 <div key={c.name} className=" border border-rules bg-paper p-2.5">
                   <div className="font-mono font-semibold text-ink">{c.name}</div>
-                  <pre className="mt-1 max-h-28 overflow-auto font-mono text-[10.5px] text-graphite">
+                  <pre tabIndex={0} aria-label={`${c.name} recipe`} className="mt-1 max-h-28 overflow-auto font-mono text-xs break-all whitespace-pre-wrap text-graphite">
                     {c.content}
                   </pre>
                 </div>
@@ -324,7 +307,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
 
       {/* Section 2: Doc-Synth Interactive CLI Command Builder */}
       <section className=" border border-rules bg-paper p-5">
-        <h2 className="text-base font-bold text-ink">Doc-Synth Batch CLI Builder</h2>
+        <h2 className="studio-section-title">Doc-Synth Batch CLI Builder</h2>
         <p className="mt-0.5 text-xs text-graphite">
           Outputs images/, overlays/, annotations/, coco_layout.json, tables/ (cropped PNG + HTML + OTSL + MD), kie/, markdown/, and metadata.json.
         </p>
@@ -467,8 +450,8 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           </label>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border border-ink bg-paper px-4 py-3 font-mono text-xs text-ink">
-          <code className="overflow-x-auto whitespace-nowrap">{cliCommand}</code>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border border-ink bg-paper px-4 py-3 font-mono text-xs text-ink">
+          <code className="min-w-0 flex-[1_1_20rem] break-all whitespace-pre-wrap">{cliCommand}</code>
           <button
             type="button"
             onClick={copyCommand}

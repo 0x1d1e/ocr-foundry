@@ -204,7 +204,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
       {/* Left Sidebar: Sample Page Queue */}
       <aside className="flex min-h-0 flex-col border-r border-rules bg-paper lg:overflow-hidden">
         <div className="shrink-0 border-b border-rules p-4">
-          <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-lg font-semibold text-ink">
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title studio-title-compact text-ink">
             Dataset Inspector
           </h1>
           <div className="mt-3 flex items-baseline justify-between">
@@ -247,7 +247,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             ))}
           </select>
 
-          <div className="mt-2 flex items-center gap-1 bg-paper-alt p-0.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1 bg-paper-alt p-0.5">
             {(['all', 'photo', 'scan', 'clean'] as const).map((m) => (
               <button
                 key={m}
@@ -264,7 +264,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             ))}
           </div>
 
-          <div className="mt-1.5 flex items-center gap-1 bg-paper-alt p-0.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1 bg-paper-alt p-0.5">
             {(['all', 'khmer', 'english', 'mixed'] as const).map((l) => (
               <button
                 key={l}

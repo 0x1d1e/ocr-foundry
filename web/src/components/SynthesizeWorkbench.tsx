@@ -135,15 +135,13 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-6 py-6">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-4 border-b border-rules pb-4">
+    <div className="studio-page">
+      <header className="studio-page-header mb-5">
         <div>
-          <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">Live Document Synthesis Workbench</h1>
-          <p className="mt-1 text-sm text-graphite">
-            Runs Stage A (Chromium HarfBuzz shaping + DOM Range extraction) and Stage B (2D Scan or Three.js 3D capture) deterministically for any seed.
-          </p>
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title">Live Synthesis</h1>
+          <p>Generate a document from a template and seed, then inspect its clean render, simulated scan, or 3D photo.</p>
         </div>
-      </div>
+      </header>
 
       {!docSynthAvailable && (
         <div role="status" className="mb-5 border border-ink bg-paper-alt px-4 py-3 text-xs text-ink">
@@ -157,7 +155,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
         {/* Synthesis Form */}
         <form
           onSubmit={runSynthesis}
-          className="h-fit space-y-4 border border-rules bg-paper p-5"
+          className="studio-panel studio-form h-fit space-y-4"
         >
           <div>
             <label htmlFor="synth-template" className="block text-xs font-semibold text-ink">
@@ -188,6 +186,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
                 <button
                   key={l}
                   type="button"
+                  aria-pressed={languageMode === l}
                   onClick={() => setLanguageMode(l)}
                   className={` py-1.5 text-xs font-medium capitalize transition-colors ${
  languageMode === l ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
@@ -206,6 +205,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={captureMode === m}
                   onClick={() => setCaptureMode(m)}
                   className={` py-1.5 text-xs font-medium capitalize transition-colors ${
  captureMode === m ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
@@ -304,7 +304,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           <button
             type="submit"
             disabled={busy}
-            className="btn flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-ink transition-colors disabled:opacity-60"
+            className="btn-primary w-full"
           >
             {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
             {busy ? 'Rendering in Chromium + Three.js...' : 'Generate Page'}

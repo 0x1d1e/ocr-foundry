@@ -111,7 +111,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 bg-paper-alt p-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-0.5 bg-paper-alt p-0.5">
           {(
             [
               ['combined', 'Combined'],
@@ -124,6 +124,7 @@ export const SpectrifyChart: React.FC<SpectrifyChartProps> = ({
             <button
               key={id}
               type="button"
+              aria-pressed={tab === id}
               onClick={() => setTab(id)}
               className={`whitespace-nowrap px-2 py-1 text-[11px] font-medium transition-colors ${
  tab === id ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'

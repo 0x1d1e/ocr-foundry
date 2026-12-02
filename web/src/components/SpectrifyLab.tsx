@@ -306,10 +306,10 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
   return (
     <div className="grid min-h-screen grid-cols-1 lg:h-screen lg:grid-cols-[348px_minmax(0,1fr)] lg:overflow-hidden">
       {/* Left Calibration & Khmer Stress Rail */}
-      <aside className="flex min-h-0 flex-col border-r border-rules bg-paper lg:overflow-hidden">
+      <aside className="flex min-h-0 min-w-0 flex-col border-r border-rules bg-paper lg:overflow-hidden">
         <div className="border-b border-rules px-5 py-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h1 id="studio-view-title" tabIndex={-1} className="studio-title font-sans text-base font-bold tracking-tight text-ink">
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title studio-title-compact text-ink">
               Spectrify Optical Lab
             </h1>
             <button
@@ -644,7 +644,7 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
       <div className="flex min-h-0 min-w-0 flex-col bg-paper lg:overflow-hidden">
         {/* Top Calibration Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules bg-paper px-6 py-3">
-          <div className="flex items-center gap-1 bg-paper-alt p-0.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 bg-paper-alt p-0.5">
             {(
               [
                 ['compare', 'RGB vs Spectrify'],
@@ -656,6 +656,7 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
               <button
                 key={m}
                 type="button"
+                aria-pressed={viewMode === m}
                 onClick={() => setViewMode(m)}
                 className={`whitespace-nowrap px-3 py-1.5 text-xs font-medium transition-colors ${
  viewMode === m ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
@@ -809,8 +810,8 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-4">
-                <div className="min-w-[260px] flex-1">
-                  <div className="mb-1 flex items-center justify-between text-xs">
+                <div className="min-w-0 flex-[1_1_16rem]">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-medium text-ink">Wavelength Band Scrubber</span>
                     <span className="inline-flex items-center gap-2 font-mono font-semibold text-ink tabular-nums">
                       <span

@@ -11,7 +11,7 @@ import { DatasetInspector } from './components/DatasetInspector';
 import { FoundryEvalSuite } from './components/FoundryEvalSuite';
 import { FoundryLayoutLab } from './components/FoundryLayoutLab';
 import { FoundryLineLab } from './components/FoundryLineLab';
-import { SidebarNav, StudioView } from './components/SidebarNav';
+import { readStudioView, SidebarNav, studioHref, type StudioView } from './components/SidebarNav';
 import { SpectrifyLab } from './components/SpectrifyLab';
 import { SynthesizeWorkbench } from './components/SynthesizeWorkbench';
 import { TemplateGallery } from './components/TemplateGallery';
@@ -20,19 +20,23 @@ import { DEFAULT_SPECTRIFY_CONFIG, SpectrifyConfig } from './synth/spectrify';
 import { DatasetMetadata, KhmerSelfTestReport, PageAnnotation } from './synth/types';
 
 const STUDIO_VIEW_TITLES: Record<StudioView, string> = {
-  'foundry-line': 'Line and Verify Lab',
-  'foundry-layout': 'Page Layout Composer',
-  'foundry-eval': 'LMDB and Eval',
+  'foundry-line': 'Line Lab',
+  'foundry-layout': 'Page Layout',
+  'foundry-eval': 'Evaluation and LMDB',
   gallery: 'Template Gallery',
   dataset: 'Dataset Inspector',
   capture3d: '3D Capture Lab',
   spectrify: 'Spectrify Optics',
-  synthesize: 'Live Synthesize',
+  synthesize: 'Live Synthesis',
   catalog: 'Catalog and CLI',
 };
 
 export default function App() {
-  const [activeView, setActiveView] = useState<StudioView>('foundry-line');
+  const [activeView, setActiveView] = useState(readStudioView);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const renderedView = useRef(activeView);
+  const navigationSequence = useRef(0);
+  const runningTransition = useRef<ViewTransition | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilitiesResponse | null>(null);
   const [foundryInfo, setFoundryInfo] = useState<FoundryInfoResponse | null>(null);
 
@@ -174,33 +178,58 @@ export default function App() {
     [fetchPageAnnotation]
   );
 
-  const navigateStudio = useCallback((view: StudioView) => {
-    if (view === activeView) return;
-    const trigger = document.activeElement;
-    const outlet = document.getElementById('studio-main');
-    const triggerInsideOutgoing =
-      trigger instanceof HTMLElement && outlet instanceof HTMLElement && outlet.contains(trigger);
+  const navigateStudio = useCallback((view: StudioView, recordHistory = true) => {
+    const sequence = ++navigationSequence.current;
+    runningTransition.current?.skipTransition();
+    runningTransition.current = null;
+
+    if (recordHistory && view !== readStudioView()) {
+      window.history.pushState(null, '', studioHref(view));
+    }
 
     const commit = () => {
+      // Skipping a transition still runs its DOM update callback.
+      if (sequence !== navigationSequence.current) return;
+      renderedView.current = view;
       flushSync(() => {
         setActiveView(view);
+        setToolsOpen(false);
       });
-      if (!triggerInsideOutgoing) return;
-      const heading = document.getElementById('studio-view-title');
-      if (heading instanceof HTMLElement) {
-        heading.focus({ focusVisible: true });
-      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      // Gallery and Inspector replace their headings when asynchronous data arrives.
+      const focusTarget = view === 'gallery' || view === 'dataset' ? 'studio-main' : 'studio-view-title';
+      document.getElementById(focusTarget)?.focus({ preventScroll: true });
     };
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (typeof document.startViewTransition === 'function' && !reduceMotion) {
-      document.startViewTransition(() => {
-        commit();
-      });
-    } else {
+    if (view === renderedView.current || typeof document.startViewTransition !== 'function' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       commit();
+      return;
     }
-  }, [activeView]);
+
+    const transition = document.startViewTransition(commit);
+    // Superseding a transition before it starts rejects ready even if its update completes.
+    void transition.ready.catch(() => {});
+    runningTransition.current = transition;
+    const clearTransition = () => {
+      if (runningTransition.current === transition) runningTransition.current = null;
+    };
+    void transition.finished.then(clearTransition, clearTransition);
+  }, []);
+
+  useEffect(() => {
+    const restoreScroll = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    const onPopState = () => {
+      const view = readStudioView();
+      if (view !== renderedView.current || runningTransition.current) navigateStudio(view, false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.history.scrollRestoration = restoreScroll;
+    };
+  }, [navigateStudio]);
 
   const handleInspectPage = useCallback(
     (id: string) => {
@@ -252,20 +281,19 @@ export default function App() {
   const docSynthReason = capabilities?.doc_synth?.reason;
 
   return (
-    <div className="min-h-screen bg-paper text-ink selection:bg-cobalt/15 selection:text-ink lg:flex">
-      <a className="skip-link" href="#studio-view-title">
+    <div className="studio-shell">
+      <a className="skip-link" href="#studio-main">
         Skip to studio
       </a>
       <SidebarNav
         activeView={activeView}
         onNavigate={navigateStudio}
         capabilities={capabilities}
-        metadata={metadata}
-        selfTest={selfTest}
-        selectedId={selectedId}
+        open={toolsOpen}
+        onOpenChange={setToolsOpen}
       />
 
-      <main id="studio-main" className="studio-main min-w-0 flex-1">
+      <main id="studio-main" tabIndex={-1} aria-label={STUDIO_VIEW_TITLES[activeView]} className="studio-main">
         {activeView === 'foundry-line' && (
           <FoundryLineLab capabilities={capabilities} foundryInfo={foundryInfo} />
         )}
