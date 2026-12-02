@@ -23,26 +23,36 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 | `--doc-synth-dir DIR` | str | *auto* | Optional path to `web/` containing `doc_synth_worker.ts` |
 | `--open` | flag | false | Open the Web UI URL in the default browser |
 
-## Studio tabs and tools
+## Studio tools
 
-- **Line & Verify Lab**: Interactive line rendering (`legacy-khmer`, `nfc`, `none`),
+On narrow screens, select **Tools** in the sticky header to switch views.
+Press **Escape** to close the list and return focus to **Tools**.
+
+In **Line Lab**, enter text or load a sample and select **Render preview** to
+compare the clean and augmented images. Open **Render settings** to change
+rendering options. **Verify methods** and **Generate batch** open their panels.
+
+- **Line Lab**: Interactive line rendering (`legacy-khmer`, `nfc`, `none`),
   font/pool selection, line height and color/background modes, 6 text decorations,
   12 text effects, 28 augmentations, live clean vs. augmented preview,
   `ocr_foundry.diagnostics` script profile and CTC feasibility bounds, isolated
   MIN/MAX `verify` strips across all 46 methods, and batch `generate` jobs.
-- **Layout Composer**: Interactive `LayoutConfig` composer supporting columns,
+- **Page Layout**: Interactive `LayoutConfig` composer supporting columns,
   tables, `horizontal-tb` / `vertical-rl` / `vertical-lr` writing modes, word/table
   annotations, and page transforms/warps, plus batch `layout` jobs.
-- **LMDB / Combine / Eval / Benchmark Suite**: Paginated LMDB browser (`view`),
+- **Evaluation & LMDB**: Paginated LMDB browser (`view`),
   n-way dataset merger (`combine`), offline CER/line-accuracy/WER evaluator
   (`evaluate`), and frozen benchmark suite comparator (`benchmark`).
-- **Document Synthesis (66 Templates)**: 66 HTML/CSS templates across 17 categories,
-  20 bundled OFL `@fontsource/*` fonts, DOM `Range.getClientRects()` extraction,
-  Khmer shaping self-test, dataset inspector (layout, tables/OTSL/Markdown,
-  reading order, KIE), and one-click export to OCR Foundry line crops + `labels.txt`.
+- **Live Synthesis**: Generate single pages from HTML/CSS templates with DOM
+  `Range.getClientRects()` extraction.
+- **Template Gallery**: Browse generated samples from 66 templates across 17 categories.
+- **Dataset Inspector**: Inspect layout, tables/OTSL/Markdown, reading order, and
+  KIE, and export OCR Foundry line crops and `labels.txt`.
+- **Catalog & CLI**: Browse templates, 20 bundled OFL fonts, and capture
+  degradations, build CLI commands, and review the Khmer shaping self-test.
 - **3D Capture Lab**: Client-side Three.js WebGL paper curl/tri-fold/wrinkle rig,
   camera pose controls, desk themes, thumb occlusion, and projected polygon overlays.
-- **Spectrify Physics Lab**: Client-side 31-band (400–700 nm) spectral renderer
+- **Spectrify Optics**: Client-side 31-band (400–700 nm) spectral renderer
   comparing conventional RGB vs. Spectrify RGB, false-color bands, 4-camera CFA
   grids, and 6 Khmer OCR stress presets.
 

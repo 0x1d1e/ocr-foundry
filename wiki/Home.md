@@ -63,7 +63,7 @@ New here? Start with **[Getting Started](Getting-Started)**.
 | **Throughput** | Multiprocess generation with auto worker/chunk sizing |
 | **Storage** | Raw images, LMDB, or both; n-way dataset merging with `combine` |
 | **Text handling** | Khmer normalization, filtering by length, rare-character oversampling, seeded splitting and per-sample rendering |
-| **Web UI (`ocr-foundry web`)** | Unified OCR Foundry Studio: Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite, 3D Capture Lab, Spectrify Physics Lab, and optional Node/Chromium 66-template Document Synthesis |
+| **Web UI (`ocr-foundry web`)** | Line Lab, Page Layout, Evaluation & LMDB, 3D Capture Lab, Spectrify Optics, and Catalog & CLI, with optional Node/Chromium support for Live Synthesis, Template Gallery, and Dataset Inspector |
 
 With a fixed corpus, fonts, configuration and runtime, `generate --seed 42`
 (the default) seeds per-sample rendering and augmentation independently of

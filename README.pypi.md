@@ -77,7 +77,11 @@ ocr-foundry view --lmdb data/train/lmdb --labels-only
 ocr-foundry web --workspace ./output --open
 ```
 
-The built-in studio provides the Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite, Three.js 3D Capture Lab, and 31-band Spectrify Physics Lab out of the box. Server-side 66-template Document Synthesis activates automatically when Node.js, `web/` dependencies, and Playwright Chromium are available (`--doc-synth-dir ./web`). See [WEB_UI.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/WEB_UI.md).
+The built-in studio includes **Line Lab**, **Page Layout**, **Evaluation & LMDB**,
+**3D Capture Lab**, **Spectrify Optics**, and **Catalog & CLI**. The **Live Synthesis**,
+**Template Gallery**, and **Dataset Inspector** workflows use the optional
+Doc-Synth worker, which activates when Node.js, `web/` dependencies, and Playwright
+Chromium are available (`--doc-synth-dir ./web`). See [WEB_UI.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/WEB_UI.md).
 
 ## Multilingual mode and evaluation
 

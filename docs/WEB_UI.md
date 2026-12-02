@@ -31,17 +31,24 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 
 ## Studio views
 
-OCR Foundry Studio brings together line-level generation, page composition,
-evaluation tooling, and synthetic document capture in one interface:
+On narrow screens, select **Tools** in the sticky header to switch views.
+Press **Escape** to close the list and return focus to **Tools**.
+
+In **Line Lab**, enter text or load a sample and select **Render preview** to
+compare the clean and augmented images. Open **Render settings** to change
+rendering options. **Verify methods** and **Generate batch** open their panels.
 
 | View | Purpose | Backend / Runtime |
 |------|---------|-------------------|
-| **Line & Verify Lab** | Interactive line rendering (`legacy-khmer` / `nfc` / `none` normalization, font/pool selection, line height & color/bg modes, 6 decorations, 12 effects, 28 augmentations), live clean vs. augmented preview, `ocr_foundry.diagnostics` script profile & CTC feasibility bounds, isolated MIN/MAX `verify` comparison across all 46 methods, and batch `generate` job launcher | Python (always available) |
-| **Layout Composer** | Interactive `LayoutConfig` preview (multi-column, tables, `horizontal-tb` / `vertical-rl` / `vertical-lr`, word/table boxes, scale/rotation/flip/perspective/elastic/contrast/noise) and batch `layout` job launcher | Python (always available) |
-| **LMDB / Combine / Eval / Benchmark Suite** | Paginated LMDB browser (`view`), n-way dataset merger (`combine`), offline CER / exact-line accuracy / WER + diagnostics evaluator (`evaluate`), and frozen benchmark suite inspector/comparer (`benchmark`) | Python (always available) |
-| **Document Synthesis (66 Templates)** | Template gallery (66 parameterized HTML/CSS templates across 17 categories, 20 bundled OFL fonts), live single-page synthesis & batch generator with DOM `Range.getClientRects()` extraction, Khmer shaping self-test, dataset inspector (layout, tables/OTSL/Markdown, reading order, KIE), and export to OCR Foundry line crops (`labels.txt` + `metadata.jsonl`) | Optional Node.js + Playwright Chromium worker |
+| **Line Lab** | Interactive line rendering (`legacy-khmer` / `nfc` / `none` normalization, font/pool selection, line height & color/bg modes, 6 decorations, 12 effects, 28 augmentations), live clean vs. augmented preview, `ocr_foundry.diagnostics` script profile & CTC feasibility bounds, isolated MIN/MAX `verify` comparison across all 46 methods, and batch `generate` job launcher | Python (always available) |
+| **Page Layout** | Interactive `LayoutConfig` preview (multi-column, tables, `horizontal-tb` / `vertical-rl` / `vertical-lr`, word/table boxes, scale/rotation/flip/perspective/elastic/contrast/noise) and batch `layout` job launcher | Python (always available) |
+| **Evaluation & LMDB** | Paginated LMDB browser (`view`), n-way dataset merger (`combine`), offline CER / exact-line accuracy / WER + diagnostics evaluator (`evaluate`), and frozen benchmark suite inspector/comparer (`benchmark`) | Python (always available) |
+| **Live Synthesis** | Generate single pages from parameterized HTML/CSS templates with DOM `Range.getClientRects()` extraction | Optional Node.js + Playwright Chromium worker |
+| **Template Gallery** | Browse generated samples from 66 templates across 17 categories | Worker for sample data |
+| **Dataset Inspector** | Inspect layout, tables/OTSL/Markdown, reading order, and KIE, and export OCR Foundry line crops (`labels.txt` + `metadata.jsonl`) | Worker for sample data |
+| **Catalog & CLI** | Browse templates, bundled OFL fonts, and capture degradations, build CLI commands, and review the Khmer shaping self-test | Static reference in browser, worker for the live shaping self-test |
 | **3D Capture Lab** | Interactive Three.js WebGL paper curl/tri-fold/wrinkle rig, camera FOV/pose controls, desk themes, thumb occlusion, lighting/glare/blur/aging, and live projected SVG polygon overlays | Browser (always available) |
-| **Spectrify Physics Lab** | 31-band (400–700 nm) spectral rendering comparing conventional vs. Spectrify RGB, false-color wavelength inspection, 4-camera CFA grids, and 6 Khmer OCR stress presets | Browser (always available) |
+| **Spectrify Optics** | 31-band (400–700 nm) spectral rendering comparing conventional vs. Spectrify RGB, false-color wavelength inspection, 4-camera CFA grids, and 6 Khmer OCR stress presets | Browser (always available) |
 
 ## Requirements and optional Node / Chromium support
 
