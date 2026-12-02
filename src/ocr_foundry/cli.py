@@ -72,6 +72,12 @@ def _load_layout() -> CommandModule:
     return layout_cmd
 
 
+def _load_doc_synth() -> CommandModule:
+    from . import doc_synth_cmd
+
+    return doc_synth_cmd
+
+
 def _load_web() -> CommandModule:
     from . import web_cmd
 
@@ -87,6 +93,7 @@ _COMMAND_LOADERS: dict[str, Callable[[], CommandModule]] = {
     "verify": _load_verify,
     "view": _load_view,
     "web": _load_web,
+    "doc-synth": _load_doc_synth,
 }
 
 _LEAF_HELP: dict[str, str] = {
@@ -98,6 +105,7 @@ _LEAF_HELP: dict[str, str] = {
     "verify": "Visual verification of augmentation methods at fixed MIN/MAX intensity (settable via --min/--max)",
     "view": "Preview and extract images from an LMDB (.mdb) database",
     "web": "Launch the OCR Foundry Studio web UI and local API server",
+    "doc-synth": "Generate document samples for the Studio Template Gallery",
 }
 
 # Commands that support -c / --config YAML loading
