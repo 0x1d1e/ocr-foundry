@@ -8,6 +8,7 @@ import {
 } from '../synth/spectrify';
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { CaptureMode, LanguageMode, PageAnnotation } from '../synth/types';
+import { StudioSelect, StudioSelectGroup, StudioSelectOption } from './StudioSelect';
 import { TableGridPreview } from './TableGridPreview';
 
 function formatCategory(cat: string): string {
@@ -161,22 +162,23 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
             <label htmlFor="synth-template" className="block text-xs font-semibold text-ink">
               Document Template ({TEMPLATE_CATALOG.length} available)
             </label>
-            <select
+            <StudioSelect
               id="synth-template"
+              aria-label={`Document Template (${TEMPLATE_CATALOG.length} available)`}
               value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
-              className="mt-1.5 w-full border border-rules bg-paper px-2.5 py-2 text-xs text-ink "
+              onValueChange={setTemplateId}
+              className="mt-1.5 w-full"
             >
               {Array.from(new Set(TEMPLATE_CATALOG.map((t) => t.category))).map((cat) => (
-                <optgroup key={cat} label={formatCategory(cat)}>
+                <StudioSelectGroup key={cat} label={formatCategory(cat)}>
                   {TEMPLATE_CATALOG.filter((t) => t.category === cat).map((t) => (
-                    <option key={t.id} value={t.id}>
+                    <StudioSelectOption key={t.id} value={t.id}>
                       {t.name} ({t.docType})
-                    </option>
+                    </StudioSelectOption>
                   ))}
-                </optgroup>
+                </StudioSelectGroup>
               ))}
-            </select>
+            </StudioSelect>
           </div>
 
           <div>
@@ -221,19 +223,20 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
             <label htmlFor="synth-khmer-font" className="block text-xs font-semibold text-ink">
               Khmer Body Font (OFL)
             </label>
-            <select
+            <StudioSelect
               id="synth-khmer-font"
+              aria-label="Khmer Body Font (OFL)"
               value={khmerFont}
-              onChange={(e) => setKhmerFont(e.target.value)}
-              className="mt-1.5 w-full border border-rules bg-paper px-2.5 py-2 text-xs text-ink "
+              onValueChange={setKhmerFont}
+              className="mt-1.5 w-full"
             >
-              <option value="">Randomized from seed (12 Khmer OFL fonts)</option>
+              <StudioSelectOption value="">Randomized from seed (12 Khmer OFL fonts)</StudioSelectOption>
               {KHMER_FONTS.map((f) => (
-                <option key={f.id} value={f.id}>
+                <StudioSelectOption key={f.id} value={f.id}>
                   {f.family} ({f.style})
-                </option>
+                </StudioSelectOption>
               ))}
-            </select>
+            </StudioSelect>
           </div>
 
           <div>
@@ -278,24 +281,23 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
                   <label htmlFor="synth-stress-preset" className="block text-[11px] font-medium text-graphite">
                     Optical / Khmer Stress Profile
                   </label>
-                  <select
+                  <StudioSelect
                     id="synth-stress-preset"
-                    value={stressSelection}
-                    onChange={(e) => setStressSelection(e.target.value)}
-                    className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs text-ink "
+                    aria-label="Optical / Khmer Stress Profile"
+                    value={stressSelection === 'lab_profile' && !activeSpectrifyConfig ? 'none' : stressSelection}
+                    onValueChange={setStressSelection}
+                    className="mt-1 w-full"
                   >
-                    <option value="none">Seeded Material, Illuminant &amp; Camera</option>
+                    <StudioSelectOption value="none">Seeded Material, Illuminant &amp; Camera</StudioSelectOption>
                     {activeSpectrifyConfig && (
-                      <option value="lab_profile">
+                      <StudioSelectOption value="lab_profile">
                         Active Spectrify Lab ({activeSpectrifyConfig.illuminantId} / {activeSpectrifyConfig.paperId})
-                      </option>
+                      </StudioSelectOption>
                     )}
                     {KHMER_STRESS_PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        Khmer Stress: {p.name}
-                      </option>
+                      <StudioSelectOption key={p.id} value={p.id}>Khmer Stress: {p.name}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </div>
               )}
             </div>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Box, Eye, Search, X } from 'lucide-react';
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { DatasetMetadata } from '../synth/types';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 interface TemplateGalleryProps {
   metadata: DatasetMetadata | null;
@@ -181,19 +182,18 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             />
           </div>
 
-          <select
+          <StudioSelect
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onValueChange={setCategoryFilter}
             aria-label="Filter by template category"
-            className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
           >
-            <option value="all">All Categories ({CATEGORY_ORDER.length})</option>
+            <StudioSelectOption value="all">All Categories ({CATEGORY_ORDER.length})</StudioSelectOption>
             {CATEGORY_ORDER.map((cat) => (
-              <option key={cat} value={cat}>
+              <StudioSelectOption key={cat} value={cat}>
                 {formatCategory(cat)} ({categoryCounts[cat] ?? 0})
-              </option>
+              </StudioSelectOption>
             ))}
-          </select>
+          </StudioSelect>
 
           <div className="flex items-center bg-paper-alt p-0.5">
             {(['all', 'photo', 'scan', 'clean'] as const).map((m) => (

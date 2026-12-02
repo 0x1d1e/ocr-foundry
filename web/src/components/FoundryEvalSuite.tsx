@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 import {
   ChevronLeft,
   ChevronRight,
@@ -197,7 +198,9 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
       if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
       const list = (data as BenchmarksListResponse).suites ?? [];
       setBenchmarks(list);
-      if (list.length > 0 && !selectedSuite) setSelectedSuite(list[0].id || list[0].name);
+      setSelectedSuite((current) => list.some((suite) => (suite.id || suite.name) === current)
+        ? current
+        : list[0]?.id || list[0]?.name || '');
     } catch (err) {
       setBenchError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -293,22 +296,20 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
               />
             </label>
             {lmdbDirs.length > 0 && (
-              <select
+              <StudioSelect
                 aria-label="Discovered LMDB directories"
-                value={lmdbPath}
-                onChange={(e) => {
-                  setLmdbPath(e.target.value);
-                  void loadLmdb(e.target.value, 0);
+                value={!lmdbPath || lmdbDirs.includes(lmdbPath) ? lmdbPath : undefined}
+                placeholder={`Discovered LMDBs (${lmdbDirs.length})…`}
+                onValueChange={(value) => {
+                  setLmdbPath(value);
+                  void loadLmdb(value, 0);
                 }}
-                className=" border border-rules bg-paper px-2.5 py-1.5 font-mono text-xs"
               >
-                <option value="">Discovered LMDBs ({lmdbDirs.length})...</option>
+                <StudioSelectOption value="">Discovered LMDBs ({lmdbDirs.length})…</StudioSelectOption>
                 {lmdbDirs.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
+                  <StudioSelectOption key={d} value={d}>{d}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             )}
             <button
               type="button"
@@ -389,7 +390,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                 value={combineInputs}
                 onChange={(e) => setCombineInputs(e.target.value)}
                 placeholder={'lines_batch\ndoc_synth_lines'}
-                className="mt-1 w-full border border-rules p-2.5 font-mono"
+                className="mt-1 w-full border border-rules p-2.5"
               />
             </label>
             <div className="space-y-3">
@@ -448,7 +449,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                   rows={6}
                   value={refJsonl}
                   onChange={(e) => setRefJsonl(e.target.value)}
-                  className="mt-1 w-full border border-rules p-2.5 font-mono"
+                  className="mt-1 w-full border border-rules p-2.5"
                 />
               </label>
               <label>
@@ -457,7 +458,7 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
                   rows={6}
                   value={predJsonl}
                   onChange={(e) => setPredJsonl(e.target.value)}
-                  className="mt-1 w-full border border-rules p-2.5 font-mono"
+                  className="mt-1 w-full border border-rules p-2.5"
                 />
               </label>
             </div>
@@ -465,14 +466,14 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
             <div className="flex flex-wrap items-center gap-4 text-xs">
               <label className="inline-flex items-center gap-2">
                 <span className="font-semibold text-ink">Normalization</span>
-                <select
+                <StudioSelect
+                  aria-label="Normalization"
                   value={evalNorm}
-                  onChange={(e) => setEvalNorm(e.target.value as typeof evalNorm)}
-                  className=" border border-rules bg-paper px-2 py-1"
+                  onValueChange={(value) => setEvalNorm(value as typeof evalNorm)}
                 >
-                  <option value="NFC">NFC</option>
-                  <option value="none">none</option>
-                </select>
+                  <StudioSelectOption value="NFC">NFC</StudioSelectOption>
+                  <StudioSelectOption value="none">none</StudioSelectOption>
+                </StudioSelect>
               </label>
               <label className="inline-flex cursor-pointer items-center gap-1.5">
                 <input
@@ -615,20 +616,21 @@ export const FoundryEvalSuite: React.FC<FoundryEvalSuiteProps> = ({ capabilities
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <select
-                  value={selectedSuite}
-                  onChange={(e) => setSelectedSuite(e.target.value)}
-                  className=" border border-rules bg-paper px-2.5 py-1.5 font-mono"
+                <StudioSelect
+                  aria-label="Benchmark suite"
+                  value={selectedSuite || undefined}
+                  placeholder="Select a benchmark suite…"
+                  onValueChange={setSelectedSuite}
                 >
                   {benchmarks.map((s) => {
                     const suiteKey = s.id || s.name;
                     return (
-                      <option key={s.path || suiteKey} value={suiteKey}>
+                      <StudioSelectOption key={s.path || suiteKey} value={suiteKey}>
                         {s.name} ({s.data_kind || 'suite'})
-                      </option>
+                      </StudioSelectOption>
                     );
                   })}
-                </select>
+                </StudioSelect>
                 <button
                   type="button"
                   disabled={compareBusy || !selectedSuite}

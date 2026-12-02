@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 import {
   Activity,
   AlertCircle,
@@ -126,6 +127,7 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
     if (language === 'english') return foundryInfo.fonts.english;
     return foundryInfo.fonts.all;
   }, [foundryInfo, fontPool, language]);
+  const activeFontPath = availableFonts.find((font) => font.path === fontPath)?.path ?? null;
 
   const poolNames = useMemo(() => {
     const pools = foundryInfo?.fonts?.pools;
@@ -175,7 +177,7 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
           normalizer,
           language,
           font_pool: fontPool || null,
-          font_path: fontPath || null,
+          font_path: activeFontPath,
           image_height: imageHeight,
           color_mode: colorMode,
           bg_color_mode: bgColorMode,
@@ -340,21 +342,19 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
               <label htmlFor="line-text" className="font-semibold text-ink">
                 Text to render
               </label>
-              <select
+              <StudioSelect
                 aria-label="Load sample line"
                 value=""
-                onChange={(e) => {
-                  if (e.target.value) setText(e.target.value);
+                onValueChange={(value) => {
+                  if (value) setText(value);
                 }}
-                className="w-40 px-2.5 text-ink"
+                className="w-40"
               >
-                <option value="">Load sample…</option>
-                {SAMPLE_LINES.map((s, idx) => (
-                  <option key={idx} value={s}>
-                    {s.slice(0, 36)}
-                  </option>
+                <StudioSelectOption value="">Load sample…</StudioSelectOption>
+                {SAMPLE_LINES.map((sample) => (
+                  <StudioSelectOption key={sample} value={sample}>{sample}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
           </div>
           <textarea
             id="line-text"
@@ -380,10 +380,11 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Normalizer</span>
-                  <select
+                  <StudioSelect
+                    aria-label="Normalizer"
                     value={normalizer}
-                    onChange={(e) => setNormalizer(e.target.value as typeof normalizer)}
-                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                    onValueChange={(value) => setNormalizer(value as typeof normalizer)}
+                    className="mt-1 w-full"
                   >
                     {(foundryInfo?.normalizers?.length
                       ? foundryInfo.normalizers
@@ -393,59 +394,58 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                           { id: 'none', label: 'none' },
                         ]
                     ).map((n) => (
-                      <option key={n.id} value={n.id}>
-                        {n.label || n.id}
-                      </option>
+                      <StudioSelectOption key={n.id} value={n.id}>{n.label || n.id}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Language Pool</span>
-                  <select
+                  <StudioSelect
+                    aria-label="Language Pool"
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value as typeof language)}
-                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                    onValueChange={(value) => setLanguage(value as typeof language)}
+                    className="mt-1 w-full"
                   >
-                    <option value="mixed">mixed</option>
-                    <option value="khmer">khmer</option>
-                    <option value="english">english</option>
-                  </select>
+                    <StudioSelectOption value="mixed">mixed</StudioSelectOption>
+                    <StudioSelectOption value="khmer">khmer</StudioSelectOption>
+                    <StudioSelectOption value="english">english</StudioSelectOption>
+                  </StudioSelect>
                 </label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Font Pool</span>
-                  <select
+                  <StudioSelect
+                    aria-label="Font Pool"
                     value={fontPool}
-                    onChange={(e) => {
-                      setFontPool(e.target.value);
+                    onValueChange={(value) => {
+                      setFontPool(value);
                       setFontPath('');
                     }}
-                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                    className="mt-1 w-full"
                   >
-                    <option value="">Auto ({language})</option>
+                    <StudioSelectOption value="">Auto ({language})</StudioSelectOption>
                     {poolNames.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
+                      <StudioSelectOption key={p} value={p}>{p}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Font Override</span>
-                  <select
-                    value={fontPath}
-                    onChange={(e) => setFontPath(e.target.value)}
-                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
+                  <StudioSelect
+                    aria-label="Font Override"
+                    value={activeFontPath ?? ''}
+                    onValueChange={setFontPath}
+                    className="mt-1 w-full"
                   >
-                    <option value="">Random ({availableFonts.length})</option>
+                    <StudioSelectOption value="">Random ({availableFonts.length})</StudioSelectOption>
                     {availableFonts.map((f) => (
-                      <option key={f.path} value={f.path}>
+                      <StudioSelectOption key={f.path} value={f.path}>
                         {f.name || f.path.split('/').pop()}
-                      </option>
+                      </StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
               </div>
 
@@ -463,14 +463,15 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                 </label>
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Color Mode</span>
-                  <select
+                  <StudioSelect
+                    aria-label="Color Mode"
                     value={colorMode}
-                    onChange={(e) => setColorMode(Number(e.target.value) as 1 | 3)}
-                    className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
+                    onValueChange={(value) => setColorMode(Number(value) as 1 | 3)}
+                    className="mt-1 w-full"
                   >
-                    <option value={3}>RGB (3ch)</option>
-                    <option value={1}>Gray (1ch)</option>
-                  </select>
+                    <StudioSelectOption value={3}>RGB (3ch)</StudioSelectOption>
+                    <StudioSelectOption value={1}>Gray (1ch)</StudioSelectOption>
+                  </StudioSelect>
                 </label>
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Seed</span>
@@ -486,17 +487,11 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs">
                   <span className="font-semibold text-ink">Background Mode</span>
-                  <select
-                    value={bgColorMode}
-                    onChange={(e) => setBgColorMode(e.target.value)}
-                    className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs"
-                  >
+                  <StudioSelect aria-label="Background Mode" value={bgColorMode} onValueChange={setBgColorMode} className="mt-1 w-full">
                     {(foundryInfo?.bg_color_modes?.length ? foundryInfo.bg_color_modes : BG_COLOR_MODES).map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
+                      <StudioSelectOption key={m} value={m}>{m}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
                 <label className="mt-5 flex cursor-pointer items-center gap-2 text-xs text-ink">
                   <input
@@ -763,17 +758,16 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <select
+                <StudioSelect
                   aria-label="Filter verification methods"
                   value={verifyFilter}
-                  onChange={(e) => setVerifyFilter(e.target.value as typeof verifyFilter)}
-                  className="px-2 py-1"
+                  onValueChange={(value) => setVerifyFilter(value as typeof verifyFilter)}
                 >
-                  <option value="all">All methods</option>
-                  <option value="aug">Augmentations</option>
-                  <option value="text_deco">Decorations</option>
-                  <option value="text_effect">Text effects</option>
-                </select>
+                  <StudioSelectOption value="all">All methods</StudioSelectOption>
+                  <StudioSelectOption value="aug">Augmentations</StudioSelectOption>
+                  <StudioSelectOption value="text_deco">Decorations</StudioSelectOption>
+                  <StudioSelectOption value="text_effect">Text effects</StudioSelectOption>
+                </StudioSelect>
                 <label className="inline-flex items-center gap-1">
                   <span>MIN</span>
                   <input
@@ -921,15 +915,16 @@ export const FoundryLineLab: React.FC<FoundryLineLabProps> = ({ capabilities, fo
               </label>
               <label>
                 <span className="font-medium text-ink">Storage</span>
-                <select
+                <StudioSelect
+                  aria-label="Storage"
                   value={batchStorage}
-                  onChange={(e) => setBatchStorage(e.target.value as typeof batchStorage)}
-                  className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
+                  onValueChange={(value) => setBatchStorage(value as typeof batchStorage)}
+                  className="mt-1 w-full"
                 >
-                  <option value="both">both (raw+lmdb)</option>
-                  <option value="raw">raw</option>
-                  <option value="lmdb">lmdb</option>
-                </select>
+                  <StudioSelectOption value="both">both (raw+lmdb)</StudioSelectOption>
+                  <StudioSelectOption value="raw">raw</StudioSelectOption>
+                  <StudioSelectOption value="lmdb">lmdb</StudioSelectOption>
+                </StudioSelect>
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">

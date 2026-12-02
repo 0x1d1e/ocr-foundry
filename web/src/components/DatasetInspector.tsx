@@ -14,6 +14,7 @@ import { CATEGORY_COLORS, DEFAULT_OVERLAY_OPTIONS, OverlayOptions } from '../syn
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { DatasetMetadata, PageAnnotation } from '../synth/types';
 import { ExportFoundryResponse } from '../foundry/types';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 import { TableGridPreview } from './TableGridPreview';
 
 type TemplateEntry = (typeof TEMPLATE_CATALOG)[number];
@@ -233,19 +234,17 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             />
           </div>
 
-          <select
+          <StudioSelect
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onValueChange={setCategoryFilter}
             aria-label="Filter queue by category"
-            className="mt-2 w-full border border-rules bg-paper-alt px-2.5 py-1.5 text-xs text-ink "
+            className="mt-2 w-full"
           >
-            <option value="all">All categories ({TEMPLATE_CATEGORIES.length})</option>
+            <StudioSelectOption value="all">All categories ({TEMPLATE_CATEGORIES.length})</StudioSelectOption>
             {TEMPLATE_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {formatCategory(cat)}
-              </option>
+              <StudioSelectOption key={cat} value={cat}>{formatCategory(cat)}</StudioSelectOption>
             ))}
-          </select>
+          </StudioSelect>
 
           <div className="mt-2 flex flex-wrap items-center gap-1 bg-paper-alt p-0.5">
             {(['all', 'photo', 'scan', 'clean'] as const).map((m) => (

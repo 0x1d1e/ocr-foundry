@@ -6,6 +6,7 @@ import { FONT_CATALOG } from '../synth/fonts';
 import { KHMER_STRESS_PRESETS, KhmerStressPresetId } from '../synth/spectrify';
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { KhmerSelfTestReport } from '../synth/types';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 interface CatalogCliViewProps {
   selfTest: KhmerSelfTestReport | null;
@@ -170,19 +171,16 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {selfTest && selfTestFonts.length > 1 && (
-              <select
+              <StudioSelect
                 aria-label="Filter self-test clusters by font"
                 value={selfTestFont}
-                onChange={(e) => setSelfTestFont(e.target.value)}
-                className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                onValueChange={setSelfTestFont}
               >
-                <option value="all">All fonts ({selfTest.clusters.length})</option>
+                <StudioSelectOption value="all">All fonts ({selfTest.clusters.length})</StudioSelectOption>
                 {selfTestFonts.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
+                  <StudioSelectOption key={f} value={f}>{f}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             )}
             <button
               type="button"
@@ -334,29 +332,31 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           </label>
           <label className="text-xs">
             <span className="font-medium text-ink">Capture (--capture)</span>
-            <select
+            <StudioSelect
+              aria-label="Capture (--capture)"
               value={capture}
-              onChange={(e) => setCapture(e.target.value as typeof capture)}
-              className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
+              onValueChange={(value) => setCapture(value as typeof capture)}
+              className="mt-1 w-full"
             >
-              <option value="mixed">mixed</option>
-              <option value="photo">photo (3D)</option>
-              <option value="scan">scan (2D)</option>
-              <option value="clean">clean</option>
-            </select>
+              <StudioSelectOption value="mixed">mixed</StudioSelectOption>
+              <StudioSelectOption value="photo">photo (3D)</StudioSelectOption>
+              <StudioSelectOption value="scan">scan (2D)</StudioSelectOption>
+              <StudioSelectOption value="clean">clean</StudioSelectOption>
+            </StudioSelect>
           </label>
           <label className="text-xs">
             <span className="font-medium text-ink">Split (--split)</span>
-            <select
+            <StudioSelect
+              aria-label="Split (--split)"
               value={split}
-              onChange={(e) => setSplit(e.target.value as typeof split)}
-              className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
+              onValueChange={(value) => setSplit(value as typeof split)}
+              className="mt-1 w-full"
             >
-              <option value="auto">auto (75/15/10)</option>
-              <option value="train">train</option>
-              <option value="val">val</option>
-              <option value="test">test</option>
-            </select>
+              <StudioSelectOption value="auto">auto (75/15/10)</StudioSelectOption>
+              <StudioSelectOption value="train">train</StudioSelectOption>
+              <StudioSelectOption value="val">val</StudioSelectOption>
+              <StudioSelectOption value="test">test</StudioSelectOption>
+            </StudioSelect>
           </label>
           <label className="text-xs">
             <span className="font-medium text-ink">Workers (--workers)</span>
@@ -434,19 +434,16 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           </label>
           <label className="inline-flex items-center gap-1.5">
             <span>Khmer Stress</span>
-            <select
+            <StudioSelect
               aria-label="CLI Khmer stress preset"
               value={cliStress}
-              onChange={(e) => setCliStress(e.target.value as KhmerStressPresetId)}
-              className=" border border-rules bg-paper px-2 py-1 text-xs"
+              onValueChange={(value) => setCliStress(value as KhmerStressPresetId)}
             >
-              <option value="none">None (varied)</option>
+              <StudioSelectOption value="none">None (varied)</StudioSelectOption>
               {KHMER_STRESS_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
+                <StudioSelectOption key={p.id} value={p.id}>{p.name}</StudioSelectOption>
               ))}
-            </select>
+            </StudioSelect>
           </label>
         </div>
 
@@ -478,19 +475,16 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               aria-label="Search templates"
               className="w-56 border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink placeholder:text-graphite "
             />
-            <select
+            <StudioSelect
               value={templateCat}
-              onChange={(e) => setTemplateCat(e.target.value)}
+              onValueChange={setTemplateCat}
               aria-label="Filter template category"
-              className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
             >
-              <option value="all">All categories ({templateCategories.length})</option>
+              <StudioSelectOption value="all">All categories ({templateCategories.length})</StudioSelectOption>
               {templateCategories.map((c) => (
-                <option key={c} value={c}>
-                  {c.replace(/_/g, ' ')}
-                </option>
+                <StudioSelectOption key={c} value={c}>{c.replace(/_/g, ' ')}</StudioSelectOption>
               ))}
-            </select>
+            </StudioSelect>
           </div>
         </div>
         <div className="mt-3 max-h-[520px] overflow-auto">

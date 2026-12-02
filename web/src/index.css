@@ -31,7 +31,7 @@
   --color-rules: #dcddd5;
   --color-field: #8b8e85;
 
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans Khmer", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -94,7 +94,7 @@
   }
 
   /* Capture Lab dock sits on the WebGL canvas. Keep these controls compact. */
-  .capture-hud button {
+  .capture-hud button:not(.studio-select-trigger) {
     min-height: 0;
     padding-block: 0.25rem;
     padding-inline: 0.625rem;
@@ -124,7 +124,7 @@
   summary,
   select,
   label[for],
-  label:has(input, select, textarea),
+  label:has(input, select, textarea, .studio-select-trigger),
   [role="button"],
   [role="tab"],
   [role="switch"] {
@@ -301,7 +301,7 @@
     overflow-wrap: anywhere;
   }
 
-  .studio-form :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+  .studio-form :is(input:not([type="checkbox"]):not([type="radio"]), textarea),
   .studio-field {
     min-inline-size: 0;
     max-inline-size: 100%;
@@ -310,13 +310,8 @@
     font-size: 0.9375rem;
   }
 
-  .studio-main select:where(:not([multiple]):is(:not([size]), [size="1"])) {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  .studio-form textarea {
-    font-family: var(--font-sans), "Noto Sans Khmer", sans-serif;
+  .studio-main textarea {
+    font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.6;
   }
@@ -546,118 +541,177 @@
   }
 }
 
-.studio-main select:where(:not([multiple]):is(:not([size]), [size="1"])) {
-  &:not(.border-ink) {
-    border-color: var(--color-field);
+.studio-select-trigger,
+.studio-select-content {
+  border: 1px solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 0.9375rem / 1.5 var(--font-sans);
+}
+
+.studio-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  border-color: var(--color-field);
+  text-align: start;
+  transition: none;
+}
+
+.studio-select-trigger:enabled:hover,
+.studio-select-trigger[data-state="open"] {
+  border-color: var(--color-deep-cobalt);
+  background: var(--color-paper-alt);
+}
+
+.studio-select-trigger[data-state="open"] {
+  color: var(--color-deep-cobalt);
+}
+
+.studio-select-trigger:disabled {
+  color: var(--color-graphite);
+  opacity: 1;
+}
+
+.studio-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-select-chevron {
+  display: grid;
+  flex: 0 0 0.75rem;
+  justify-items: center;
+}
+
+.studio-select-chevron > span {
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+
+.studio-select-trigger[data-state="open"] .studio-select-chevron {
+  rotate: 180deg;
+}
+
+.studio-select-content {
+  z-index: 50;
+  inline-size: max-content;
+  min-inline-size: min(max(var(--radix-select-trigger-width), 12rem), var(--radix-select-content-available-width));
+  max-inline-size: min(max(var(--radix-select-trigger-width), 24rem), var(--radix-select-content-available-width));
+  max-block-size: min(24rem, var(--radix-select-content-available-height));
+  overflow: hidden;
+}
+
+/* Radix hides the scrollbar by default. Keep it visible for long lists. */
+.studio-select-content .studio-select-viewport {
+  padding: 0.25rem;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-field) var(--color-paper-alt);
+}
+
+.studio-select-content .studio-select-viewport::-webkit-scrollbar {
+  display: block;
+  width: 0.5rem;
+}
+
+.studio-select-content .studio-select-viewport::-webkit-scrollbar-thumb {
+  background: var(--color-field);
+}
+
+.studio-select-group + .studio-select-group {
+  margin-block-start: 0.25rem;
+  border-block-start: 1px solid var(--color-rules);
+}
+
+.studio-select-label {
+  padding: 0.625rem 0.625rem 0.25rem;
+}
+
+.studio-select-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1em;
+  align-items: baseline;
+  gap: 0.5rem;
+  align-content: center;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  border-inline-start: 2px solid transparent;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.studio-select-option[data-state="checked"] {
+  border-inline-start-color: var(--color-deep-cobalt);
+  background: var(--color-paper-alt);
+  color: var(--color-deep-cobalt);
+  font-weight: 700;
+}
+
+.studio-select-option[data-highlighted] {
+  background: var(--color-paper-alt);
+  outline: 1px solid var(--color-field);
+  outline-offset: -1px;
+}
+
+.studio-select-option:focus-visible {
+  outline: 2px solid var(--color-deep-cobalt);
+  outline-offset: -2px;
+}
+
+.studio-select-option[data-disabled] {
+  color: var(--color-graphite);
+  cursor: not-allowed;
+}
+
+.studio-select-check {
+  justify-self: end;
+}
+
+.studio-select-trigger.studio-select-compact {
+  border-color: var(--color-ink);
+  font-size: 0.75rem;
+}
+
+@media (pointer: fine) {
+  .studio-select-trigger.studio-select-compact {
+    min-block-size: 1.75rem;
+    padding-block: 0.125rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .studio-select-trigger,
+  .studio-select-content {
+    border-color: ButtonText;
   }
 
-  &:hover:where(:enabled) {
-    border-color: var(--color-ink);
-    background-color: var(--color-paper-alt);
+  .studio-select-trigger:disabled,
+  .studio-select-option[data-disabled] {
+    color: GrayText;
   }
 
-  &:disabled {
-    color: var(--color-graphite);
+  .studio-select-trigger:focus-visible,
+  .studio-select-option[data-highlighted],
+  .studio-select-option:focus-visible {
+    outline-color: Highlight;
   }
 
-  @supports (appearance: base-select) and selector(::picker(select)) {
-    @media (forced-colors: none) {
-      &,
-      &::picker(select) {
-        appearance: base-select;
-      }
+  .studio-select-option[data-state="checked"] {
+    border-inline-start-color: Highlight;
+  }
 
-      &,
-      & option {
-        white-space: normal;
-        overflow-wrap: anywhere;
-      }
-
-      &:open {
-        border-color: var(--color-deep-cobalt);
-        background-color: var(--color-paper-alt);
-      }
-
-      &::picker-icon {
-        content: "";
-        flex-shrink: 0;
-        align-self: center;
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        margin-inline: 0.125rem;
-        border-inline-end: 1.5px solid currentColor;
-        border-block-end: 1.5px solid currentColor;
-        transform: translateY(-0.125rem) rotate(45deg);
-      }
-
-      &:dir(rtl)::picker-icon {
-        transform: translateY(-0.125rem) rotate(-45deg);
-      }
-
-      &:open::picker-icon {
-        rotate: 180deg;
-      }
-
-      &::picker(select) {
-        inline-size: max(anchor-size(width), 14rem);
-        max-inline-size: calc(100vw - 4rem);
-        block-size: calc-size(auto, min(size, 24rem));
-        overflow: auto;
-        padding: 0.25rem;
-        border: 1px solid var(--color-ink);
-        background: var(--color-paper);
-        color: var(--color-ink);
-        font: inherit;
-      }
-
-      & option {
-        min-block-size: 2.75rem;
-        padding: 0.5rem 0.625rem;
-        background: var(--color-paper);
-        color: var(--color-ink);
-      }
-
-      & option:enabled:hover {
-        background: var(--color-paper-alt);
-      }
-
-      & option:focus-visible {
-        outline: 2px solid var(--color-deep-cobalt);
-        outline-offset: -2px;
-      }
-
-      & option:checked {
-        color: var(--color-deep-cobalt);
-        font-weight: 700;
-      }
-
-      & option:disabled {
-        color: var(--color-graphite);
-      }
-
-      & optgroup {
-        color: var(--color-graphite);
-        font-family: var(--font-mono);
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-      }
-
-      & optgroup option {
-        font-family: var(--font-sans);
-        letter-spacing: normal;
-        text-transform: none;
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        &::picker(select) {
-          animation: studio-enter 160ms ease-out;
-        }
-
-        &::picker-icon {
-          transition: rotate 160ms ease-out;
-        }
-      }
-    }
+  .studio-select-content .studio-select-viewport {
+    scrollbar-color: auto;
   }
 }
 
@@ -685,7 +739,7 @@
   overscroll-behavior: contain;
 }
 
-.capture-controls :is(label, input[type="range"], select) {
+.capture-controls :is(label, input[type="range"], .studio-select-trigger) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
@@ -731,8 +785,13 @@ input[type="radio"] {
   }
 
   ::view-transition-new(studio-main),
-  .studio-enter {
+  .studio-enter,
+  .studio-select-content[data-state="open"] {
     animation: studio-enter 160ms ease-out both;
+  }
+
+  .studio-select-chevron {
+    transition: rotate 160ms ease-out;
   }
 
   @media (max-width: 63.999rem) {

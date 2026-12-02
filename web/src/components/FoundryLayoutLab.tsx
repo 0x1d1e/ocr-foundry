@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Play, Rocket } from 'lucide-react';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 import {
   CapabilitiesResponse,
   JobLaunchResponse,
@@ -176,7 +177,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               rows={5}
               value={corpusText}
               onChange={(e) => setCorpusText(e.target.value)}
-              className="mt-1 w-full border border-rules px-2.5 py-2 font-mono text-xs text-ink "
+              className="mt-1 w-full border border-rules px-2.5 py-2 text-ink"
             />
           </div>
 
@@ -271,26 +272,28 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
           <div className="grid grid-cols-3 gap-2 text-xs">
             <label>
               <span className="font-medium text-ink">Writing Mode</span>
-              <select
+              <StudioSelect
+                aria-label="Writing Mode"
                 value={writingMode}
-                onChange={(e) => setWritingMode(e.target.value as typeof writingMode)}
-                className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
+                onValueChange={(value) => setWritingMode(value as typeof writingMode)}
+                className="mt-1 w-full"
               >
-                <option value="horizontal-tb">horizontal-tb</option>
-                <option value="vertical-rl">vertical-rl</option>
-                <option value="vertical-lr">vertical-lr</option>
-              </select>
+                <StudioSelectOption value="horizontal-tb">horizontal-tb</StudioSelectOption>
+                <StudioSelectOption value="vertical-rl">vertical-rl</StudioSelectOption>
+                <StudioSelectOption value="vertical-lr">vertical-lr</StudioSelectOption>
+              </StudioSelect>
             </label>
             <label>
               <span className="font-medium text-ink">Direction</span>
-              <select
+              <StudioSelect
+                aria-label="Direction"
                 value={pageDirection}
-                onChange={(e) => setPageDirection(e.target.value as typeof pageDirection)}
-                className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
+                onValueChange={(value) => setPageDirection(value as typeof pageDirection)}
+                className="mt-1 w-full"
               >
-                <option value="ltr">ltr</option>
-                <option value="rtl">rtl</option>
-              </select>
+                <StudioSelectOption value="ltr">ltr</StudioSelectOption>
+                <StudioSelectOption value="rtl">rtl</StudioSelectOption>
+              </StudioSelect>
             </label>
             <label>
               <span className="font-medium text-ink">Seed</span>
@@ -392,15 +395,16 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               </label>
               <label>
                 <span className="text-graphite">Flip</span>
-                <select
+                <StudioSelect
+                  aria-label="Flip"
                   value={pageFlip}
-                  onChange={(e) => setPageFlip(e.target.value as typeof pageFlip)}
-                  className="mt-1 w-full border border-rules bg-paper px-1.5 py-1"
+                  onValueChange={(value) => setPageFlip(value as typeof pageFlip)}
+                  className="mt-1 w-full"
                 >
-                  <option value="none">none</option>
-                  <option value="horizontal">horizontal</option>
-                  <option value="vertical">vertical</option>
-                </select>
+                  <StudioSelectOption value="none">none</StudioSelectOption>
+                  <StudioSelectOption value="horizontal">horizontal</StudioSelectOption>
+                  <StudioSelectOption value="vertical">vertical</StudioSelectOption>
+                </StudioSelect>
               </label>
             </div>
             <div className="grid grid-cols-3 gap-2">

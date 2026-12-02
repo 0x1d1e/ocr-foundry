@@ -27,6 +27,7 @@ import {
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { DatasetMetadata, PageAnnotation } from '../synth/types';
 import { SpectrifyChart } from './SpectrifyChart';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 const TEMPLATE_NAME_BY_ID: Record<string, string> = Object.fromEntries(
   TEMPLATE_CATALOG.map((t) => [t.id, t.name])
@@ -357,18 +358,19 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
               </button>
             </div>
             {sourceMode === 'dataset_page' && metadata && metadata.pages.length > 0 && (
-              <select
+              <StudioSelect
                 aria-label="Select dataset sample page for Spectrify"
-                value={activeAnnotation?.id ?? metadata.pages[0].id}
-                onChange={(e) => onSelectPage(e.target.value)}
-                className="mt-2 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                value={metadata.pages.find((p) => p.id === activeAnnotation?.id)?.id}
+                placeholder="Select a dataset page…"
+                onValueChange={onSelectPage}
+                className="mt-2 w-full"
               >
                 {metadata.pages.map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <StudioSelectOption key={p.id} value={p.id}>
                     {p.id} : {TEMPLATE_NAME_BY_ID[p.template_id] ?? p.template_id}
-                  </option>
+                  </StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             )}
           </div>
 
@@ -417,18 +419,18 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
                   {illuminant.cctK}K · CRI {illuminant.cri}
                 </span>
               </div>
-              <select
+              <StudioSelect
                 aria-label="Illuminant spectrum"
                 value={config.illuminantId}
-                onChange={(e) => update('illuminantId', e.target.value as IlluminantId)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                onValueChange={(value) => update('illuminantId', value as IlluminantId)}
+                className="mt-1 w-full"
               >
                 {ILLUMINANT_CATALOG.map((il) => (
-                  <option key={il.id} value={il.id}>
+                  <StudioSelectOption key={il.id} value={il.id}>
                     {il.name.includes('K)') ? il.name : `${il.name} (${il.cctK}K)`}
-                  </option>
+                  </StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             </label>
 
             <label className="block">
@@ -438,18 +440,16 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
                   rough {paper.roughness.toFixed(2)} · IOR {paper.ior.toFixed(2)}
                 </span>
               </div>
-              <select
+              <StudioSelect
                 aria-label="Paper material reflectance"
                 value={config.paperId}
-                onChange={(e) => update('paperId', e.target.value as PaperMaterialId)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                onValueChange={(value) => update('paperId', value as PaperMaterialId)}
+                className="mt-1 w-full"
               >
                 {PAPER_MATERIAL_CATALOG.map((pm) => (
-                  <option key={pm.id} value={pm.id}>
-                    {pm.name}
-                  </option>
+                  <StudioSelectOption key={pm.id} value={pm.id}>{pm.name}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             </label>
 
             <label className="block">
@@ -459,18 +459,16 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
                   OD {ink.opticalDensity.toFixed(2)}
                 </span>
               </div>
-              <select
+              <StudioSelect
                 aria-label="Ink absorption spectrum"
                 value={config.inkId}
-                onChange={(e) => update('inkId', e.target.value as InkMaterialId)}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                onValueChange={(value) => update('inkId', value as InkMaterialId)}
+                className="mt-1 w-full"
               >
                 {INK_MATERIAL_CATALOG.map((im) => (
-                  <option key={im.id} value={im.id}>
-                    {im.name}
-                  </option>
+                  <StudioSelectOption key={im.id} value={im.id}>{im.name}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             </label>
 
             <label className="block">
@@ -480,25 +478,23 @@ export const SpectrifyLab: React.FC<SpectrifyLabProps> = ({
                   CA {camera.chromaticAberrationPx.toFixed(2)}px
                 </span>
               </div>
-              <select
+              <StudioSelect
                 aria-label="Camera sensor response"
                 value={config.cameraId}
-                onChange={(e) => {
-                  const nextCam = e.target.value as CameraSensorId;
+                onValueChange={(value) => {
+                  const nextCam = value as CameraSensorId;
                   onChangeConfig({
                     ...config,
                     cameraId: nextCam,
                     wbAdaptation: getCameraSensor(nextCam).awbStrength,
                   });
                 }}
-                className="mt-1 w-full border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
+                className="mt-1 w-full"
               >
                 {CAMERA_SENSOR_CATALOG.map((cm) => (
-                  <option key={cm.id} value={cm.id}>
-                    {cm.name}
-                  </option>
+                  <StudioSelectOption key={cm.id} value={cm.id}>{cm.name}</StudioSelectOption>
                 ))}
-              </select>
+              </StudioSelect>
             </label>
           </div>
 

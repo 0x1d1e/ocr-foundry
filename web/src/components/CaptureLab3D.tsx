@@ -24,6 +24,7 @@ import {
 } from '../synth/spectrify';
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { DatasetMetadata, PageAnnotation } from '../synth/types';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 const TEMPLATE_NAME_BY_ID: Record<string, string> = Object.fromEntries(
   TEMPLATE_CATALOG.map((t) => [t.id, t.name])
@@ -236,7 +237,8 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || target?.isContentEditable) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable
+        || target?.closest('.studio-select-trigger, .studio-select-content')) return;
       if (e.key === 'h' || e.key === 'H') {
         setDockOpen((o) => !o);
       }
@@ -497,23 +499,24 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
             </h1>
           </div>
           {pages && pages.length > 0 && onSelectPage && (
-            <select
+            <StudioSelect
               aria-label="Switch 3D Lab sample template"
-              value={annotation?.id ?? ''}
-              onChange={(e) => onSelectPage(e.target.value)}
-              className="max-w-[min(100%,260px)] border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
+              value={annotation?.id}
+              placeholder="Select sample template…"
+              onValueChange={onSelectPage}
+              className="studio-select-compact w-[min(100%,260px)]"
             >
               {annotation && !pages.some((p) => p.id === annotation.id) && (
-                <option value={annotation.id}>
+                <StudioSelectOption value={annotation.id}>
                   {annotation.id} : {TEMPLATE_NAME_BY_ID[annotation.template_id] ?? annotation.template_id} (Live)
-                </option>
+                </StudioSelectOption>
               )}
               {pages.map((p) => (
-                <option key={p.id} value={p.id}>
+                <StudioSelectOption key={p.id} value={p.id}>
                   {p.id} : {TEMPLATE_NAME_BY_ID[p.template_id] ?? p.template_id}
-                </option>
+                </StudioSelectOption>
               ))}
-            </select>
+            </StudioSelect>
           )}
         </div>
         <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
@@ -589,17 +592,17 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
                   <span className="text-graphite">Desk</span>
-                  <select
+                  <StudioSelect
                     aria-label="Desk surface material"
                     value={params.deskTheme}
-                    onChange={(e) => update('deskTheme', e.target.value as Photo3DParams['deskTheme'])}
-                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
+                    onValueChange={(value) => update('deskTheme', value as Photo3DParams['deskTheme'])}
+                    className="studio-select-compact"
                   >
-                    <option value="oak_wood">Oak Wood</option>
-                    <option value="dark_slate">Dark Slate</option>
-                    <option value="warm_linen">Warm Linen</option>
-                    <option value="office_mat">Cutting Mat</option>
-                  </select>
+                    <StudioSelectOption value="oak_wood">Oak Wood</StudioSelectOption>
+                    <StudioSelectOption value="dark_slate">Dark Slate</StudioSelectOption>
+                    <StudioSelectOption value="warm_linen">Warm Linen</StudioSelectOption>
+                    <StudioSelectOption value="office_mat">Cutting Mat</StudioSelectOption>
+                  </StudioSelect>
                 </label>
 
                 <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px]">
@@ -649,53 +652,47 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
               <div className={`flex flex-wrap items-center gap-2.5 ${activeSpecOn ? 'opacity-100' : 'opacity-45'}`}>
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
                   <span className="text-graphite">Light</span>
-                  <select
+                  <StudioSelect
                     aria-label="3D Spectrify illuminant"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.illuminantId}
-                    onChange={(e) => updateSpecCfg('illuminantId', e.target.value as IlluminantId)}
-                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
+                    onValueChange={(value) => updateSpecCfg('illuminantId', value as IlluminantId)}
+                    className="studio-select-compact"
                   >
                     {ILLUMINANT_CATALOG.map((il) => (
-                      <option key={il.id} value={il.id}>
-                        {il.name}
-                      </option>
+                      <StudioSelectOption key={il.id} value={il.id}>{il.name}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
 
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
                   <span className="text-graphite">Paper</span>
-                  <select
+                  <StudioSelect
                     aria-label="3D Spectrify paper material"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.paperId}
-                    onChange={(e) => updateSpecCfg('paperId', e.target.value as PaperMaterialId)}
-                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
+                    onValueChange={(value) => updateSpecCfg('paperId', value as PaperMaterialId)}
+                    className="studio-select-compact"
                   >
                     {PAPER_MATERIAL_CATALOG.map((pm) => (
-                      <option key={pm.id} value={pm.id}>
-                        {pm.name}
-                      </option>
+                      <StudioSelectOption key={pm.id} value={pm.id}>{pm.name}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
 
                 <label className="inline-flex items-center gap-1.5 text-[11px]">
                   <span className="text-graphite">Sensor</span>
-                  <select
+                  <StudioSelect
                     aria-label="3D Spectrify camera sensor"
                     disabled={!activeSpecOn}
                     value={activeSpecCfg.cameraId}
-                    onChange={(e) => updateSpecCfg('cameraId', e.target.value as CameraSensorId)}
-                    className=" border border-ink bg-paper px-2 py-0.5 text-[11px] text-ink"
+                    onValueChange={(value) => updateSpecCfg('cameraId', value as CameraSensorId)}
+                    className="studio-select-compact"
                   >
                     {CAMERA_SENSOR_CATALOG.map((cm) => (
-                      <option key={cm.id} value={cm.id}>
-                        {cm.name}
-                      </option>
+                      <StudioSelectOption key={cm.id} value={cm.id}>{cm.name}</StudioSelectOption>
                     ))}
-                  </select>
+                  </StudioSelect>
                 </label>
               </div>
             </div>
