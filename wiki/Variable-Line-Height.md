@@ -36,8 +36,8 @@ min=32, max=96, step=8  →  32, 40, 48, 56, 64, 72, 80, 88, 96
 
 `--line-height-distribution {uniform,triangular}` shapes the `variable` mode:
 
-- `uniform` *(default)* — every height in range equally likely.
-- `triangular` — clusters around `--default-line-height` (defaults to the range midpoint), which
+- `uniform` *(default)*: every height in range equally likely.
+- `triangular`: clusters around `--default-line-height` (defaults to the range midpoint), which
   produces mostly "normal" lines with a tail of larger/smaller ones.
 
 ```yaml
@@ -52,8 +52,8 @@ max-line-height: 96
 
 `--font-size-mode {fixed,proportional}`:
 
-- `fixed` *(default)* — choose from the preloaded font sizes.
-- `proportional` — size the font relative to the sampled canvas height, with the glyph height kept
+- `fixed` *(default)*: choose from the preloaded font sizes.
+- `proportional`: size the font relative to the sampled canvas height, with the glyph height kept
   within `[--min-font-scale, --max-font-scale]` of the canvas height.
 
 ```yaml
@@ -73,7 +73,7 @@ min-vertical-padding-ratio: 0.04
 max-vertical-padding-ratio: 0.18
 ```
 
-## No glyph clipping — ever
+## No glyph clipping
 
 This is the core guarantee of the feature, and it matters most for Khmer.
 
@@ -101,7 +101,7 @@ Add `--record-metadata` to write a `metadata.jsonl` next to `labels.txt` in each
 JSON object per generated image:
 
 ```json
-{"image": "data/train/images/000001.png", "text": "example text", "width": 384, "height": 64, "font": "KhmerOS.ttf", "font_size": 42, "decorations": ["bold"]}
+{"image": "train_000001.jpg", "text": "example text", "width": 384, "height": 64, "font": "KhmerOS.ttf", "font_size": 42, "decorations": ["bold"]}
 ```
 
 Useful for QA renders, diagnosing clipping, measuring the height distribution, and reproducing
@@ -145,13 +145,13 @@ record-metadata: true
 
 ## Interactions
 
-- **LMDB packing** — image bytes are stored exactly as generated; the writer does not assume fixed
+- **LMDB packing**: image bytes are stored exactly as generated; the writer does not assume fixed
   dimensions. Variable-size images pack and read back normally.
-- **`combine`** — merges datasets whose images have differing dimensions without complaint.
-- **`--height`** — ignored when `--line-height-mode` is `variable` or `bucketed`.
+- **`combine`**: merges datasets whose images have differing dimensions without complaint.
+- **`--height`**: ignored when `--line-height-mode` is `variable` or `bucketed`.
 
 ## See also
 
-- **[CLI Reference](CLI-Reference)** — the full flag table
-- **[Output and Storage](Output-and-Storage)** — where `metadata.jsonl` lives
-- **[Fonts](Fonts)** — how font sizes are preloaded and selected
+- **[CLI Reference](CLI-Reference)**: the full flag table
+- **[Output and Storage](Output-and-Storage)**: where `metadata.jsonl` lives
+- **[Fonts](Fonts)**: how font sizes are preloaded and selected

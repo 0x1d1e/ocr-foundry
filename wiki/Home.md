@@ -6,10 +6,12 @@
 **Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
 `ocr-foundry` is the CLI executable and `ocr_foundry` is the Python package.
-`ocr-foundry` 0.2.2 is the version in the tree and will be tagged `v0.2.2` when
-published. See [branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
-for technical identities and version output, and the
-[v0.2 release plan](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
+This tree and the local tag `v0.2.2` (`372a429`) are version 0.2.2. Local tags
+`v0.2.0` and `v0.2.1` are present. `main` is `969f634`. This page does not record
+a checked PyPI upload or a checked GitHub Release. See
+[branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
+for technical identities and version output, and the finished
+[transfer record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).
 
 OCR Foundry renders corpus lines onto canvases with per-span font selection,
 variable heights and optional text effects. Generation selects at most one

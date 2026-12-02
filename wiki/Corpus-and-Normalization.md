@@ -37,14 +37,15 @@ Plain `.txt` files continue to work exactly as before and yield plain strings.
 
 When `--record-metadata` is enabled with a JSONL corpus:
 - `provenance.jsonl` is written per split directory (train, val, test). Each entry maps the
-  generated image filename to all manifest attributes: `source_id`, `source_group`, `language`,
+  generated image filename to these manifest attributes: `source_id`, `source_group`, `language`,
   `script`, `domain`, `source_uri`, `license`, `retrieved_at`, `source_sha256`,
-  `normalization_policy`, `consent_or_restrictions`, and `original_text`. Plain `.txt` corpora
+  `normalization_policy`, and `consent_or_restrictions`. Plain `.txt` corpora
   and image-dir mode emit no `provenance.jsonl`.
 - `metadata.jsonl` includes additive fields: `font_sha256` (SHA-256 hash of the selected font file),
   `used_fonts` (hashes and embedded license claims for every face used in the line),
-  `runtime_version` (package version of the generator), and `original_text` (populated whenever
-  NFC normalization produces a different string than raw input).
+  `runtime_version` (package version of the generator), and `original_text` (written only on
+  `metadata.jsonl`, and only when the raw text differs from the normalized label; it is not a
+  `provenance.jsonl` field).
 - `run_manifest.jsonl` appends at the dataset root and each split directory, capturing
   canonical recipe SHA-256, runtime dependency versions, available/used font inventories,
   observed ingestion counts and generation outcomes.
@@ -116,7 +117,7 @@ This is the cheapest way to sanity-check length filters and `--copies` before a 
 # 80/10/10 (default)
 ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts
 
-# 85/15/0 — no test split
+# 85/15/0: no test split
 ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --val-percent 15
 
 # Explicit ratios

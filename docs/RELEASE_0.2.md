@@ -1,8 +1,9 @@
 # Repository transfer and v0.2.0 release plan
 
-> **Historical record (2026-11-11).** This page is the plan for the 0.2.0 release,
-> kept as written. It is not a statement of the current version: the tree now
-> carries `0.2.1` ([RELEASE_0.2.1.md](RELEASE_0.2.1.md)).
+> **Finished transfer record (2026-11-11).** The repository transfer finished
+> on that date and landed at 0.2.1 ([RELEASE_0.2.1.md](RELEASE_0.2.1.md)).
+> The current tree is 0.2.2. The sections below are the 0.2.0 plan, kept as
+> written. This page is not a new release announcement and not a pending transfer.
 
 Transfer and rename completed on **2026-11-11**. The public repository is
 <https://github.com/0x1d1e/ocr-foundry>. This update publishes local `main` and

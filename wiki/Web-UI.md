@@ -1,8 +1,9 @@
 # Web UI
 
-Launch **OCR Foundry Studio**, the built-in browser interface for line synthesis,
-page layout composition, dataset inspection, offline evaluation, 3D capture, and
-spectral simulation:
+Launch **OCR Foundry Studio**. Views: line lab, layout, eval, gallery, inspector,
+3D capture, spectrify, synthesize, and catalog. Studio chrome follows the Living
+Notebook palette: paper `#F7F7F2`, ink `#17191B`, cobalt `#485BFF`, Instrument Sans
+and Instrument Serif, IBM Plex Mono, and square borders.
 
 ```bash
 ocr-foundry web --workspace ./output --open

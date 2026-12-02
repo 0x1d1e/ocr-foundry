@@ -18,7 +18,7 @@ Fix: install Rust from <https://rustup.rs>, or remove the `ocr-foundry-core` ent
 
 Cause: you ran it from inside `rust/`. `rust/pyproject.toml` declares its own maturin project,
 so a bare `uv run` there treats `rust/` as a separate project root and creates a stray
-`rust/.venv` — the extension lands there, not in the real environment.
+`rust/.venv`: the extension lands there, not in the real environment.
 
 Fix: pin the environment and build from the repo root:
 
@@ -177,12 +177,12 @@ Fix: expected. Control heights with `--min-line-height` / `--max-line-height`.
 
 **Causes and fixes, in order of impact:**
 
-1. **Rust acceleration is off** — check `HAS_RUST_ACCEL`. Building the extension is the single
+1. **Rust acceleration is off**: check `HAS_RUST_ACCEL`. Building the extension is the single
    biggest win. See **[Rust Acceleration](Rust-Acceleration)**.
-2. **Too few workers** — the default auto-resolves to `cpu_count // 2`; pass `--workers N`
+2. **Too few workers**: the default auto-resolves to `cpu_count // 2`; pass `--workers N`
    explicitly to use more.
-3. **Small dataset** — below `2048` samples generation stays serial by design.
-4. **`--font-mode all`** — touches every font at every standard size; much heavier than `random`.
+3. **Small dataset**: below `2048` samples generation stays serial by design.
+4. **`--font-mode all`**: touches every font at every standard size; much heavier than `random`.
 
 ### Memory grows during a long run
 

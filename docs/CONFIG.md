@@ -9,7 +9,8 @@ Legacy defaults remain available in `configs/generate.yml`. Use the separate
 [`configs/multilingual-realistic.yml`](../configs/multilingual-realistic.yml)
 for opt-in whole-line RAQM generation. New flat keys are `multilingual`,
 `language`, `font-pool`, `direction`, `shaping-language`, `norm-policy`,
-`clean-prob`, and `min-text-height-for-augmentation`. CLI flags override YAML,
+`clean-prob`, `min-text-height-for-augmentation`, `cluster-font-fallback`,
+`min-glyph-height-for-augmentation`, and `script-intensity-scale`. CLI flags override YAML,
 including `--min-text-height-for-augmentation 0` to disable the guard.
 `clean-prob` defaults to 0; the nonnegative integer height threshold defaults
 to 0. See [multilingual semantics and staged capabilities](MULTILINGUAL.md) and

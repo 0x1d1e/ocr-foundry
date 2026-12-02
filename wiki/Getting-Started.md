@@ -1,7 +1,6 @@
 # Getting Started
 
-This page walks through an OCR Foundry dataset and shows you how to inspect the
-output using the `ocr-foundry` CLI.
+Install OCR Foundry, point it at fonts and a UTF-8 corpus, then generate and inspect a dataset.
 
 ## 0. Before you start
 
@@ -85,7 +84,7 @@ data/
 └── vocab.json
 ```
 
-Use `--storage both` to keep the raw image files as well. Full layout details are in
+Use `--storage both` to keep the raw image files as well. Default `output_format` is `jpg`. Files are `{split}_{index:06d}.{output_format}`: a fresh train split starts at `train_000000.jpg`, and index 1 is `train_000001.jpg`. `labels.txt` stores that bare filename. Full layout details are in
 **[Output and Storage](Output-and-Storage)**.
 
 ### One-liner with a config file

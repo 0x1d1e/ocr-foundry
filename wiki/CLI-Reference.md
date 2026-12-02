@@ -242,7 +242,7 @@ See **[Variable Line Height](Variable-Line-Height)**.
 | `--val-percent PCT` | float | *(10.0 if unset)* | Validation split percentage [0, 100). If only this is set, test = 0. |
 | `--test-percent PCT` | float | *(10.0 if unset)* | Test split percentage [0, 100). If only this is set, val = 0. |
 | `--split-ratios TRAIN VAL TEST` | float×3 | *none* | Explicit ratios (e.g. `80 10 10`), normalised to sum to 1.0. Overrides `--val-percent`/`--test-percent`. Use `100 0 0` to disable splitting. |
-| `--test-file FILE` | str | *none* | Separate test corpus file. When set it is the sole source of the test split — the ratio-based split does not also carve one out. |
+| `--test-file FILE` | str | *none* | Separate test corpus file. When set it is the sole source of the test split. The ratio-based split does not also carve one out. |
 | `--count-only` | flag | - | Print filter stats and estimated image count, then exit |
 | `--image-dir DIR` | str | *none* | Path to an existing images directory (bypass text rendering; the corpus must be a `labels.txt` file) |
 | `--oversample-rare-chars` | flag | false | Render extra copies of training lines containing rare characters. Does not affect val/test, which stay at 1 copy per line. |

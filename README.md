@@ -1,223 +1,102 @@
 # OCR Foundry
 
+Synthetic OCR training data for mixed Khmer and English text, with an opt-in multilingual line path.
+
 [![PyPI](https://img.shields.io/pypi/v/ocr-foundry.svg)](https://pypi.org/project/ocr-foundry/)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.12-blue?style=flat-square)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-Synthetic OCR training data generator with a legacy Khmer/English path and opt-in
-multilingual whole-line rendering via the **`ocr-foundry`** CLI and `ocr_foundry`
-Python package.
+[Install](#install) · [Commands](#commands) · [Generate](#generate) · [Limitations](#limitations) · [Documentation](#documentation)
 
-See [branding](docs/BRANDING.md) for package, executable, and environment
-details. Links to `https://github.com/0x1d1e/ocr-foundry` are current, and
-`ocr-foundry` 0.2.2 is the version in this tree.
-See the [v0.2 release plan](docs/RELEASE_0.2.md) and the
-[v0.2.1 release record](docs/RELEASE_0.2.1.md).
+## What it does
 
-It renders corpus text with configurable fonts and layouts, applies OCR-oriented degradation, and writes datasets as raw images, LMDB, or both.
-
-## Features
-
-- Mixed Khmer/English rendering with per-span font selection.
-- Variable and bucketed line heights without glyph clipping.
-- Text decorations, visual effects, and 28 augmentation methods.
-- Khmer text normalization with `khmernormalizer`.
-- Multiprocess generation and deterministic dataset splitting.
-- Optional Rust acceleration through `ocr-foundry-core`.
-- Unified Web UI (`ocr-foundry web`) for line synthesis, `verify` inspection, page layout composition, LMDB/eval/benchmark tools, 3D Capture Lab, Spectrify Physics Lab, and optional Node/Chromium 66-template Document Synthesis.
+OCR Foundry renders corpus lines with the fonts you supply, applies OCR-oriented degradation, and writes images, LMDB, or both. The executable is `ocr-foundry` (`ocr_foundry.cli:main`). The import package is `ocr_foundry`. Runtime settings use the `OCR_FOUNDRY_*` prefix.
 
 ## Install
+
+Python `>=3.12`. This tree and the local tag `v0.2.2` (`372a429`) are version 0.2.2. Local tags `v0.2.0` and `v0.2.1` are present. `main` is `969f634`. `--version` prints `OCR Foundry <version> (ocr-foundry <version>)`. This page does not record a checked PyPI upload or a checked GitHub Release.
 
 ```bash
 pip install ocr-foundry
 ```
 
-Python 3.12+ is required.
-
-To work from source:
+From a source checkout:
 
 ```bash
 git clone https://github.com/0x1d1e/ocr-foundry.git
 cd ocr-foundry
-uv sync --extra dev               # pure-Python dev tools
-uv sync --extra dev --extra rust  # with optional native Rust extension
+uv sync --extra dev               # pytest, pytest-cov, ruff, ty; does not build Rust
+uv sync --extra dev --extra rust  # also builds the extension from this checkout
 ```
 
-The `rust` extra builds the optional native acceleration extension.
+The `rust` extra is source-only, not a PyPI extra. `dev` does not include it. CI runs Python 3.12, 3.13, and 3.14, each with and without Rust, plus a `web` job. See [wiki/Development.md](wiki/Development.md).
 
-## Generate a dataset
+## Commands
 
-Prepare fonts:
+- `benchmark`: freeze, verify, and compare offline benchmark suites.
+- `evaluate`: score predictions you supply. It is not a recognizer.
+- `generate`: render a dataset. Auto-loads `configs/generate.yml` when that file exists.
+- `combine`: merge datasets. Auto-loads `configs/combine.yml` when that file exists.
+- `layout`: compose pages with columns, RTL, words, tables, and vertical text. YAML loads only with `--config`.
+- `verify`: render augmentation samples at fixed minimum and maximum intensity.
+- `view`: inspect or extract an LMDB dataset.
+- `web`: open OCR Foundry Studio.
 
-```text
-fonts/
-├── khmer/
-└── english/
-```
+`ocr-foundry <command> --help` lists that command's flags. CLI flags override YAML. YAML overrides built-in defaults. Only `generate` and `combine` auto-load `configs/<command>.yml`.
 
-Prepare a UTF-8 corpus with one sample per line:
-
-```text
-សួស្តី
-Hello World
-ស្វាគមន៍ Welcome
-```
-
-Then run:
+## Generate
 
 ```bash
 ocr-foundry generate \
   --corpus corpus/corpus.txt \
   --fonts fonts \
-  --output data \
-  --storage lmdb
+  --output data
 ```
 
-For a seeded run with your own licensed corpus and fonts, use the calibrated
-multilingual recipe (run from the repository root):
+Default `output_format` is `jpg`. Image files are `{split}_{index:06d}.{output_format}`. A train image at index 1 is `data/train/images/train_000001.jpg`. `labels.txt` stores that bare filename, a tab, and the label:
+
+```text
+train_000001.jpg	សួស្តី
+```
+
+A fresh split starts at index `000000` (`train_000000.jpg`).
+
+For a seeded multilingual run from the repository root, with your own licensed corpus and fonts:
 
 ```bash
 ocr-foundry generate --config configs/multilingual-realistic.yml \
   --corpus /path/to/licensed-lines.txt --fonts /path/to/fonts --output /tmp/multilingual
 ```
 
-The recipe sets `seed: 42`, 25% clean samples, a 12 px glyph-ink height guard,
-script intensity factors `Khmr: 0.75` and `Latn: 0.90`, and mild rotation
-(`0.05`) and morphological (`0.08`) method weights. `--seed N` controls both
-splitting and per-sample rendering/augmentation, including variable heights;
-for fixed inputs, fonts, configuration, and software/runtime, output images and
-labels are reproducible across worker counts. Seeded generation uses Python
-augmentation fallbacks instead of native Rust methods. `--seed none` disables
-per-sample seeding; a seed alone cannot guarantee identical bytes across changed
-fonts or dependency versions. CLI flags override YAML values.
+## Limitations
 
-## Multilingual generation and real evaluation
-
-```bash
-ocr-foundry evaluate --reference reference.jsonl --predictions predictions.jsonl \
-  --normalization NFC
-ocr-foundry benchmark verify --lock benchmarks/real_doc_v1/benchmark.lock.json
-ocr-foundry benchmark compare --lock benchmarks/real_doc_v1/benchmark.lock.json \
-  --baseline tesseract-5.5.4 --format markdown
-```
-
-Multilingual mode requires Pillow RAQM. Optional cluster-aware font fallback
-(`--cluster-font-fallback`) preserves combining marks and Khmer coeng sequences
-and aligns multi-run text to a shared baseline. The logical label follows the
-selected normalization policy (NFC in the calibrated recipe), without visual
-reordering; it need not equal the raw input bytes. Arbitrary font pools and RTL
-direction are supported.
-JSONL corpus manifests ingest up to 10 metadata fields (`script`, `domain`, `source_uri`,
-`license`, `retrieved_at`, `source_sha256`, `normalization_policy`, `consent_or_restrictions`),
-propagate complete provenance into `provenance.jsonl` sidecars, track skipped lines,
-and record `font_sha256`, `runtime_version`, and `original_text` in `metadata.jsonl`.
-
-The realistic recipe disables rare oversampling and foreground crops. Its
-glyph-mask height guard measures ink rather than the whole-line bounding box;
-script intensity factors adjust degradation per ISO 15924 script.
-
-The offline evaluator scores externally produced, ID-matched OCR predictions;
-it does not include a recognizer. The frozen `real_doc_v1` suite has 103 lines
-from six documents (including one digital vector baseline), with a Tesseract
-5.5.4 prediction baseline. Its tracked crop paths are small placeholder bytes,
-not runnable scan images. To freeze the suite again, use an unused temporary
-path and remove the lock only in the copy:
-
-```bash
-cp -a benchmarks/real_doc_v1 /tmp/real_doc_v1
-rm /tmp/real_doc_v1/benchmark.lock.json
-ocr-foundry benchmark freeze --manifest /tmp/real_doc_v1/manifest.json
-```
-
-Freeze refuses to overwrite the tracked lock.
-
-The separately reported Model Version 6 experiment scored 757 fixed real crops
-with a pretrained-model baseline and synthetic continuation arms; it is not a
-run in `real_doc_v1`, and its CERs are not comparable to the Tesseract baseline
-across those disjoint cohorts. To evaluate your own OCR system, obtain
-rights-reviewed crops and run it externally to write predictions for every ID.
-See the [evaluation protocol and suite commands](docs/EVALUATION.md).
-
-Page layout composition (`ocr-foundry layout`) supports document-disjoint pages,
-multi-column/RTL flow, glyph-positioned whitespace word annotations, native RAQM
-vertical writing and paginated table/cell hierarchy. All geometry follows affine,
-perspective and elastic page transforms. New modes are opt-in; an explicit
-`--config configs/layout.yml` demonstrates their options.
-
-See the [capability matrix](docs/MULTILINGUAL.md), [page layout contract](docs/PAGE_LAYOUT.md),
-[evaluation protocol](docs/EVALUATION.md), and [experiment details](docs/MULTILINGUAL_ROADMAP.md).
-
-## Commands
-
-```bash
-ocr-foundry evaluate   # score supplied OCR predictions offline
-ocr-foundry benchmark  # freeze, verify and compare offline benchmark suites
-ocr-foundry generate   # generate a dataset
-ocr-foundry combine    # merge generated datasets
-ocr-foundry layout     # compose document pages with geometry annotations
-ocr-foundry verify     # render augmentation samples
-ocr-foundry view       # inspect or extract LMDB data
-ocr-foundry web        # launch the unified OCR Foundry Studio Web UI
-```
-
-Run `ocr-foundry <command> --help` for command-specific options.
-
-## Web UI
-
-Launch OCR Foundry Studio with:
-
-```bash
-ocr-foundry web --workspace ./output --open
-```
-
-Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark tools, the
-Three.js 3D Capture Lab, and the 31-band Spectrify Physics Lab work out of the
-box with Python alone. Server-side 66-template Document Synthesis additionally
-requires Node.js, `npm --prefix web install`, and Playwright Chromium
-(`--doc-synth-dir ./web`). See [the Web UI guide](docs/WEB_UI.md).
-
-## Development
-
-```bash
-uv sync --extra dev               # pure-Python development
-uv sync --extra dev --extra rust  # or with native Rust acceleration
-
-uv run ruff check .
-uv run pytest --cov=ocr_foundry --cov-report=term-missing
-uv run ty check
-```
-
-For the Rust extension:
-
-```bash
-cd rust
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo build --release
-```
-
-CI tests Python 3.12, 3.13, and 3.14 with native Rust acceleration and pure-Python
-fallbacks. Ruff, `ty`, Rust formatting, Clippy, tests, and the Rust release build
-are enforced by the workflow. Repository rulesets and required-check settings
-must be verified separately before release.
+- One generated image receives one augmentation method, or none when clean sampling selects a clean canvas. Methods are not stacked. Seeded generation uses the Python augmentation fallbacks, not the native Rust methods.
+- `evaluate` and `benchmark` score external predictions. They do not recognize text.
+- `benchmarks/real_doc_v1` has 6 documents and 103 records, with a Tesseract 5.5.4 prediction run. The in-tree crops are placeholders.
+- Layout is not single-column only. `--columns`, RTL, words, tables, and vertical modes are separate options.
+- The Rust extension is absent unless you build it from a source checkout. Pure Python remains the fallback.
+- A seed does not freeze image bytes across font or dependency changes.
 
 ## Documentation
 
-- [Documentation index](docs/README.md)
-- [Repository transfer and v0.2 release plan](docs/RELEASE_0.2.md)
-- [Getting Started](https://github.com/0x1d1e/ocr-foundry/wiki/Getting-Started)
-- [Configuration](docs/CONFIG.md)
-- [CLI Reference](docs/CLI_REFERENCE.md)
-- [Web UI](docs/WEB_UI.md)
-- [Offline evaluation and benchmark suites](docs/EVALUATION.md)
-- [Augmentation](docs/AUGMENTATION.md)
-- [Rust acceleration](docs/RUST_ACCELERATION.md)
-- [GitHub wiki](https://github.com/0x1d1e/ocr-foundry/wiki)
+| Guide | Contents |
+| --- | --- |
+| [docs/README.md](docs/README.md) | In-repository index |
+| [docs/BRANDING.md](docs/BRANDING.md) | Names, entry point, environment prefix |
+| [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md) | Commands and flags |
+| [docs/CONFIG.md](docs/CONFIG.md) | YAML keys and precedence |
+| [docs/MULTILINGUAL.md](docs/MULTILINGUAL.md) | Whole-line rendering and the 12 corpus fields |
+| [docs/WEB_UI.md](docs/WEB_UI.md) | Studio views |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | Offline scoring |
+| [docs/AUGMENTATION.md](docs/AUGMENTATION.md) | Degradation methods |
+| [docs/PAGE_LAYOUT.md](docs/PAGE_LAYOUT.md) | Page geometry |
+| [docs/RUST_ACCELERATION.md](docs/RUST_ACCELERATION.md) | Native extension and Python fallback |
+| [docs/RELEASE_0.2.md](docs/RELEASE_0.2.md) | Transfer record, finished 2026-11-11 |
+| [docs/RELEASE_0.2.1.md](docs/RELEASE_0.2.1.md) | What 0.2.1 shipped |
+| [wiki/Home.md](wiki/Home.md) | User guide source |
 
-Wiki source lives in `wiki/` and can be published with:
-
-```bash
-./scripts/publish_wiki.sh
-```
+Wiki source in `wiki/` is published separately with `./scripts/publish_wiki.sh`.
 
 ## License
 
-MIT
+MIT. Repository: <https://github.com/0x1d1e/ocr-foundry>.

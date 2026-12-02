@@ -21,7 +21,7 @@ CLI-over-YAML precedence (CLI flags override YAML; YAML overrides defaults).
 
 `cluster-font-fallback: true` enables grapheme cluster segmentation (`split_grapheme_clusters`)
 preserving combining marks and Khmer coeng sequences, with multi-run RAQM baseline alignment.
-Logical labels equal normalized text without visual reordering; raw input text stays in provenance and metadata sidecars.
+Logical labels equal normalized text without visual reordering. `original_text` is written only on `metadata.jsonl`, and only when the raw text differs from the normalized label. It is not a `provenance.jsonl` field.
 
 `min-glyph-height-for-augmentation: INT` checks the line's glyph-ink extent using a binary glyph
 mask generated during rendering, preventing text decorations from inflating the
@@ -205,7 +205,7 @@ norm_passthrough: false
 # Augmentation methods: prob (0-1), min intensity, max intensity
 # One augmentation applied per image (isolated, not stacked).
 # Exception: extreme_resize's min/max are absolute pixel heights, not [0, 1].
-# NOTE: augmentation methods must use flat keys — see the warning below.
+# NOTE: augmentation methods must use flat keys: see the warning below.
 sauvola-prob: 0.2
 sauvola-min: 0.1
 sauvola-max: 0.9
@@ -324,7 +324,7 @@ Only **flat** keys are supported by the YAML loader. A nested mapping is dropped
 the method silently keeps its default:
 
 ```yaml
-# ✗ WRONG — nested mapping, skipped with a warning
+# ✗ WRONG: nested mapping, skipped with a warning
 sauvola:
   prob: 0.2
   min: 0.1
@@ -332,7 +332,7 @@ sauvola:
 ```
 
 ```yaml
-# ✓ CORRECT — flat keys
+# ✓ CORRECT: flat keys
 sauvola-prob: 0.2
 sauvola-min: 0.1
 sauvola-max: 0.9
@@ -471,6 +471,6 @@ ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 
 ## See also
 
-- **[CLI Reference](CLI-Reference)** — the flag behind every key
-- **[Corpus and Normalization](Corpus-and-Normalization)** — split semantics and normalization keys
-- **[Augmentation](Augmentation)** — what each method does with its intensity
+- **[CLI Reference](CLI-Reference)**: the flag behind every key
+- **[Corpus and Normalization](Corpus-and-Normalization)**: split semantics and normalization keys
+- **[Augmentation](Augmentation)**: what each method does with its intensity

@@ -14,7 +14,9 @@ ocr-foundry --version
 `ocr-foundry` dispatches to `ocr_foundry.cli:main` (also runnable via
 `python -m ocr_foundry.cli`). `ocr-foundry --version` reports
 `OCR Foundry <version> (ocr-foundry <version>)` using metadata from the
-`ocr-foundry` distribution.
+`ocr-foundry` distribution. This tree and the local tag `v0.2.2` (`372a429`)
+are version 0.2.2. `main` is `969f634`. This page does not record a checked
+PyPI upload or a checked GitHub Release.
 
 ## Technical surface
 

@@ -8,9 +8,10 @@
 data/
 ├── train/
 │   ├── images/                  <- raw image files (unless --storage lmdb)
-│   │   ├── 000001.png
+│   │   ├── train_000000.jpg
+│   │   ├── train_000001.jpg
 │   │   └── ...
-│   ├── labels.txt               <- path<TAB>label, one row per image
+│   ├── labels.txt               <- bare filename<TAB>label, one row per image
 │   ├── metadata.jsonl           <- only with --record-metadata
 │   ├── generation_errors.jsonl  <- written when samples fail to render
 │   └── lmdb/                    <- only with --storage lmdb|both
@@ -43,12 +44,12 @@ dataset. Any downstream loader must handle that. See **[Variable Line Height](Va
 The label file is intentionally boring: one row per image, tab-separated.
 
 ```text
-images/000001.png	សួស្តី
-images/000002.png	Hello World
-images/000003.png	ស្វាគមន៍ Welcome
+train_000000.jpg	សួស្តី
+train_000001.jpg	Hello World
+train_000002.jpg	ស្វាគមន៍ Welcome
 ```
 
-- Path is **relative to the split directory**.
+- The label stores the bare filename (`train_000001.jpg`), not a path and not `images/` plus the name. The file is `images/<filename>` inside the split directory. A fresh split starts at index `000000`.
 - Delimiter is a single **tab**; any tab inside a label is replaced before writing.
 - The format does not change with variable line height or decorations. Image dimensions carry that
   information, not the label file.
@@ -79,7 +80,7 @@ actually generated.
 Written when `--record-metadata` is set, one JSON object per image, in generation order:
 
 ```json
-{"image": "000001.png", "text": "សួស្តី", "width": 384, "height": 64, "font": "KhmerOS.ttf", "font_size": 42, "decorations": ["bold"]}
+{"image": "train_000001.jpg", "text": "សួស្តី", "width": 384, "height": 64, "font": "KhmerOS.ttf", "font_size": 42, "decorations": ["bold"]}
 ```
 
 | Key | Meaning |
@@ -119,7 +120,7 @@ ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --storage both
 | Flag | Default | Meaning |
 |------|---------|---------|
 | `--lmdb-jpeg-quality N` | 90 | JPEG quality for images stored in LMDB (independent of `--jpeg-quality`) |
-| `--lmdb-map-size-gb N` | 256 | LMDB map size in GiB — **raise this for large datasets** |
+| `--lmdb-map-size-gb N` | 256 | LMDB map size in GiB: **raise this for large datasets** |
 | `--lmdb-verbose` | off | Print skipped/corrupt image warnings during packing |
 
 ### LMDB key layout
@@ -216,6 +217,6 @@ serial and large runs scale out. Linux starts those workers with `forkserver`. S
 
 ## See also
 
-- **[CLI Reference](CLI-Reference)** — every flag
-- **[Architecture](Architecture)** — the pipeline that produces these files
-- **[Corpus and Normalization](Corpus-and-Normalization)** — what goes in
+- **[CLI Reference](CLI-Reference)**: every flag
+- **[Architecture](Architecture)**: the pipeline that produces these files
+- **[Corpus and Normalization](Corpus-and-Normalization)**: what goes in

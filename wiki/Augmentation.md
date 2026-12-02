@@ -94,7 +94,7 @@ height of one pixel.
 
 ## Scanner / camera degradations
 
-### `sauvola` — Sauvola local threshold degradation
+### `sauvola`: Sauvola local threshold degradation
 
 Simulates degraded binarization artifacts common in scanned documents.
 
@@ -102,21 +102,21 @@ Simulates degraded binarization artifacts common in scanned documents.
 - Adaptive window (25 px, capped by image size)
 - Blends the binary result with the original via a weighted alpha
 
-### `geo_warp` — Geometric perspective warp
+### `geo_warp`: Geometric perspective warp
 
 4-point perspective distortion simulating camera angle or page curl.
 
 - **Intensity → corner displacement** [0.5, 12] px
 - Background colour estimated from the image border; the border is filled with it
 
-### `vertical_crop` — Vertical crop
+### `vertical_crop`: Vertical crop
 
 Crops and pads the top or bottom edge, simulating misaligned scanning.
 
 - **Intensity → crop amount** [1, 8] px
 - Crops from the foreground region edge; pads with the estimated background colour
 
-### `blur` — Blur (motion / median / gaussian)
+### `blur`: Blur (motion / median / gaussian)
 
 Uses an Albumentations `OneOf` pipeline (falls back to OpenCV `GaussianBlur`).
 
@@ -124,7 +124,7 @@ Uses an Albumentations `OneOf` pipeline (falls back to OpenCV `GaussianBlur`).
 - Random choice of MotionBlur, MedianBlur or GaussianBlur
 - Pure OpenCV fallback when Albumentations is unavailable
 
-### `distortion` — Distortion (optical / grid / elastic)
+### `distortion`: Distortion (optical / grid / elastic)
 
 Uses an Albumentations `OneOf` pipeline (no-op fallback without Albumentations).
 
@@ -132,7 +132,7 @@ Uses an Albumentations `OneOf` pipeline (no-op fallback without Albumentations).
 - Random choice of OpticalDistortion, GridDistortion or ElasticTransform
 - Grid uses 5 steps; elastic uses sigma 20
 
-### `albu_noise` — Noise (gaussian / multiplicative)
+### `albu_noise`: Noise (gaussian / multiplicative)
 
 Uses an Albumentations `OneOf` pipeline (OpenCV fallback available).
 
@@ -140,7 +140,7 @@ Uses an Albumentations `OneOf` pipeline (OpenCV fallback available).
 - Random choice of GaussNoise or MultiplicativeNoise
 - Fallback: additive Gaussian noise, σ [3, 25]
 
-### `jpeg_compression` — JPEG compression artifacts
+### `jpeg_compression`: JPEG compression artifacts
 
 Encodes and decodes the image at configurable quality levels.
 
@@ -148,7 +148,7 @@ Encodes and decodes the image at configurable quality levels.
 - `cv2.imencode` / `cv2.imdecode` round-trip
 - Handles both grayscale and RGB
 
-### `rotation` — Random rotation
+### `rotation`: Random rotation
 
 Small-angle rotation with border fill.
 
@@ -156,7 +156,7 @@ Small-angle rotation with border fill.
 - Direction: random clockwise or counter-clockwise
 - Border filled with the estimated background colour
 
-### `salt_pepper` — Salt-and-pepper noise
+### `salt_pepper`: Salt-and-pepper noise
 
 Impulse noise: random white (salt) and black (pepper) pixels.
 
@@ -164,7 +164,7 @@ Impulse noise: random white (salt) and black (pepper) pixels.
 - Equal distribution of salt and pepper
 - Works on grayscale and RGB
 
-### `background_texture` — Background texture overlay
+### `background_texture`: Background texture overlay
 
 Procedural paper-like texture with three modes:
 
@@ -175,21 +175,21 @@ Procedural paper-like texture with three modes:
 - **Intensity → blend alpha** [0.05, 0.30]
 - Texture is suppressed over dark ink regions to preserve legibility
 
-### `lowdpi` — Low-DPI simulation
+### `lowdpi`: Low-DPI simulation
 
 Downscale-then-upscale using NEAREST to downsample and LANCZOS4 to upsample.
 
 - **Intensity → downsample ratio** [0.15, 0.80] (inverted: higher = smaller = lower DPI)
 - Minimum output dimension: 2 px
 
-### `oversample` — Oversample rendering
+### `oversample`: Oversample rendering
 
 Post-hoc sharpening filter (the *rendering-mode* oversample is handled in the renderer, not here).
 
 - **Intensity → sharpen strength** [1.0, 1.5]
 - Uses a 3×3 unsharp mask kernel
 
-### `extreme_resize` — Extreme source-resolution simulation
+### `extreme_resize`: Extreme source-resolution simulation
 
 Isotropically resizes the clean canvas to a sampled target height in pixels (width scales with it)
 before the pipeline resizes it back to line height. That simulates a tiny/pixelated source (small
@@ -200,7 +200,7 @@ end of the range, e.g. `8`) or a huge scan later shrunk down (large end, e.g. `1
 - Downscale uses `INTER_AREA`, upscale uses `INTER_LINEAR`
 - CLI: `--extreme-resize-prob` / `-min` / `-max`
 
-### `low_contrast_caption` — Low-contrast small caption text
+### `low_contrast_caption`: Low-contrast small caption text
 
 Simulates faded, small-point captions/footnotes common in scanned documents: dynamic range
 compresses toward mid-gray and fine stroke detail softens as if the text were rendered at a small
@@ -219,74 +219,74 @@ These simulate augmentations typically applied *during* OCR training. They are d
 (`prob: 0.0`) but can be enabled to make generated data more closely match training-time
 conditions.
 
-### `perspective` — Online perspective warp
+### `perspective`: Online perspective warp
 
 Mild perspective distortion via `cv2.getPerspectiveTransform`.
 
 - **Intensity → max displacement fraction** [0.02, 0.12] of image size
 - Border filled with gray (128)
 
-### `elastic` — Online elastic distortion
+### `elastic`: Online elastic distortion
 
 Displacement-field-based elastic deformation.
 
 - **Intensity → displacement sigma** [0.02×size, 0.12×size]
 - Coarse grid scaled to full resolution
 
-### `random_crop` — Online random height crop
+### `random_crop`: Online random height crop
 
 Crop top or bottom and resize back to the original dimensions.
 
 - **Intensity → crop fraction** [0.01, 0.08] of height
 
-### `online_blur` — Online blur
+### `online_blur`: Online blur
 
 Gaussian or motion blur.
 
 - **Intensity → kernel size** [3, 7] (odd)
 - 50% chance of MotionBlur when Albumentations is available
 
-### `online_noise` — Online Gaussian noise
+### `online_noise`: Online Gaussian noise
 
 Additive Gaussian noise.
 
 - **Intensity → noise sigma** [3, 30]
 
-### `hsv` — HSV color jitter
+### `hsv`: HSV color jitter
 
 Saturation and value adjustments (grayscale images pass through unchanged).
 
 - **Intensity → jitter factor** [0.60, 0.95]
 - Independent random multiplier for the S and V channels
 
-### `reverse` — Color reversal
+### `reverse`: Color reversal
 
 Inverts pixel values (dark ↔ light). Common for handling negative / white-on-black text.
 
 - **Intensity ignored**: binary on/off effect
 - `255 - pixel` for every pixel
 
-### `brightness_contrast` — Brightness/contrast jitter
+### `brightness_contrast`: Brightness/contrast jitter
 
 Alpha (contrast) and beta (brightness) adjustments via `cv2.convertScaleAbs`.
 
 - **Intensity → contrast spread** [0.02, 0.25], brightness [0, ±30]
 
-### `pixelation` — Pixelation
+### `pixelation`: Pixelation
 
 Downscale then upscale to produce blocky artifacts.
 
 - **Intensity → scale fraction** [0.2, 0.9] (inverted: higher = more pixelated)
 - Random interpolation: NEAREST or LINEAR
 
-### `gradient_illumination` — Gradient illumination
+### `gradient_illumination`: Gradient illumination
 
 Linear gradient overlay simulating uneven lighting.
 
 - **Intensity → gradient strength** [0.1, 0.6]
 - Random direction: horizontal or vertical, either way round
 
-### `morphological` — Morphological operations
+### `morphological`: Morphological operations
 
 Erosion or dilation with a small kernel.
 
@@ -294,14 +294,14 @@ Erosion or dilation with a small kernel.
 - Khmer-aware mode: 70% erode, 30% horizontal dilate
 - English mode: 50/50 erode/dilate with a square kernel
 
-### `anisotropic_dilation` — Anisotropic dilation
+### `anisotropic_dilation`: Anisotropic dilation
 
 Directional dilation simulating dot-matrix printer spread.
 
 - **Intensity 0.0–0.5 → kernel size 2; 0.5–1.0 → kernel size 3 or 4**
 - Random direction: horizontal or vertical kernel
 
-### `luminous_halo` — Luminous halo
+### `luminous_halo`: Luminous halo
 
 Post-render image effect: a soft outer bloom. On RGB, the glyph core is also filled near-white. Not the render-time `glow`, `neon`, `outline`, or `hollow` strokes (those are hard edges or a same-color halo, and they have no min/max).
 
@@ -312,24 +312,24 @@ Post-render image effect: a soft outer bloom. On RGB, the glyph core is also fil
 - Colored bloom needs `color-mode: 3`. Grayscale gets a light fringe outside the core, not a white fill. The method is not in `_RGB_PREFERRED_METHODS`, because that path converts the result back to gray and would drop the hue
 - Disabled by default (`prob` 0.0, intensity range 0.1–0.75). Python only
 
-### `extrusion` — Raised (extruded) lettering
+### `extrusion`: Raised (extruded) lettering
 
 Post-render 3D effect: "raised lettering on a card tilted in space". The clean page is
 projected through a pinhole camera after a sampled yaw/pitch/roll pose, the ink silhouette
 is extruded toward the camera in height slices, and a cast shadow is dropped on the page.
-Geometry only: glyph count, order and shapes are preserved — the projective warp, walls and
+Geometry only: glyph count, order and shapes are preserved. The projective warp, walls and
 shading are the only changes, so the line stays a valid OCR label. Not the render-time
 `shadow`/`echo` effects (those are stylised text fills with no perspective).
 
 - **Knobs** (CLI `--extrusion-<knob>`, YAML `extrusion-<knob>`):
-  - `depth` `(0, 0.5]`, default `0.12` — extrusion depth as a fraction of ink height, an
+  - `depth` `(0, 0.5]`, default `0.12`: extrusion depth as a fraction of ink height, an
     *upper bound* (see the legibility clamp below)
-  - `yaw` `[0, 60)`, default `26` — maximum absolute yaw in degrees
-  - `pitch` `[0, 60)`, default `18` — maximum absolute pitch in degrees
-  - `shadow` `[0, 1]`, default `0.55` — cast-shadow opacity
-  - `face-color` `auto|ink`, default `auto` — `auto` samples one ink colour for the top face,
+  - `yaw` `[0, 60)`, default `26`: maximum absolute yaw in degrees
+  - `pitch` `[0, 60)`, default `18`: maximum absolute pitch in degrees
+  - `shadow` `[0, 1]`, default `0.55`: cast-shadow opacity
+  - `face-color` `auto|ink`, default `auto`: `auto` samples one ink colour for the top face,
     `ink` keeps the rendered per-pixel ink
-  - `pose-fit` `damp|zoom`, default `damp` — which side of the canvas-height tradeoff pays:
+  - `pose-fit` `damp|zoom`, default `damp`: which side of the canvas-height tradeoff pays:
     `damp` fades the tilt to keep glyph size, `zoom` keeps the sampled tilt and lets glyphs
     shrink (numbers below)
 - **Intensity → pose strength** `0.5 + 0.5 × intensity` of the configured yaw/pitch maxima.
@@ -390,7 +390,7 @@ shading are the only changes, so the line stays a valid OCR label. Not the rende
   rather than downscaled; in `zoom` mode the full pose either projects inside the near plane
   or is returned untouched. The only size guard left is a memory bound
   (`out_w × out_h > 16 × h × w`), which realistic lines never reach in either mode
-- Disabled by default (`prob` 0.0, intensity range 0.3–0.9). Python only — not in the Rust
+- Disabled by default (`prob` 0.0, intensity range 0.3–0.9). Python only, not in the Rust
   dispatch set
 
 ---

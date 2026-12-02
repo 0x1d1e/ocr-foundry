@@ -1,4 +1,4 @@
-OCR Foundry — synthetic OCR training data with Khmer/English and opt-in multilingual rendering · MIT ·
+OCR Foundry: synthetic OCR training data with Khmer/English and opt-in multilingual rendering · MIT ·
 [Repository](https://github.com/0x1d1e/ocr-foundry) ·
 [Issues](https://github.com/0x1d1e/ocr-foundry/issues) ·
 [PyPI](https://pypi.org/project/ocr-foundry/) ·

@@ -1,16 +1,17 @@
 # 0.2.1 release record
 
 Version **0.2.1** of `ocr-foundry`, dated 2026-11-17 in [the changelog](../CHANGELOG.md).
-This page records what the tree ships and the gates a publication must pass.
+This page records what 0.2.1 shipped and the gates a publication of that version had to pass.
 
-No release tag has been pushed, no 0.2.1 package has been uploaded to PyPI,
-and GitHub Actions has not verified the exact release commit.
+Local git tags `v0.2.0`, `v0.2.1`, and `v0.2.2` exist in this checkout. `v0.2.2` is `372a429`.
+`main` is `969f634`. The tree and the local tag are 0.2.2. This page does not record a checked
+PyPI upload or a checked GitHub Release.
 
 ## What ships
 
 One line per changelog entry under `0.2.1`:
 
-- Added: `extrusion` augmentation (28 methods in the registry) — raised 3D lettering
+- Added: `extrusion` augmentation (28 methods in the registry): raised 3D lettering
   on a yaw/pitch-tilted page, geometry-only pinhole projection with ~10 ink slices
   and a cast shadow, configurable through `--extrusion-*` flags and flat YAML keys,
   plus `configs/extrusion-3d.yml` as a combined recipe.
@@ -52,6 +53,8 @@ One line per changelog entry under `0.2.1`:
   are pure Python.
 
 ## Gates before and after publication
+
+These checks describe 0.2.1. `pyproject.toml` in the current tree is `0.2.2`.
 
 Before the type-check fixes, the local candidate passed 1,154 tests on Python 3.14
 without Rust acceleration, plus Rust formatting, Clippy and release build checks.

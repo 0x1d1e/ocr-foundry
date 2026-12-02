@@ -36,7 +36,7 @@ uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_A
 
 ## What's accelerated
 
-### Augmentation — 21 of 28 methods
+### Augmentation: 21 of 28 methods
 
 `ocr_foundry.augmentation.AUG_METHODS` transparently swaps in the native implementation for each
 method below when `HAS_RUST_ACCEL` is true; otherwise the pure-Python/OpenCV implementation is used.
@@ -50,7 +50,7 @@ method below when `HAS_RUST_ACCEL` is true; otherwise the pure-Python/OpenCV imp
 
 | Method | Why |
 |--------|-----|
-| `distortion`, `albu_noise` | Thin wrappers around Albumentations' own compiled pipeline — no native win to be had |
+| `distortion`, `albu_noise` | Thin wrappers around Albumentations' own compiled pipeline: no native win to be had |
 | `gradient_illumination` | The Rust implementation is grayscale-only, but the renderer may pass RGB arrays through `_RGB_PREFERRED_METHODS`, so it's excluded until an RGB path is added |
 | `extreme_resize` | No native implementation yet |
 | `low_contrast_caption` | No native implementation yet |
@@ -89,13 +89,14 @@ rust/
 ├── pyproject.toml       # maturin build config (module-name = "_rust_accel")
 └── src/
     ├── lib.rs           # PyO3 bindings + #[pymodule] registration (the only file Python sees)
-    ├── augmentation.rs  # 20 accelerated augmentation methods + RGB variants
+    ├── augmentation.rs  # 21 accelerated augmentation methods + RGB variants
     └── utils.rs         # background estimation, text span splitting and kernel helpers
 ```
 
-The project-root `pyproject.toml` declares `ocr-foundry-core` as a path dependency via
-`[tool.uv.sources]`, pointing at `rust/` with `editable = true`, under both the `rust` and `dev`
-optional-dependency extras. That is what makes `uv sync` build and keep it installed automatically.
+The project-root `pyproject.toml` maps `ocr-foundry-core` through `[tool.uv.sources]` to `rust/`
+with `editable = true`. The dependency itself is the `rust` extra, not `dev`. `uv sync --extra dev`
+does not build the extension. `uv sync --extra dev --extra rust` does, from a source checkout.
+The `rust` extra is source-only, not a PyPI extra.
 
 ## Iterating on the Rust crate
 
@@ -136,15 +137,14 @@ uv run python benchmark_rust_vs_python_aug.py
 
 ## CI
 
-`.github/workflows/ci.yml` runs two jobs:
+`.github/workflows/ci.yml` runs three jobs:
 
-- **python** — `ruff check`, `ty check` (non-blocking), and `pytest --cov` on a Python 3.12/3.13
-  matrix, after `uv sync --extra dev` builds the extension via maturin.
-- **rust** — `cargo fmt --check` (non-blocking), `cargo clippy -D warnings` (non-blocking), and
-  `cargo build --release` (the real gate) in `rust/`.
+- **python**: `ruff check`, `ty check`, and `pytest --cov` on Python 3.12, 3.13, and 3.14, each with `rust-accel` true and false. `ty` is a gate (no `continue-on-error`). The Rust extension is built only when `rust-accel` is true (`uv sync --extra dev --extra rust`). `uv sync --extra dev` does not build it.
+- **rust**: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo build --release` in `rust/`. Format and Clippy are gates (no `continue-on-error`).
+- **web**: `npm --prefix web ci`, lint, test, and `npm --prefix web run build`.
 
 ## See also
 
-- **[Augmentation](Augmentation)** — what each accelerated method does
-- **[Development](Development)** — the full local dev loop
-- **[Architecture](Architecture)** — where the extension plugs into the pipeline
+- **[Augmentation](Augmentation)**: what each accelerated method does
+- **[Development](Development)**: the full local dev loop
+- **[Architecture](Architecture)**: where the extension plugs into the pipeline
