@@ -84,7 +84,10 @@ export interface DocSynthAppHandle {
   closeBrowser: () => Promise<void>;
 }
 
-export function createDocSynthApp(sampleOutDir: string): DocSynthAppHandle {
+export function createDocSynthApp(
+  sampleOutDir: string,
+  { standalone = false } = {},
+): DocSynthAppHandle {
   const resolvedOutDir = path.resolve(sampleOutDir);
   let sharedBrowser: Browser | null = null;
   let sharedBrowserPromise: Promise<Browser> | null = null;
@@ -146,13 +149,14 @@ export function createDocSynthApp(sampleOutDir: string): DocSynthAppHandle {
   // API: Sample dataset metadata
   app.get('/api/dataset', (_req, res) => {
     const metaPath = path.join(resolvedOutDir, 'metadata.json');
+    const datasetContext = { outDir: resolvedOutDir, ...(standalone ? { standalone: true } : {}) };
     if (!fs.existsSync(metaPath)) {
-      res.json({ ready: false, metadata: null, outDir: resolvedOutDir });
+      res.json({ ready: false, metadata: null, ...datasetContext });
       return;
     }
     try {
       const metadata = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
-      res.json({ ready: true, metadata, outDir: resolvedOutDir });
+      res.json({ ready: true, metadata, ...datasetContext });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
     }

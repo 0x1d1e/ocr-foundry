@@ -8,7 +8,7 @@ const PORT = Number(process.env.PORT || 3000);
 const SAMPLE_OUT_DIR = path.resolve(WEB_ROOT_DIR, 'sample_output');
 
 async function startServer() {
-  const { app, closeBrowser } = createDocSynthApp(SAMPLE_OUT_DIR);
+  const { app, closeBrowser } = createDocSynthApp(SAMPLE_OUT_DIR, { standalone: true });
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {

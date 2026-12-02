@@ -41,6 +41,7 @@ export default function App() {
   const [foundryInfo, setFoundryInfo] = useState<FoundryInfoResponse | null>(null);
 
   const [metadata, setMetadata] = useState<DatasetMetadata | null>(null);
+  const [standalone, setStandalone] = useState(false);
   const [loadingDataset, setLoadingDataset] = useState(true);
   const [datasetError, setDatasetError] = useState<string | null>(null);
 
@@ -128,7 +129,12 @@ export default function App() {
       if (!resp.ok) {
         throw new Error(`Unable to load dataset metadata (HTTP ${resp.status})`);
       }
-      const data = (await resp.json()) as { ready: boolean; metadata: DatasetMetadata | null };
+      const data = (await resp.json()) as {
+        ready: boolean;
+        metadata: DatasetMetadata | null;
+        standalone?: boolean;
+      };
+      setStandalone(data.standalone === true);
       if (data.ready && data.metadata) {
         setMetadata(data.metadata);
         setSelfTest(data.metadata.self_test ?? null);
@@ -309,6 +315,7 @@ export default function App() {
         {activeView === 'gallery' && (
           <TemplateGallery
             metadata={metadata}
+            standalone={standalone}
             loading={loadingDataset}
             error={datasetError}
             onRetry={loadDataset}

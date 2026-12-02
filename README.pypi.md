@@ -26,7 +26,7 @@ published on PyPI. Native use is a source checkout with `uv sync --extra dev --e
 
 - Python >= 3.12
 - Rust toolchain (`cargo`/`rustc`, edition 2021) - only needed to build the optional acceleration extension
-- Node.js + Playwright Chromium - optional, only needed for server-side 66-template Document Synthesis in `ocr-foundry web`
+- Node.js, `web/` npm dependencies, and Playwright Chromium for optional Document Synthesis in `ocr-foundry doc-synth` and Studio.
 
 ## Quick Start
 
@@ -80,8 +80,18 @@ ocr-foundry web --workspace ./output --open
 The built-in studio includes **Line Lab**, **Page Layout**, **Evaluation & LMDB**,
 **3D Capture Lab**, **Spectrify Optics**, and **Catalog & CLI**. The **Live Synthesis**,
 **Template Gallery**, and **Dataset Inspector** workflows use the optional
-Doc-Synth worker, which activates when Node.js, `web/` dependencies, and Playwright
-Chromium are available (`--doc-synth-dir ./web`). See [WEB_UI.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/WEB_UI.md).
+Doc-Synth worker. From a source checkout, set up the worker and generate one sample
+per template for the gallery.
+
+```bash
+npm --prefix web install
+npm exec --prefix web -- playwright-core install chromium
+ocr-foundry doc-synth --count 66 --seed 42
+ocr-foundry web --doc-synth-dir ./web --open
+```
+
+Both commands use `./output` by default. Pass the same `--workspace` to both to use
+another directory. [Studio setup](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/WEB_UI.md)
 
 ## Multilingual mode and evaluation
 

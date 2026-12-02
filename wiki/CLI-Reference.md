@@ -14,6 +14,7 @@ ocr-foundry [-h] [-v] COMMAND ...
 | [`evaluate`](#offline-evaluation) | Score supplied OCR predictions offline (CER, exact-line accuracy) |
 | [`benchmark`](#ocr-foundry-benchmark) | Offline frozen-suite harness: `freeze`, `verify`, `compare` |
 | [`web`](#ocr-foundry-web) | Launch the unified OCR Foundry Studio Web UI |
+| [`doc-synth`](#ocr-foundry-doc-synth) | Generate document samples for the Studio Template Gallery |
 
 Global flags: `-h, --help`, `-v, --version`. OCR Foundry is the display name and
 `ocr-foundry` is the CLI executable (`OCR Foundry <version> (ocr-foundry <version>)`).
@@ -480,6 +481,28 @@ ocr-foundry combine data_run1/ data_run2/ data_run3/ --output data_merged/
 # Combine with YAML config
 ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```
+
+---
+
+## `ocr-foundry doc-synth`
+
+Generate one page per template in the current Studio Template Gallery catalog.
+
+```bash
+ocr-foundry doc-synth --count 66 --seed 42
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--count N` | `20` | Number of document pages to generate |
+| `--seed N` | `42` | Deterministic generation seed |
+| `--workspace DIR` | `./output` | Use the same workspace as `ocr-foundry web` |
+| `--doc-synth-dir DIR` | *auto* | Path to the optional `web/` worker checkout |
+
+The command publishes the completed dataset to `<workspace>/doc_synth`. If that
+directory already contains data, use a different workspace. The PyPI command requires
+the optional `web/` checkout with Node.js, its npm dependencies, and Chromium installed.
+[Setup instructions](Web-UI#requirements)
 
 ---
 

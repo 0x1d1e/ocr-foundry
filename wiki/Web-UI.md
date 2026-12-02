@@ -75,10 +75,28 @@ npm exec --prefix web -- playwright-core install chromium
 uv run ocr-foundry web --doc-synth-dir ./web
 ```
 
+For Chromium installed outside the usual locations, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to the absolute path of the executable before
+starting Studio or running the generator.
+
 When those optional tools are not installed, `/api/capabilities` reports
 `doc_synth.available: false`, doc-synth server routes return HTTP `503`
 (`DOC_SYNTH_UNAVAILABLE`). The other views are available when a frontend
 bundle is present.
+
+## Generate Template Gallery samples
+
+With the optional worker setup above, run the PyPI entry point from the directory
+where you launch Studio.
+
+```bash
+ocr-foundry doc-synth --count 66 --seed 42
+```
+
+Studio reads the completed dataset from `./output/doc_synth`. Pass the same
+`--workspace` to both `ocr-foundry doc-synth` and `ocr-foundry web` if you use a custom
+workspace. Use `--doc-synth-dir` to point both commands at a worker checkout elsewhere.
+Reload Studio after generation finishes.
 
 ## Development mode
 

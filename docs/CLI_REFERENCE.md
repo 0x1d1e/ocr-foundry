@@ -7,7 +7,7 @@ calling `ocr_foundry.cli:main`. `ocr-foundry --version` prints
 is `ocr-foundry-core`, and environment variables use the `OCR_FOUNDRY_*`
 namespace. See [branding](BRANDING.md).
 
-Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`, `web`.
+Commands: `evaluate`, `benchmark`, `generate`, `combine`, `layout`, `verify`, `view`, `web`, `doc-synth`.
 Global flags: `-h, --help`, `-v, --version`.
 
 ## `ocr-foundry evaluate`
@@ -498,6 +498,28 @@ ocr-foundry combine data_run1/ data_run2/ data_run3/ --output data_merged/
 # Combine with YAML config
 ocr-foundry combine --config configs/combine.yml data_run1/ data_run2/
 ```
+
+---
+
+## `ocr-foundry doc-synth`
+
+Generate one page per template in the current Studio Template Gallery catalog.
+
+```bash
+ocr-foundry doc-synth --count 66 --seed 42
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--count N` | `20` | Number of document pages to generate |
+| `--seed N` | `42` | Deterministic generation seed |
+| `--workspace DIR` | `./output` | Use the same workspace as `ocr-foundry web` |
+| `--doc-synth-dir DIR` | *auto* | Path to the optional `web/` worker checkout |
+
+The command publishes the completed dataset to `<workspace>/doc_synth`. If that
+directory already contains data, use a different workspace. The PyPI command requires
+the optional `web/` checkout with Node.js, its npm dependencies, and Chromium installed.
+[Setup instructions](WEB_UI.md#requirements-and-optional-node--chromium-support)
 
 ---
 

@@ -6,6 +6,7 @@ import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 interface TemplateGalleryProps {
   metadata: DatasetMetadata | null;
+  standalone: boolean;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -32,6 +33,7 @@ function formatCategory(cat: string): string {
 
 export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   metadata,
+  standalone,
   loading = false,
   error = null,
   onRetry,
@@ -133,8 +135,23 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           Template Samples Not Yet Generated
         </h1>
         <p className="mt-2 text-sm text-graphite">
-          Run <code className="font-mono">npm run generate -- --count {TEMPLATE_CATALOG.length} --seed 42</code> to
-          build one sample for every template.
+          {standalone ? (
+            <>From <code className="font-mono">web/</code>, run</>
+          ) : 'From the directory where you launched Studio, run'}{' '}
+          <code className="font-mono">
+            {standalone ? 'npm run generate --' : 'ocr-foundry doc-synth'} --count {TEMPLATE_CATALOG.length} --seed 42
+          </code>{' '}
+          to build one sample for every template.
+        </p>
+        <p className="mt-2 text-sm text-graphite">
+          {!standalone && (
+            <>
+              If you launched Studio with <code className="font-mono">--workspace</code> or{' '}
+              <code className="font-mono">--doc-synth-dir</code>, pass the same options to{' '}
+              <code className="font-mono">ocr-foundry doc-synth</code>.{' '}
+            </>
+          )}
+          Reload this page after generation finishes.
         </p>
       </div>
     );
