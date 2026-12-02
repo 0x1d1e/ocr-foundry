@@ -49,24 +49,29 @@ The Python backend uses only the Python standard library (`http.server.Threading
 and OCR Foundry's existing Python dependencies. Pre-built static SPA assets are
 packaged in `src/ocr_foundry/web/static/` inside release wheels.
 
-- **Always available (no Node or browser runtime needed):** Line & Verify Lab,
-  Layout Composer, LMDB/Combine/Eval/Benchmark suite, client-side 3D Capture Lab,
-  and client-side Spectrify Physics Lab.
-- **Optional for server-side Document Synthesis (`doc_synth`):** Node.js,
-  the `web/` npm dependencies, and a Playwright/Chromium binary.
+- **Release wheel:** The bundled frontend runs without Node.js or npm.
+- **Source checkout:** Install Node.js (20.19+ or 22.12+) and npm, then run
+  `uv run ocr-foundry web`. On startup, the CLI uses `npm ci` when frontend
+  dependencies need installing in its private workspace, builds missing or stale
+  Vite assets, and reuses a current bundle from `dist/.ocr-foundry-build/` at the repository root.
+  Build errors appear in the terminal. The server uses an existing bundle when available
+  or serves the API status page.
+- **Optional server-side Document Synthesis (`doc_synth`):** Install Node.js,
+  the worker's separate `web/` npm dependencies, and Playwright Chromium.
 
 To enable server-side Document Synthesis from a source checkout:
 
 ```bash
 npm --prefix web install
-npx --prefix web playwright install chromium
-ocr-foundry web --doc-synth-dir ./web
+npm exec --prefix web -- playwright-core install chromium
+uv run ocr-foundry web --doc-synth-dir ./web
 ```
 
 When Node, `web/` dependencies, or Chromium are absent, `GET /api/capabilities`
 reports `doc_synth.available: false` (with `node_found`, `deps_installed`, and
 `chromium_found` diagnostics), doc-synth server routes return HTTP `503` with
-`code: "DOC_SYNTH_UNAVAILABLE"`, and all other views remain usable.
+`code: "DOC_SYNTH_UNAVAILABLE"`. The other views are available when a frontend
+bundle is present.
 
 ## Development workflow
 
@@ -82,7 +87,7 @@ uv run ocr-foundry web --port 8000
 npm --prefix web run dev
 ```
 
-To rebuild the static bundle consumed by the Python server and wheel packaging:
+To build the static bundle for wheel packaging:
 
 ```bash
 npm --prefix web run build

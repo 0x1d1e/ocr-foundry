@@ -121,7 +121,7 @@ ocr-foundry benchmark freeze --manifest /tmp/real_doc_v1/manifest.json
 ocr-foundry web --workspace ./output --open
 ```
 
-Line lab, layout, eval, the 3D capture lab, and the 31-band Spectrify lab run with Python alone. Server-side 66-template document synthesis also needs Node.js, `npm --prefix web install`, and Playwright Chromium (`--doc-synth-dir ./web`). See [docs/WEB_UI.md](docs/WEB_UI.md).
+Release wheels include the Studio frontend and can serve it with Python alone. From a source checkout, install Node.js and npm, then run `uv run ocr-foundry web`. The command installs frontend dependencies from the npm lockfile as needed and builds missing or stale assets. Server-side document synthesis requires a separate `npm --prefix web install` and Playwright Chromium (`--doc-synth-dir ./web`). See [docs/WEB_UI.md](docs/WEB_UI.md).
 
 ## Development
 

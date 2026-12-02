@@ -520,8 +520,9 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 | `--open` | flag | false | Open the Web UI URL in the default browser on startup |
 
 Studio views are line lab, layout, eval, gallery, inspector, 3D capture, spectrify, synthesize, and catalog.
-Line lab, layout, eval, 3D capture, and spectrify run with Python alone.
-Server-side 66-template document synthesis requires optional Node.js and Chromium.
+Release wheels bundle the Studio frontend and serve it with Python alone.
+Source checkout startup uses Node.js and npm to build or refresh the frontend when needed.
+Server-side 66-template document synthesis requires Node.js, a separate `npm --prefix web install`, and Playwright Chromium.
 The catalog stays available when that worker is absent.
 See [WEB_UI.md](WEB_UI.md) for routes, capabilities, and dev mode.
 

@@ -58,10 +58,14 @@ def run(args: argparse.Namespace) -> int:
         print(f"error: doc-synth directory not found: {doc_synth_dir}")
         return 2
 
-    return serve(
-        host=args.host,
-        port=args.port,
-        workspace=workspace,
-        doc_synth_dir=doc_synth_dir,
-        open_browser=bool(args.open_browser),
-    )
+    from .web.frontend import prepare_frontend
+
+    with prepare_frontend() as static_dir:
+        return serve(
+            static_dir=static_dir,
+            host=args.host,
+            port=args.port,
+            workspace=workspace,
+            doc_synth_dir=doc_synth_dir,
+            open_browser=bool(args.open_browser),
+        )

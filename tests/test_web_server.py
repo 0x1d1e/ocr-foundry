@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -181,6 +182,8 @@ def test_cli_web_validation_and_dispatch(tmp_path: Path, monkeypatch):
         return 0
 
     monkeypatch.setattr("ocr_foundry.web.server.serve", fake_serve)
+    bundle = tmp_path / "bundle"
+    monkeypatch.setattr("ocr_foundry.web.frontend.prepare_frontend", lambda: nullcontext(bundle))
     doc_dir = tmp_path / "web"
     doc_dir.mkdir()
     ws = tmp_path / "ws"
@@ -205,6 +208,22 @@ def test_cli_web_validation_and_dispatch(tmp_path: Path, monkeypatch):
     assert captured["workspace"] == ws.resolve()
     assert captured["doc_synth_dir"] == doc_dir.resolve()
     assert captured["open_browser"] is True
+    assert captured["static_dir"] == bundle
+
+
+def test_woff2_font_coverage(tmp_path: Path):
+    from fontTools.ttLib import TTFont
+
+    from ocr_foundry.text_support import font_codepoints
+
+    ttf = _build_minimal_ttf(tmp_path / "TestSans.ttf")
+    woff2 = tmp_path / "TestSans.woff2"
+    with TTFont(str(ttf)) as font:
+        font.flavor = "woff2"
+        font.save(str(woff2))
+
+    assert woff2.read_bytes().startswith(b"wOF2")
+    assert font_codepoints(str(woff2)) == frozenset(range(32, 127))
 
 
 # ---------------------------------------------------------------------------

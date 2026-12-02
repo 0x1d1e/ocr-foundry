@@ -2,11 +2,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
-
-const OUT_DIR = path.resolve(__dirname, '../src/ocr_foundry/web/static');
+import {defineConfig, type ResolvedConfig} from 'vite';
 
 export default defineConfig(() => {
+  let config: ResolvedConfig;
   return {
     plugins: [
       react(),
@@ -15,13 +14,17 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        configResolved(resolvedConfig) {
+          config = resolvedConfig;
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(OUT_DIR, 'src/assets');
-          if (fs.existsSync(OUT_DIR) && fs.existsSync(srcAssets)) {
+          const outDir = path.resolve(config.root, config.build.outDir);
+          const distAssets = path.resolve(outDir, 'src/assets');
+          if (fs.existsSync(outDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
         },

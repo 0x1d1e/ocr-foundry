@@ -48,23 +48,27 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 
 ## Requirements
 
-- **Pure-Python install (`pip install ocr-foundry`)**: Line & Verify Lab, Layout
-  Composer, LMDB/Combine/Eval/Benchmark suite, 3D Capture Lab, and Spectrify
-  Physics Lab all work with no Node.js or Chromium installation. Release wheels
-  bundle the compiled frontend assets under `src/ocr_foundry/web/static/`.
+- **Release wheel (`pip install ocr-foundry`)** bundles the compiled frontend
+  and serves it without Node.js or npm.
+- **Source checkout** requires Node.js (20.19+ or 22.12+) and npm to build the
+  frontend. `uv run ocr-foundry web` installs npm dependencies in its private
+  build workspace from the lockfile as needed, builds missing or stale assets, and reuses a current
+  bundle. If a build fails, check the terminal. The server serves an existing
+  bundle when available or shows the API status page.
 - **Optional Document Synthesis (`doc_synth`)**: Server-side 66-template page
-  rendering and Khmer shaping self-tests require Node.js, `web/` npm packages,
-  and Playwright Chromium:
+  rendering and Khmer shaping self-tests require Node.js, a separate `web/`
+  npm install, and Playwright Chromium:
 
 ```bash
 npm --prefix web install
-npx --prefix web playwright install chromium
-ocr-foundry web --doc-synth-dir ./web
+npm exec --prefix web -- playwright-core install chromium
+uv run ocr-foundry web --doc-synth-dir ./web
 ```
 
 When those optional tools are not installed, `/api/capabilities` reports
 `doc_synth.available: false`, doc-synth server routes return HTTP `503`
-(`DOC_SYNTH_UNAVAILABLE`), and all other studio views remain active.
+(`DOC_SYNTH_UNAVAILABLE`). The other views are available when a frontend
+bundle is present.
 
 ## Development mode
 
@@ -75,7 +79,7 @@ uv run ocr-foundry web --port 8000
 npm --prefix web run dev
 ```
 
-Rebuild static assets into `src/ocr_foundry/web/static/` with:
+Build the static assets for wheel packaging into `src/ocr_foundry/web/static/` with:
 
 ```bash
 npm --prefix web run build

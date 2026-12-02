@@ -84,7 +84,7 @@ def _render_fallback_html(version: str, workspace: Path) -> bytes:
   <h1>OCR Foundry Studio <code>v{escaped_ver}</code></h1>
   <p>The Python API server is running against workspace <code>{escaped_ws}</code>, but compiled frontend static assets were not found in <code>src/ocr_foundry/web/static/</code> or <code>web/dist/</code>.</p>
   <h2>Build the Web UI</h2>
-  <pre>npm --prefix web install &amp;&amp; npm --prefix web run build</pre>
+  <p>Use a release wheel with bundled assets, or install Node.js and npm, then rerun <code>ocr-foundry web</code> from a source install. Check the terminal for build errors.</p>
   <h2>Active API Endpoints</h2>
   <ul>
     <li><a href="/api/health"><code>GET /api/health</code></a></li>
@@ -506,6 +506,7 @@ def serve(
     workspace: str | Path = "./output",
     doc_synth_dir: str | Path | None = None,
     open_browser: bool = False,
+    static_dir: Path | None = None,
 ) -> int:
     """Start the OCR Foundry Studio HTTP server and block until interrupted."""
     server = create_server(
@@ -513,6 +514,7 @@ def serve(
         port=port,
         workspace=workspace,
         doc_synth_dir=doc_synth_dir,
+        static_dir=static_dir,
     )
     atexit.register(server.doc_synth_bridge.shutdown)
 
@@ -527,7 +529,7 @@ def serve(
         print(f"  Static UI : {server.static_dir}")
     else:
         print(
-            "  Static UI : built-in status fallback (run `npm --prefix web run build` for full Studio SPA)"
+            "  Static UI : built-in status page (install a release wheel or check source build output)"
         )
 
     if open_browser:
