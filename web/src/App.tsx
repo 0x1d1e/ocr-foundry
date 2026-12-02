@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { CaptureLab3D } from './components/CaptureLab3D';
 import { CatalogCliView } from './components/CatalogCliView';
 import { DatasetInspector } from './components/DatasetInspector';
@@ -17,6 +18,18 @@ import { TemplateGallery } from './components/TemplateGallery';
 import { CapabilitiesResponse, FoundryInfoResponse } from './foundry/types';
 import { DEFAULT_SPECTRIFY_CONFIG, SpectrifyConfig } from './synth/spectrify';
 import { DatasetMetadata, KhmerSelfTestReport, PageAnnotation } from './synth/types';
+
+const STUDIO_VIEW_TITLES: Record<StudioView, string> = {
+  'foundry-line': 'Line and Verify Lab',
+  'foundry-layout': 'Page Layout Composer',
+  'foundry-eval': 'LMDB and Eval',
+  gallery: 'Template Gallery',
+  dataset: 'Dataset Inspector',
+  capture3d: '3D Capture Lab',
+  spectrify: 'Spectrify Optics',
+  synthesize: 'Live Synthesize',
+  catalog: 'Catalog and CLI',
+};
 
 export default function App() {
   const [activeView, setActiveView] = useState<StudioView>('foundry-line');
@@ -131,6 +144,10 @@ export default function App() {
   }, [fetchPageAnnotation]);
 
   useEffect(() => {
+    document.title = `${STUDIO_VIEW_TITLES[activeView]} | OCR Foundry Studio`;
+  }, [activeView]);
+
+  useEffect(() => {
     void loadFoundryContext();
     void loadDataset();
     return () => {
@@ -157,27 +174,55 @@ export default function App() {
     [fetchPageAnnotation]
   );
 
+  const navigateStudio = useCallback((view: StudioView) => {
+    if (view === activeView) return;
+    const trigger = document.activeElement;
+    const outlet = document.getElementById('studio-main');
+    const triggerInsideOutgoing =
+      trigger instanceof HTMLElement && outlet instanceof HTMLElement && outlet.contains(trigger);
+
+    const commit = () => {
+      flushSync(() => {
+        setActiveView(view);
+      });
+      if (!triggerInsideOutgoing) return;
+      const heading = document.getElementById('studio-view-title');
+      if (heading instanceof HTMLElement) {
+        heading.focus({ focusVisible: true });
+      }
+    };
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof document.startViewTransition === 'function' && !reduceMotion) {
+      document.startViewTransition(() => {
+        commit();
+      });
+    } else {
+      commit();
+    }
+  }, [activeView]);
+
   const handleInspectPage = useCallback(
     (id: string) => {
       setSelectedId(id);
       if (pageAnnotation?.id !== id) {
         void fetchPageAnnotation(id);
       }
-      setActiveView('dataset');
+      navigateStudio('dataset');
     },
-    [pageAnnotation?.id, fetchPageAnnotation]
+    [pageAnnotation?.id, fetchPageAnnotation, navigateStudio]
   );
 
   const handleOpenIn3DLab = useCallback((ann: PageAnnotation, cleanUrl: string) => {
     setLabAnnotation(ann);
     setLabCleanUrl(cleanUrl);
-    setActiveView('capture3d');
-  }, []);
+    navigateStudio('capture3d');
+  }, [navigateStudio]);
 
   const handleOpenDocIdIn3DLab = useCallback(
     async (id: string) => {
       setSelectedId(id);
-      setActiveView('capture3d');
+      navigateStudio('capture3d');
       if (pageAnnotation?.id === id) {
         setLabAnnotation(pageAnnotation);
         setLabCleanUrl(`/sample_output/${pageAnnotation.clean_image}`);
@@ -187,7 +232,7 @@ export default function App() {
         await fetchPageAnnotation(id);
       }
     },
-    [labAnnotation?.id, pageAnnotation, fetchPageAnnotation]
+    [labAnnotation?.id, pageAnnotation, fetchPageAnnotation, navigateStudio]
   );
 
   const handleRefreshSelfTest = async () => {
@@ -207,17 +252,20 @@ export default function App() {
   const docSynthReason = capabilities?.doc_synth?.reason;
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-slate-900 lg:flex">
+    <div className="min-h-screen bg-paper text-ink selection:bg-cobalt/15 selection:text-ink lg:flex">
+      <a className="skip-link" href="#studio-view-title">
+        Skip to studio
+      </a>
       <SidebarNav
         activeView={activeView}
-        onNavigate={setActiveView}
+        onNavigate={navigateStudio}
         capabilities={capabilities}
         metadata={metadata}
         selfTest={selfTest}
         selectedId={selectedId}
       />
 
-      <div className="min-w-0 flex-1">
+      <main id="studio-main" className="studio-main min-w-0 flex-1">
         {activeView === 'foundry-line' && (
           <FoundryLineLab capabilities={capabilities} foundryInfo={foundryInfo} />
         )}
@@ -283,12 +331,12 @@ export default function App() {
             onApplyTo3DLab={(cfg) => {
               setSpectrifyConfig(cfg);
               setSpectrifyEnabledIn3D(true);
-              setActiveView('capture3d');
+              navigateStudio('capture3d');
             }}
             onApplyToSynthesize={(cfg) => {
               setSpectrifyConfig(cfg);
               setSpectrifyEnabledInSynth(true);
-              setActiveView('synthesize');
+              navigateStudio('synthesize');
             }}
           />
         )}
@@ -314,7 +362,7 @@ export default function App() {
             foundryInfo={foundryInfo}
           />
         )}
-      </div>
+      </main>
     </div>
   );
 }

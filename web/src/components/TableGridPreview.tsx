@@ -9,7 +9,7 @@ interface TableGridPreviewProps {
 /**
  * Safely renders a reconstructed ground-truth table directly from structured
  * `TableAnnotation['cells']` with exact `rowSpan`/`colSpan` and `<th>`/`<td>`
- * semantics — completely avoiding raw HTML injection (`dangerouslySetInnerHTML`).
+ * semantics : completely avoiding raw HTML injection (`dangerouslySetInnerHTML`).
  */
 export const TableGridPreview: React.FC<TableGridPreviewProps> = ({ table, className = '' }) => {
   const { headerRows, bodyRows } = useMemo(() => {
@@ -46,7 +46,7 @@ export const TableGridPreview: React.FC<TableGridPreviewProps> = ({ table, class
           key={cell.id}
           rowSpan={rowSpan}
           colSpan={colSpan}
-          className="border border-slate-200 bg-slate-50 px-1.5 py-1 text-left align-top font-semibold text-slate-900"
+          className="border border-rules bg-paper-alt px-1.5 py-1 text-left align-top font-semibold text-ink"
         >
           {cell.text}
         </th>
@@ -57,7 +57,7 @@ export const TableGridPreview: React.FC<TableGridPreviewProps> = ({ table, class
         key={cell.id}
         rowSpan={rowSpan}
         colSpan={colSpan}
-        className="border border-slate-200 px-1.5 py-1 text-left align-top text-slate-700"
+        className="border border-rules px-1.5 py-1 text-left align-top text-ink"
       >
         {cell.text}
       </td>

@@ -136,17 +136,17 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
 
   return (
     <div className="mx-auto max-w-[1380px] px-6 py-6">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-4 border-b border-rules pb-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Live Document Synthesis Workbench</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">Live Document Synthesis Workbench</h1>
+          <p className="mt-1 text-sm text-graphite">
             Runs Stage A (Chromium HarfBuzz shaping + DOM Range extraction) and Stage B (2D Scan or Three.js 3D capture) deterministically for any seed.
           </p>
         </div>
       </div>
 
       {!docSynthAvailable && (
-        <div role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div role="status" className="mb-5 border border-ink bg-paper-alt px-4 py-3 text-xs text-ink">
           <strong>Doc-Synth server worker unavailable:</strong>{' '}
           {docSynthReason || 'Node, npm dependencies, or Chromium were not detected.'} All OCR Foundry views,
           client-side 3D Capture Lab, Spectrify Optics, and static catalog remain active.
@@ -157,17 +157,17 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
         {/* Synthesis Form */}
         <form
           onSubmit={runSynthesis}
-          className="h-fit space-y-4 rounded-lg border border-slate-200 bg-white p-5"
+          className="h-fit space-y-4 border border-rules bg-paper p-5"
         >
           <div>
-            <label htmlFor="synth-template" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="synth-template" className="block text-xs font-semibold text-ink">
               Document Template ({TEMPLATE_CATALOG.length} available)
             </label>
             <select
               id="synth-template"
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="mt-1.5 w-full border border-rules bg-paper px-2.5 py-2 text-xs text-ink "
             >
               {Array.from(new Set(TEMPLATE_CATALOG.map((t) => t.category))).map((cat) => (
                 <optgroup key={cat} label={formatCategory(cat)}>
@@ -182,16 +182,16 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-slate-700">Language Mode</span>
-            <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-md bg-slate-100 p-1">
+            <span className="block text-xs font-semibold text-ink">Language Mode</span>
+            <div className="mt-1.5 grid grid-cols-3 gap-1 bg-paper-alt p-1">
               {(['khmer', 'english', 'mixed'] as const).map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLanguageMode(l)}
-                  className={`rounded py-1.5 text-xs font-medium capitalize transition-colors ${
-                    languageMode === l ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={` py-1.5 text-xs font-medium capitalize transition-colors ${
+ languageMode === l ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
                 >
                   {l}
                 </button>
@@ -200,16 +200,16 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-slate-700">Stage B Capture Mode</span>
-            <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-md bg-slate-100 p-1">
+            <span className="block text-xs font-semibold text-ink">Stage B Capture Mode</span>
+            <div className="mt-1.5 grid grid-cols-3 gap-1 bg-paper-alt p-1">
               {(['photo', 'scan', 'clean'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setCaptureMode(m)}
-                  className={`rounded py-1.5 text-xs font-medium capitalize transition-colors ${
-                    captureMode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={` py-1.5 text-xs font-medium capitalize transition-colors ${
+ captureMode === m ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
                 >
                   {m === 'photo' ? '3D Photo' : m}
                 </button>
@@ -218,14 +218,14 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           </div>
 
           <div>
-            <label htmlFor="synth-khmer-font" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="synth-khmer-font" className="block text-xs font-semibold text-ink">
               Khmer Body Font (OFL)
             </label>
             <select
               id="synth-khmer-font"
               value={khmerFont}
               onChange={(e) => setKhmerFont(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="mt-1.5 w-full border border-rules bg-paper px-2.5 py-2 text-xs text-ink "
             >
               <option value="">Randomized from seed (12 Khmer OFL fonts)</option>
               {KHMER_FONTS.map((f) => (
@@ -237,7 +237,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           </div>
 
           <div>
-            <label htmlFor="synth-seed" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="synth-seed" className="block text-xs font-semibold text-ink">
               Deterministic Seed
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -248,41 +248,41 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
                 value={seedInput}
                 onChange={(e) => setSeedInput(e.target.value.replace(/[^\d-]/g, ''))}
                 onBlur={() => setSeedInput(String(parseSeed(seedInput)))}
-                className="w-full rounded-md border border-slate-300 px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                className="w-full border border-rules px-3 py-1.5 font-mono text-xs text-ink "
               />
               <button
                 type="button"
                 aria-label="Randomize seed"
                 onClick={() => setSeedInput(String(Math.floor(Math.random() * 99999) + 1))}
-                className="rounded-md border border-slate-300 bg-slate-50 px-2.5 text-slate-700 hover:bg-slate-100"
+                className=" border border-rules bg-paper-alt px-2.5 text-ink hover:bg-paper-alt"
               >
-                <Shuffle className="h-3.5 w-3.5" />
+                <Shuffle aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
           {captureMode === 'photo' && (
-            <div className="space-y-2.5 rounded-md border border-slate-200 bg-slate-50/80 p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800">
+            <div className="space-y-2.5 border border-rules bg-paper-alt p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
                 <input
                   type="checkbox"
                   checked={spectrifyEnabled}
                   onChange={(e) => setSpectrifyEnabled(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700"
+                  className="h-3.5 w-3.5 border-rules text-deep-cobalt"
                 />
                 <span>Spectrify Physical Optics (31-Band)</span>
               </label>
 
               {spectrifyEnabled && (
                 <div>
-                  <label htmlFor="synth-stress-preset" className="block text-[11px] font-medium text-slate-600">
+                  <label htmlFor="synth-stress-preset" className="block text-[11px] font-medium text-graphite">
                     Optical / Khmer Stress Profile
                   </label>
                   <select
                     id="synth-stress-preset"
                     value={stressSelection}
                     onChange={(e) => setStressSelection(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs text-ink "
                   >
                     <option value="none">Seeded Material, Illuminant &amp; Camera</option>
                     {activeSpectrifyConfig && (
@@ -304,32 +304,32 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
           <button
             type="submit"
             disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-60"
+            className="btn flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-ink transition-colors disabled:opacity-60"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+            {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
             {busy ? 'Rendering in Chromium + Three.js...' : 'Generate Page'}
           </button>
 
           {error && (
-            <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            <div role="alert" className=" border border-cobalt bg-paper-alt p-3 text-xs text-ink">
               {error}
             </div>
           )}
         </form>
 
         {/* Live Synthesis Output */}
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className=" border border-rules bg-paper p-5">
           {!result ? (
-            <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-slate-500">
-              <p className="font-medium text-slate-800">Ready to synthesize on demand</p>
-              <p className="mt-1 max-w-md text-xs text-slate-500">
+            <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-graphite">
+              <p className="font-medium text-ink">Ready to synthesize on demand</p>
+              <p className="mt-1 max-w-md text-xs text-graphite">
                 Select a template, language mix, capture mode, and seed, then click Generate Page to run the full Chromium + Three.js pipeline live.
               </p>
             </div>
           ) : (
             <div>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-                <div className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
+                <div className="flex items-center gap-1 bg-paper-alt p-0.5">
                   {(
                     [
                       ['overlay', 'Debug Overlay'],
@@ -341,45 +341,45 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
                       key={t}
                       type="button"
                       onClick={() => setPreviewTab(t)}
-                      className={`whitespace-nowrap rounded px-3 py-1 text-xs font-medium ${
-                        previewTab === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                      }`}
+                      className={`whitespace-nowrap px-3 py-1 text-xs font-medium ${
+ previewTab === t ? 'bg-paper text-ink ' : 'text-graphite'
+ }`}
                     >
                       {lbl}
                     </button>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600 tabular-nums">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs text-graphite tabular-nums">
                   <span>{result.annotation.elements.length} elements</span>
                   <span aria-hidden="true">·</span>
                   <span>{result.annotation.lines.length} lines</span>
                   <span aria-hidden="true">·</span>
                   <span>{result.annotation.tables.length} tables</span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono text-emerald-700">
+                  <span className="font-mono text-ink">
                     err ≤ {(result.annotation.quality.max_projection_error_px ?? 0).toFixed(2)} px
                   </span>
                   <button
                     type="button"
                     onClick={downloadActivePng}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper-alt"
                   >
-                    <Download className="h-3 w-3" />
+                    <Download aria-hidden="true" className="h-3 w-3" />
                     PNG
                   </button>
                   <button
                     type="button"
                     onClick={downloadAnnotationJson}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper-alt"
                   >
-                    <Download className="h-3 w-3" />
+                    <Download aria-hidden="true" className="h-3 w-3" />
                     JSON
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenIn3DLab(result.annotation, result.cleanDataUrl)}
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                    className=" border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper-alt"
                   >
                     Inspect in 3D Lab
                   </button>
@@ -387,7 +387,7 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
               </div>
 
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="overflow-hidden border border-slate-200 bg-slate-50">
+                <div className="overflow-hidden border border-rules bg-paper-alt">
                   <img
                     src={
                       previewTab === 'clean'
@@ -404,15 +404,15 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
 
                 <div className="space-y-4 text-xs">
                   <div>
-                    <div className="font-semibold text-slate-900">Applied Degradations</div>
+                    <div className="font-semibold text-ink">Applied Degradations</div>
                     <div className="mt-1.5 space-y-1">
                       {result.annotation.degradations.length === 0 ? (
-                        <div className="text-slate-500">Clean digital render</div>
+                        <div className="text-graphite">Clean digital render</div>
                       ) : (
                         result.annotation.degradations.map((d, idx) => (
-                          <div key={idx} className="rounded border border-slate-200 px-2.5 py-1.5 font-mono text-[11px]">
-                            <span className="font-semibold text-slate-900">{d.type}</span>{' '}
-                            <span className="text-slate-500">
+                          <div key={idx} className=" border border-rules px-2.5 py-1.5 font-mono text-[11px]">
+                            <span className="font-semibold text-ink">{d.type}</span>{' '}
+                            <span className="text-graphite">
                               ({Object.entries(d.params).map(([k, v]) => `${k}=${v}`).join(', ')})
                             </span>
                           </div>
@@ -423,19 +423,19 @@ export const SynthesizeWorkbench: React.FC<SynthesizeWorkbenchProps> = ({
 
                   {result.annotation.tables.length > 0 && (
                     <div>
-                      <div className="font-semibold text-slate-900">
+                      <div className="font-semibold text-ink">
                         Table #1 Reconstruction ({result.annotation.tables[0].n_rows}×{result.annotation.tables[0].n_cols})
                       </div>
                       <TableGridPreview
                         table={result.annotation.tables[0]}
-                        className="mt-1.5 max-h-52 border border-slate-200 p-1.5"
+                        className="mt-1.5 max-h-52 border border-rules p-1.5"
                       />
                     </div>
                   )}
 
                   <div>
-                    <div className="font-semibold text-slate-900">Full-Page Markdown Target</div>
-                    <pre className="mt-1.5 max-h-64 overflow-auto rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-[10.5px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+                    <div className="font-semibold text-ink">Full-Page Markdown Target</div>
+                    <pre className="mt-1.5 max-h-64 overflow-auto border border-rules bg-paper-alt p-2.5 font-mono text-[10.5px] leading-relaxed text-ink whitespace-pre-wrap">
                       {result.annotation.markdown}
                     </pre>
                   </div>

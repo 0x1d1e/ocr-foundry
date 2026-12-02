@@ -161,12 +161,12 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
     return (
       <div className="mx-auto max-w-2xl px-6 py-16 text-center">
         {datasetError ? (
-          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-6">
-            <AlertCircle className="mx-auto h-6 w-6 text-rose-600" />
-            <h1 className="mt-2 text-lg font-semibold text-rose-900">
+          <div role="alert" className=" border border-cobalt bg-paper-alt p-6">
+            <AlertCircle aria-hidden="true" className="mx-auto h-6 w-6 text-ink" />
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title mt-2 text-lg font-semibold text-ink">
               {docSynthAvailable ? 'Unable to Load Sample Dataset' : 'Doc-Synth Dataset Unavailable'}
             </h1>
-            <p className="mt-1 text-sm text-rose-800">
+            <p className="mt-1 text-sm text-ink">
               {docSynthAvailable
                 ? datasetError
                 : docSynthReason || datasetError}
@@ -175,17 +175,17 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
               <button
                 type="button"
                 onClick={onRetryDataset}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-800"
+                className="btn mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-ink "
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
                 Retry Connection
               </button>
             )}
           </div>
         ) : (
           <>
-            <h1 className="text-xl font-semibold text-slate-900">Sample Dataset Not Yet Generated</h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-semibold text-ink">Sample Dataset Not Yet Generated</h1>
+            <p className="mt-2 text-sm text-graphite">
               Run the CLI generator (<code className="font-mono text-xs">npm run generate -- --count 20 --seed 42</code>) or open the Live Synthesize tab to generate pages.
             </p>
           </>
@@ -202,15 +202,18 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
   return (
     <div className="grid min-h-screen grid-cols-1 lg:h-screen lg:grid-cols-[248px_minmax(0,1fr)_368px] lg:overflow-hidden">
       {/* Left Sidebar: Sample Page Queue */}
-      <aside className="flex min-h-0 flex-col border-r border-slate-200 bg-white lg:overflow-hidden">
-        <div className="shrink-0 border-b border-slate-200 p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">
+      <aside className="flex min-h-0 flex-col border-r border-rules bg-paper lg:overflow-hidden">
+        <div className="shrink-0 border-b border-rules p-4">
+          <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-lg font-semibold text-ink">
+            Dataset Inspector
+          </h1>
+          <div className="mt-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-ink">
               Sample Queue ({filteredPages.length}/{metadata.count})
             </h2>
-            <span className="font-mono text-xs text-slate-500">seed {metadata.seed}</span>
+            <span className="font-mono text-xs text-graphite">seed {metadata.seed}</span>
           </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
+          <div className="mt-1 text-xs text-graphite tabular-nums">
             <span>Train {metadata.splits.train}</span>
             <span aria-hidden="true"> · </span>
             <span>Val {metadata.splits.val}</span>
@@ -219,14 +222,14 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
           </div>
 
           <div className="relative mt-3">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-graphite" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter template or doc ID..."
               aria-label="Filter pages"
-              className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pr-2.5 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+              className="w-full border border-rules bg-paper-alt py-1.5 pr-2.5 pl-8 text-xs text-ink placeholder:text-graphite "
             />
           </div>
 
@@ -234,7 +237,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter queue by category"
-            className="mt-2 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
+            className="mt-2 w-full border border-rules bg-paper-alt px-2.5 py-1.5 text-xs text-ink "
           >
             <option value="all">All categories ({TEMPLATE_CATEGORIES.length})</option>
             {TEMPLATE_CATEGORIES.map((cat) => (
@@ -244,34 +247,34 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             ))}
           </select>
 
-          <div className="mt-2 flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+          <div className="mt-2 flex items-center gap-1 bg-paper-alt p-0.5">
             {(['all', 'photo', 'scan', 'clean'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setCaptureFilter(m)}
-                className={`flex-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
-                  captureFilter === m
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`flex-1 whitespace-nowrap px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+ captureFilter === m
+ ? 'bg-paper text-ink '
+ : 'text-graphite hover:text-ink'
+ }`}
               >
                 {m}
               </button>
             ))}
           </div>
 
-          <div className="mt-1.5 flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+          <div className="mt-1.5 flex items-center gap-1 bg-paper-alt p-0.5">
             {(['all', 'khmer', 'english', 'mixed'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLangFilter(l)}
-                className={`flex-1 whitespace-nowrap rounded px-1.5 py-1 text-[11px] font-medium capitalize transition-colors ${
-                  langFilter === l
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`flex-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+ langFilter === l
+ ? 'bg-paper text-ink '
+ : 'text-graphite hover:text-ink'
+ }`}
               >
                 {l}
               </button>
@@ -279,7 +282,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+        <div className="flex-1 overflow-y-auto divide-y divide-rules">
           {filteredPages.map((p) => {
             const active = p.id === selectedId;
             const spec = TEMPLATE_BY_ID[p.template_id];
@@ -292,22 +295,22 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                   onSelectPage(p.id);
                 }}
                 className={`flex w-full items-start justify-between gap-2 px-4 py-2.5 text-left transition-colors ${
-                  active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                }`}
+ active ? 'bg-paper-alt' : 'hover:bg-paper-alt'
+ }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`font-mono text-xs font-semibold ${active ? 'text-blue-800' : 'text-slate-900'}`}>
+                    <span className={`font-mono text-xs font-semibold ${active ? 'text-deep-cobalt' : 'text-ink'}`}>
                       {p.id}
                     </span>
-                    <span className="text-[11px] text-slate-500 capitalize">
+                    <span className="text-[11px] text-graphite capitalize">
                       {p.capture_mode === 'photo' ? '3D photo' : p.capture_mode}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-xs font-medium text-slate-800">
+                  <div className="mt-0.5 truncate text-xs font-medium text-ink">
                     {spec?.name ?? p.template_id.replace(/_/g, ' ')}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                  <div className="mt-0.5 text-[11px] text-graphite tabular-nums">
                     <span>{p.language_mode}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{p.element_count} els</span>
@@ -329,7 +332,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             );
           })}
           {filteredPages.length === 0 && (
-            <div className="p-6 text-center text-xs text-slate-500">
+            <div className="p-6 text-center text-xs text-graphite">
               No pages match the active filters.
             </div>
           )}
@@ -337,10 +340,10 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
       </aside>
 
       {/* Center Stage: High-Precision Document + Interactive Vector Ground Truth Overlay */}
-      <main className="flex min-h-0 flex-col bg-slate-100/80 lg:overflow-hidden">
+      <div className="flex min-h-0 flex-col bg-paper-alt lg:overflow-hidden">
         {/* Document Controls Bar */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
-          <div className="flex items-center rounded-md bg-slate-100 p-0.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rules bg-paper px-4 py-2">
+          <div className="flex items-center bg-paper-alt p-0.5">
             {(
               [
                 ['overlay', 'Overlay'],
@@ -353,9 +356,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                 key={m}
                 type="button"
                 onClick={() => setViewMode(m)}
-                className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                  viewMode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`whitespace-nowrap px-2.5 py-1 text-xs font-medium transition-colors ${
+ viewMode === m ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
               >
                 {label}
               </button>
@@ -364,7 +367,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {viewMode !== 'split' && (
-              <div className="flex items-center rounded-md bg-slate-100 p-0.5" aria-label="Document zoom">
+              <div className="flex items-center bg-paper-alt p-0.5" aria-label="Document zoom">
                 {(
                   [
                     ['fit', 'Fit'],
@@ -376,9 +379,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                     key={z}
                     type="button"
                     onClick={() => setZoomLevel(z)}
-                    className={`whitespace-nowrap rounded px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
-                      zoomLevel === z ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    className={`whitespace-nowrap px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+ zoomLevel === z ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
                   >
                     {lbl}
                   </button>
@@ -390,7 +393,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenIn3DLab(pageAnnotation, cleanUrl)}
-                className="whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50"
+                className="whitespace-nowrap border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-paper-alt"
               >
                 3D Lab
               </button>
@@ -399,7 +402,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
               type="button"
               disabled={exportingFoundry}
               onClick={() => void handleExportFoundryLines()}
-              className="whitespace-nowrap rounded-md bg-blue-700 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
+              className="btn whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-ink transition-colors disabled:opacity-50"
             >
               {exportingFoundry ? 'Exporting...' : 'Export to OCR Foundry Lines'}
             </button>
@@ -409,12 +412,12 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                 aria-label="Previous page"
                 disabled={currentIndex <= 0}
                 onClick={() => currentIndex > 0 && onSelectPage(filteredPages[currentIndex - 1].id)}
-                className="rounded border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className=" border border-rules bg-paper p-1 text-ink hover:bg-paper-alt disabled:opacity-40"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
-              <span className="px-1 font-mono text-xs text-slate-600 tabular-nums">
-                {currentIndex >= 0 ? `${currentIndex + 1}/${filteredPages.length}` : '—'}
+              <span className="px-1 font-mono text-xs text-graphite tabular-nums">
+                {currentIndex >= 0 ? `${currentIndex + 1}/${filteredPages.length}` : 'n/a'}
               </span>
               <button
                 type="button"
@@ -425,9 +428,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                   currentIndex < filteredPages.length - 1 &&
                   onSelectPage(filteredPages[currentIndex + 1].id)
                 }
-                className="rounded border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className=" border border-rules bg-paper p-1 text-ink hover:bg-paper-alt disabled:opacity-40"
               >
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -438,17 +441,17 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
           <div
             role="status"
             className={`shrink-0 border-b px-4 py-1.5 text-xs ${
-              exportStatus.ok
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-rose-200 bg-rose-50 text-rose-900'
-            }`}
+ exportStatus.ok
+ ? 'border-cobalt bg-paper-alt text-ink'
+ : 'border-cobalt bg-paper-alt text-ink'
+ }`}
           >
             {exportStatus.text}
           </div>
         )}
         {viewMode === 'overlay' && (
-          <div className="flex shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-slate-200 bg-slate-50 px-4 py-1.5 text-xs text-slate-700">
-            <span className="font-medium text-slate-500">Overlay layers:</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-rules bg-paper-alt px-4 py-1.5 text-xs text-ink">
+            <span className="font-medium text-graphite">Overlay layers:</span>
             {(
               [
                 ['showLayout', 'Layout Polygons'],
@@ -464,7 +467,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                   type="checkbox"
                   checked={overlays[k]}
                   onChange={() => toggleOverlay(k)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                  className="h-3.5 w-3.5 border-rules text-deep-cobalt "
                 />
                 <span>{label}</span>
               </label>
@@ -475,30 +478,30 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
         {/* Document Canvas Viewport */}
         <div className="flex-1 overflow-auto p-5">
           {pageError && !loadingPage ? (
-            <div role="alert" className="mx-auto max-w-lg rounded-lg border border-rose-200 bg-rose-50 p-5 text-center">
-              <AlertCircle className="mx-auto h-5 w-5 text-rose-600" />
-              <div className="mt-2 text-sm font-semibold text-rose-900">Failed to load page annotations</div>
-              <p className="mt-1 text-xs text-rose-800">{pageError}</p>
+            <div role="alert" className="mx-auto max-w-lg border border-cobalt bg-paper-alt p-5 text-center">
+              <AlertCircle aria-hidden="true" className="mx-auto h-5 w-5 text-ink" />
+              <div className="mt-2 text-sm font-semibold text-ink">Failed to load page annotations</div>
+              <p className="mt-1 text-xs text-ink">{pageError}</p>
               {selectedId && (
                 <button
                   type="button"
                   onClick={() => onSelectPage(selectedId)}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                  className="btn mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink "
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
                   Retry
                 </button>
               )}
             </div>
           ) : loadingPage || !pageAnnotation ? (
-            <div className="flex h-96 items-center justify-center text-sm text-slate-500">
+            <div className="flex h-96 items-center justify-center text-sm text-graphite">
               Loading document annotations...
             </div>
           ) : viewMode === 'split' ? (
             <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="border border-slate-200 bg-white p-3">
-                <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
-                  <span className="font-semibold text-slate-900">Stage A — Clean Chromium Render</span>
+              <div className="border border-rules bg-paper p-3">
+                <div className="mb-2 flex items-center justify-between text-xs text-graphite">
+                  <span className="font-semibold text-ink">Stage A : Clean Chromium Render</span>
                   <span className="font-mono tabular-nums">
                     {pageAnnotation.clean_width}×{pageAnnotation.clean_height}
                   </span>
@@ -507,13 +510,13 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                   src={cleanUrl}
                   alt={`${pageAnnotation.id} clean Stage A`}
                   referrerPolicy="no-referrer"
-                  className="w-full border border-slate-200"
+                  className="w-full border border-rules"
                 />
               </div>
-              <div className="border border-slate-200 bg-white p-3">
-                <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
-                  <span className="font-semibold text-slate-900">
-                    Stage B — Captured ({pageAnnotation.capture_mode})
+              <div className="border border-rules bg-paper p-3">
+                <div className="mb-2 flex items-center justify-between text-xs text-graphite">
+                  <span className="font-semibold text-ink">
+                    Stage B : Captured ({pageAnnotation.capture_mode})
                   </span>
                   <span className="font-mono tabular-nums">
                     err ≤ {(pageAnnotation.quality.max_projection_error_px ?? 0).toFixed(2)} px
@@ -523,7 +526,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                   src={capturedUrl}
                   alt={`${pageAnnotation.id} captured Stage B`}
                   referrerPolicy="no-referrer"
-                  className="w-full border border-slate-200"
+                  className="w-full border border-rules"
                 />
               </div>
             </div>
@@ -538,11 +541,11 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
               }
             >
               {/* Metadata strip (zero-pill unboxed typography) */}
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-graphite">
                 <div>
-                  <span className="font-mono font-semibold text-slate-900">{pageAnnotation.id}</span>
+                  <span className="font-mono font-semibold text-ink">{pageAnnotation.id}</span>
                   <span aria-hidden="true"> · </span>
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-ink">
                     {TEMPLATE_BY_ID[pageAnnotation.template_id]?.name ?? pageAnnotation.template_id}
                   </span>
                   <span aria-hidden="true"> · </span>
@@ -559,10 +562,10 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                 </div>
               </div>
 
-              <div className="relative overflow-hidden border border-slate-300 bg-white shadow-sm">
+              <div className="relative overflow-hidden border border-rules bg-paper ">
                 {imgError ? (
-                  <div className="flex h-96 flex-col items-center justify-center bg-slate-50 p-6 text-center text-xs text-slate-500">
-                    <AlertCircle className="mb-2 h-5 w-5 text-slate-400" />
+                  <div className="flex h-96 flex-col items-center justify-center bg-paper-alt p-6 text-center text-xs text-graphite">
+                    <AlertCircle aria-hidden="true" className="mb-2 h-5 w-5 text-graphite" />
                     Preview image could not be loaded for {pageAnnotation.id}.
                   </div>
                 ) : (
@@ -624,7 +627,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                               y={ly - 11}
                               width={Math.min(130, lbl.length * 6 + 8)}
                               height={13}
-                              rx={2}
+                              rx={0}
                               fill={col}
                               fillOpacity={0.9}
                               className="pointer-events-none"
@@ -745,26 +748,26 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Right Panel: Structured Ground Truth Inspector */}
-      <aside className="flex min-h-0 flex-col border-l border-slate-200 bg-white lg:overflow-hidden">
-        <div className="shrink-0 border-b border-slate-200 px-4 pt-3 pb-2">
+      <aside className="flex min-h-0 flex-col border-l border-rules bg-paper lg:overflow-hidden">
+        <div className="shrink-0 border-b border-rules px-4 pt-3 pb-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Ground Truth Inspector</h2>
+            <h2 className="text-sm font-semibold text-ink">Ground Truth Inspector</h2>
             {pageAnnotation && (
               <a
                 href={`/sample_output/annotations/${pageAnnotation.id}.json`}
                 download={`${pageAnnotation.id}.json`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-deep-cobalt hover:underline"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download aria-hidden="true" className="h-3.5 w-3.5" />
                 JSON
               </a>
             )}
           </div>
 
-          <div className="mt-2.5 flex flex-wrap gap-1 rounded-md bg-slate-100 p-0.5">
+          <div className="mt-2.5 flex flex-wrap gap-1 bg-paper-alt p-0.5">
             {(
               [
                 ['layout', 'Layout'],
@@ -779,9 +782,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                 key={t}
                 type="button"
                 onClick={() => setGtTab(t)}
-                className={`flex-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-                  gtTab === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`flex-1 whitespace-nowrap px-2 py-1 text-[11px] font-medium transition-colors ${
+ gtTab === t ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
               >
                 {label}
               </button>
@@ -791,27 +794,27 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
 
         <div className="flex-1 overflow-y-auto p-4 text-xs">
           {!pageAnnotation ? (
-            <div className="py-10 text-center text-slate-500">Select a page to inspect annotations.</div>
+            <div className="py-10 text-center text-graphite">Select a page to inspect annotations.</div>
           ) : gtTab === 'layout' ? (
             <div>
-              <div className="mb-3 grid grid-cols-3 gap-2 border-b border-slate-200 pb-3 text-center">
+              <div className="mb-3 grid grid-cols-3 gap-2 border-b border-rules pb-3 text-center">
                 <div>
-                  <div className="font-mono text-base font-semibold text-slate-900 tabular-nums">
+                  <div className="font-mono text-base font-semibold text-ink tabular-nums">
                     {pageAnnotation.elements.length}
                   </div>
-                  <div className="text-[11px] text-slate-500">Elements</div>
+                  <div className="text-[11px] text-graphite">Elements</div>
                 </div>
                 <div>
-                  <div className="font-mono text-base font-semibold text-slate-900 tabular-nums">
+                  <div className="font-mono text-base font-semibold text-ink tabular-nums">
                     {pageAnnotation.lines.length}
                   </div>
-                  <div className="text-[11px] text-slate-500">Text Lines</div>
+                  <div className="text-[11px] text-graphite">Text Lines</div>
                 </div>
                 <div>
-                  <div className="font-mono text-base font-semibold text-slate-900 tabular-nums">
+                  <div className="font-mono text-base font-semibold text-ink tabular-nums">
                     {pageAnnotation.words.length}
                   </div>
-                  <div className="text-[11px] text-slate-500">Words</div>
+                  <div className="text-[11px] text-graphite">Words</div>
                 </div>
               </div>
 
@@ -828,23 +831,23 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                       onBlur={() => setHoveredElId(null)}
                       onClick={() => setPinnedElId((prev) => (prev === el.id ? null : el.id))}
                       aria-pressed={pinnedElId === el.id}
-                      className={`block w-full rounded border p-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600/40 ${
-                        active
-                          ? 'border-blue-500 bg-blue-50/40'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
+                      className={`block w-full border p-2 text-left transition-colors ${
+ active
+ ? 'border-cobalt bg-paper-alt'
+ : 'border-rules bg-paper hover:border-ink'
+ }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="font-mono font-semibold text-ink">
                           {el.reading_order !== null ? `#${el.reading_order + 1} ` : ''}
                           {el.category}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                        <span className="font-mono text-[11px] text-graphite tabular-nums">
                           {el.language} · col {el.column_index} · [{el.bbox.map((n) => Math.round(n)).join(', ')}]
                         </span>
                       </div>
                       {el.text && (
-                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-700">
+                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-ink">
                           {el.text}
                         </p>
                       )}
@@ -855,8 +858,8 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             </div>
           ) : gtTab === 'tables' ? (
             pageAnnotation.tables.length === 0 ? (
-              <div className="py-10 text-center text-slate-500">
-                <TableIcon className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+              <div className="py-10 text-center text-graphite">
+                <TableIcon aria-hidden="true" className="mx-auto mb-2 h-5 w-5 text-graphite" />
                 This page template has no tables. Select an invoice, transcript, schedule, or nested matrix page.
               </div>
             ) : (
@@ -868,11 +871,11 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                         key={t.id}
                         type="button"
                         onClick={() => setSelectedTableIdx(idx)}
-                        className={`rounded border px-2.5 py-1 text-xs font-medium ${
-                          selectedTableIdx === idx
-                            ? 'border-blue-600 bg-blue-50 text-blue-800'
-                            : 'border-slate-200 text-slate-700'
-                        }`}
+                        className={` border px-2.5 py-1 text-xs font-medium ${
+ selectedTableIdx === idx
+ ? 'border-cobalt bg-paper-alt text-deep-cobalt'
+ : 'border-rules text-ink'
+ }`}
                       >
                         Table {idx + 1}
                       </button>
@@ -882,7 +885,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
 
                 {activeTable && (
                   <>
-                    <div className="text-[11px] text-slate-600 tabular-nums">
+                    <div className="text-[11px] text-graphite tabular-nums">
                       <span>{activeTable.n_rows} rows × {activeTable.n_cols} cols</span>
                       <span aria-hidden="true"> · </span>
                       <span>{activeTable.cells.length} cells</span>
@@ -892,35 +895,35 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
 
                     {activeTable.crop_path && !cropImgError && (
                       <div>
-                        <div className="mb-1 font-medium text-slate-700">Cropped Captured Table</div>
+                        <div className="mb-1 font-medium text-ink">Cropped Captured Table</div>
                         <img
                           src={`/sample_output/${activeTable.crop_path}`}
                           alt="Cropped table"
                           referrerPolicy="no-referrer"
                           onError={() => setCropImgError(true)}
-                          className="max-h-48 w-full border border-slate-200 object-contain bg-slate-50"
+                          className="max-h-48 w-full border border-rules object-contain bg-paper-alt"
                         />
                       </div>
                     )}
 
                     <div>
-                      <div className="mb-1 font-medium text-slate-700">Reconstructed Table (Cell-for-Cell)</div>
+                      <div className="mb-1 font-medium text-ink">Reconstructed Table (Cell-for-Cell)</div>
                       <TableGridPreview
                         table={activeTable}
-                        className="border border-slate-200 p-1.5"
+                        className="border border-rules p-1.5"
                       />
                     </div>
 
                     <div>
-                      <div className="mb-1 font-medium text-slate-700">OTSL Sequence (PubTabNet / FinTabNet)</div>
-                      <pre className="overflow-x-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+                      <div className="mb-1 font-medium text-ink">OTSL Sequence (PubTabNet / FinTabNet)</div>
+                      <pre className="overflow-x-auto border border-rules bg-paper-alt p-2 font-mono text-[11px] leading-relaxed text-ink whitespace-pre-wrap">
                         {activeTable.otsl.join(' ')}
                       </pre>
                     </div>
 
                     <div>
-                      <div className="mb-1 font-medium text-slate-700">Markdown Table</div>
-                      <pre className="overflow-x-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-800">
+                      <div className="mb-1 font-medium text-ink">Markdown Table</div>
+                      <pre className="overflow-x-auto border border-rules bg-paper-alt p-2 font-mono text-[11px] text-ink">
                         {activeTable.markdown}
                       </pre>
                     </div>
@@ -930,7 +933,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             )
           ) : gtTab === 'reading' ? (
             <div className="space-y-1.5">
-              <div className="mb-2 text-[11px] text-slate-500">
+              <div className="mb-2 text-[11px] text-graphite">
                 Global reading sequence ({pageAnnotation.reading_order.length} elements) with parent → child hierarchy.
               </div>
               {pageAnnotation.reading_order.map((id, idx) => {
@@ -947,48 +950,48 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                     onBlur={() => setHoveredElId(null)}
                     onClick={() => setPinnedElId((prev) => (prev === id ? null : id))}
                     aria-pressed={pinnedElId === id}
-                    className={`block w-full rounded border p-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600/40 ${
-                      active
-                        ? 'border-blue-500 bg-blue-50/40'
-                        : el.parent_id
-                          ? 'ml-4 border-slate-200 bg-slate-50/70 hover:border-slate-300'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
+                    className={`block w-full border p-2 text-left transition-colors ${
+ active
+ ? 'border-cobalt bg-paper-alt'
+ : el.parent_id
+ ? 'ml-4 border-rules bg-paper-alt hover:border-ink'
+ : 'border-rules bg-paper hover:border-ink'
+ }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-semibold text-slate-900">
+                      <span className="font-mono font-semibold text-ink">
                         {idx + 1}. {el.category}
                       </span>
-                      <span className="font-mono text-[10.5px] text-slate-500">
+                      <span className="font-mono text-[10.5px] text-graphite">
                         col {el.column_index}
                         {el.parent_id ? ` ← ${el.parent_id}` : ''}
                       </span>
                     </div>
-                    {el.text && <div className="mt-0.5 line-clamp-2 text-slate-700">{el.text}</div>}
+                    {el.text && <div className="mt-0.5 line-clamp-2 text-ink">{el.text}</div>}
                   </button>
                 );
               })}
             </div>
           ) : gtTab === 'kie' ? (
             pageAnnotation.kie_links.length === 0 ? (
-              <div className="py-10 text-center text-slate-500">
-                <Link2 className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+              <div className="py-10 text-center text-graphite">
+                <Link2 aria-hidden="true" className="mx-auto mb-2 h-5 w-5 text-graphite" />
                 No key-value KIE pairs on this template. Inspect an invoice, receipt, form, letter, or statement.
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-graphite">
                   {pageAnnotation.kie_links.length} key → value entity links extracted from DOM.
                 </div>
                 {pageAnnotation.kie_links.map((lk) => (
-                  <div key={`${lk.key_id}_${lk.value_id}`} className="rounded border border-slate-200 p-2.5">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span className="font-mono font-semibold text-blue-800">{lk.entity_type}</span>
+                  <div key={`${lk.key_id}_${lk.value_id}`} className=" border border-rules p-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-graphite">
+                      <span className="font-mono font-semibold text-deep-cobalt">{lk.entity_type}</span>
                       <span className="font-mono">{lk.key_id} → {lk.value_id}</span>
                     </div>
-                    <div className="mt-1 flex items-baseline gap-1.5 text-slate-900">
-                      <span className="font-medium text-slate-600">{lk.key_text}</span>
-                      <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                    <div className="mt-1 flex items-baseline gap-1.5 text-ink">
+                      <span className="font-medium text-graphite">{lk.key_text}</span>
+                      <ArrowRight aria-hidden="true" className="h-3 w-3 shrink-0 text-graphite" />
                       <span className="font-semibold">{lk.value_text}</span>
                     </div>
                   </div>
@@ -997,63 +1000,63 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
             )
           ) : gtTab === 'markdown' ? (
             <div className="space-y-3">
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-graphite">
                 Full-page Markdown parse target in reading order (for VLM end-to-end training).
               </div>
-              <pre className="max-h-[65vh] overflow-auto rounded border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+              <pre className="max-h-[65vh] overflow-auto border border-rules bg-paper-alt p-3 font-mono text-[11px] leading-relaxed text-ink whitespace-pre-wrap">
                 {pageAnnotation.markdown}
               </pre>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 border-b border-slate-200 pb-3 text-[11px] tabular-nums">
+              <div className="grid grid-cols-2 gap-2 border-b border-rules pb-3 text-[11px] tabular-nums">
                 <div>
-                  <span className="text-slate-500">Capture Mode:</span>{' '}
-                  <strong className="capitalize text-slate-900">{pageAnnotation.capture_mode}</strong>
+                  <span className="text-graphite">Capture Mode:</span>{' '}
+                  <strong className="capitalize text-ink">{pageAnnotation.capture_mode}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Effective DPI:</span>{' '}
-                  <strong className="font-mono text-slate-900">{pageAnnotation.quality.dpi_effective}</strong>
+                  <span className="text-graphite">Effective DPI:</span>{' '}
+                  <strong className="font-mono text-ink">{pageAnnotation.quality.dpi_effective}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Skew / Roll:</span>{' '}
-                  <strong className="font-mono text-slate-900">{pageAnnotation.quality.skew_angle_deg}°</strong>
+                  <span className="text-graphite">Skew / Roll:</span>{' '}
+                  <strong className="font-mono text-ink">{pageAnnotation.quality.skew_angle_deg}°</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Blur Level:</span>{' '}
-                  <strong className="font-mono text-slate-900">{pageAnnotation.quality.blur_level}</strong>
+                  <span className="text-graphite">Blur Level:</span>{' '}
+                  <strong className="font-mono text-ink">{pageAnnotation.quality.blur_level}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Visibility:</span>{' '}
-                  <strong className="font-mono text-slate-900">
+                  <span className="text-graphite">Visibility:</span>{' '}
+                  <strong className="font-mono text-ink">
                     {(pageAnnotation.quality.visibility_score * 100).toFixed(1)}%
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Max Poly Err:</span>{' '}
-                  <strong className="font-mono text-emerald-700">
+                  <span className="text-graphite">Max Poly Err:</span>{' '}
+                  <strong className="font-mono text-ink">
                     {(pageAnnotation.quality.max_projection_error_px ?? 0).toFixed(2)} px
                   </strong>
                 </div>
               </div>
 
               <div>
-                <div className="mb-1.5 font-medium text-slate-700">Fonts Used (OFL)</div>
-                <div className="text-slate-600">{pageAnnotation.fonts_used.join(' · ')}</div>
+                <div className="mb-1.5 font-medium text-ink">Fonts Used (OFL)</div>
+                <div className="text-graphite">{pageAnnotation.fonts_used.join(' · ')}</div>
               </div>
 
               <div>
-                <div className="mb-1.5 font-medium text-slate-700">
+                <div className="mb-1.5 font-medium text-ink">
                   Applied Degradations ({pageAnnotation.degradations.length})
                 </div>
                 {pageAnnotation.degradations.length === 0 ? (
-                  <div className="text-slate-500">Clean digital render (no capture degradations).</div>
+                  <div className="text-graphite">Clean digital render (no capture degradations).</div>
                 ) : (
                   <div className="space-y-1.5">
                     {pageAnnotation.degradations.map((deg, idx) => (
-                      <div key={`${deg.type}_${idx}`} className="rounded border border-slate-200 p-2">
-                        <div className="font-mono font-semibold text-slate-900">{deg.type}</div>
-                        <div className="mt-0.5 font-mono text-[10.5px] text-slate-600">
+                      <div key={`${deg.type}_${idx}`} className=" border border-rules p-2">
+                        <div className="font-mono font-semibold text-ink">{deg.type}</div>
+                        <div className="mt-0.5 font-mono text-[10.5px] text-graphite">
                           {Object.entries(deg.params)
                             .map(([k, v]) => `${k}=${v}`)
                             .join(' · ')}
@@ -1066,9 +1069,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
 
               {pageAnnotation.quality.ignore_regions.length > 0 && (
                 <div>
-                  <div className="mb-1 font-medium text-rose-700">Ignore / Occluded Regions</div>
+                  <div className="mb-1 font-medium text-ink">Ignore / Occluded Regions</div>
                   {pageAnnotation.quality.ignore_regions.map((ig) => (
-                    <div key={ig.id} className="rounded border border-rose-200 bg-rose-50/50 p-2 font-mono text-[11px]">
+                    <div key={ig.id} className=" border border-cobalt bg-paper-alt p-2 font-mono text-[11px]">
                       {ig.reason} · [{ig.bbox.map((n) => Math.round(n)).join(', ')}]
                     </div>
                   ))}

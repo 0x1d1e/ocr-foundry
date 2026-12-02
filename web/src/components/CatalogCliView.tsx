@@ -145,40 +145,42 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-8 px-6 py-6">
-      {/* Top KPI Summary Strip (clean tabular numbers, no pill islands) */}
-      <section className="grid grid-cols-2 gap-4 border-b border-slate-200 pb-6 md:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{TEMPLATE_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-slate-600">Document Templates</div>
+      <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-semibold text-ink">
+        Catalog and CLI
+      </h1>
+      <section className="grid grid-cols-2 gap-4 border-b border-rules pb-6 md:grid-cols-4">
+        <div className=" border border-rules bg-paper p-4">
+          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{TEMPLATE_CATALOG.length}</div>
+          <div className="mt-0.5 text-xs font-medium text-graphite">Document Templates</div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{FONT_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-slate-600">Bundled OFL Fonts (12 Khmer + 8 Latin)</div>
+        <div className=" border border-rules bg-paper p-4">
+          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{FONT_CATALOG.length}</div>
+          <div className="mt-0.5 text-xs font-medium text-graphite">Bundled OFL Fonts (12 Khmer + 8 Latin)</div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{DEGRADATION_CATALOG.length}</div>
-          <div className="mt-0.5 text-xs font-medium text-slate-600">Capture Degradations (Scan + 3D Photo)</div>
+        <div className=" border border-rules bg-paper p-4">
+          <div className="font-mono text-2xl font-bold text-ink tabular-nums">{DEGRADATION_CATALOG.length}</div>
+          <div className="mt-0.5 text-xs font-medium text-graphite">Capture Degradations (Scan + 3D Photo)</div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="font-mono text-2xl font-bold text-emerald-700 tabular-nums">
-            {selfTest ? (selfTest.passed ? `${selfTest.clusters.length}/${selfTest.clusters.length}` : 'FAIL') : '—'}
+        <div className=" border border-rules bg-paper p-4">
+          <div className="font-mono text-2xl font-bold text-ink tabular-nums">
+            {selfTest ? (selfTest.passed ? `${selfTest.clusters.length}/${selfTest.clusters.length}` : 'FAIL') : 'n/a'}
           </div>
-          <div className="mt-0.5 text-xs font-medium text-slate-600">Khmer Shaping Self-Test Checks</div>
+          <div className="mt-0.5 text-xs font-medium text-graphite">Khmer Shaping Self-Test Checks</div>
         </div>
       </section>
 
       {/* Section 1: Startup Khmer Shaping Self-Test Report */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <section className=" border border-rules bg-paper p-5">
         {capabilities && !capabilities.doc_synth?.available && (
-          <div className="mb-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <div className="mb-3 border border-ink bg-paper-alt px-3 py-2 text-xs text-ink">
             <strong>Doc-Synth worker unavailable:</strong>{' '}
-            {capabilities.doc_synth?.reason || 'Node/Chromium worker offline'} — live Chromium self-test requires Node + Playwright Chromium.
+            {capabilities.doc_synth?.reason || 'Node/Chromium worker offline'}. Live Chromium self-test requires Node + Playwright Chromium.
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rules pb-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Chromium Khmer Shaping Self-Test</h2>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <h2 className="text-base font-bold text-ink">Chromium Khmer Shaping Self-Test</h2>
+            <p className="mt-0.5 text-xs text-graphite">
               Verifies HarfBuzz coeng subscripts, double subscripts, and stacked vowels before any batch starts.
               {selfTest ? ` Chromium ${selfTest.chromiumVersion}.` : ''}
             </p>
@@ -189,7 +191,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
                 aria-label="Filter self-test clusters by font"
                 value={selfTestFont}
                 onChange={(e) => setSelfTestFont(e.target.value)}
-                className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
               >
                 <option value="all">All fonts ({selfTest.clusters.length})</option>
                 {selfTestFonts.map((f) => (
@@ -203,9 +205,9 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               type="button"
               disabled={refreshingSelfTest}
               onClick={onRefreshSelfTest}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 border border-rules bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper-alt disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshingSelfTest ? 'animate-spin' : ''}`} />
+              <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${refreshingSelfTest ? 'animate-spin' : ''}`} />
               Re-run Self-Test
             </button>
           </div>
@@ -214,8 +216,8 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
         {selfTest ? (
           <div className="mt-3 max-h-[420px] overflow-auto">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-white">
-                <tr className="border-b border-slate-200 text-slate-500">
+              <thead className="sticky top-0 bg-paper">
+                <tr className="border-b border-rules text-graphite">
                   <th className="py-2 pr-4 font-medium">Cluster</th>
                   <th className="py-2 pr-4 font-medium">Font</th>
                   <th className="py-2 pr-4 font-medium">Description</th>
@@ -224,20 +226,18 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
                   <th className="py-2 text-right font-medium">Result</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rules">
                 {filteredClusters.map((c, idx) => (
-                  <tr key={`${c.font}_${c.cluster}_${idx}`} className="hover:bg-slate-50">
-                    <td className="py-2 pr-4 text-base font-semibold text-slate-900">{c.cluster}</td>
-                    <td className="py-2 pr-4 text-slate-700">{c.font}</td>
-                    <td className="py-2 pr-4 text-slate-600">{c.label}</td>
-                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">
+                  <tr key={`${c.font}_${c.cluster}_${idx}`} className="hover:bg-paper-alt">
+                    <td className="py-2 pr-4 text-base font-semibold text-ink">{c.cluster}</td>
+                    <td className="py-2 pr-4 text-ink">{c.font}</td>
+                    <td className="py-2 pr-4 text-graphite">{c.label}</td>
+                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-ink">
                       {c.shapedWidth} / {c.decomposedWidth} ({c.widthRatio})
                     </td>
-                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">{c.inkHeight}px</td>
+                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-ink">{c.inkHeight}px</td>
                     <td
-                      className={`py-2 text-right font-mono font-semibold ${
-                        c.passed ? 'text-emerald-700' : 'text-rose-700'
-                      }`}
+                      className="py-2 text-right font-mono font-semibold text-ink"
                     >
                       {c.passed ? 'PASS' : 'FAIL'}
                     </td>
@@ -247,20 +247,20 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
             </table>
           </div>
         ) : (
-          <div className="py-6 text-center text-xs text-slate-500">Loading self-test report...</div>
+          <div className="py-6 text-center text-xs text-graphite">Loading self-test report...</div>
         )}
       </section>
 
       {/* Section 2A: OCR Foundry CLI Builder */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <section className=" border border-rules bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">OCR Foundry CLI Builder</h2>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <h2 className="text-base font-bold text-ink">OCR Foundry CLI Builder</h2>
+            <p className="mt-0.5 text-xs text-graphite">
               All 8 <code className="font-mono">ocr-foundry</code> subcommands.
             </p>
           </div>
-          <div className="flex flex-wrap gap-1 rounded-md bg-slate-100 p-1">
+          <div className="flex flex-wrap gap-1 bg-paper-alt p-1">
             {(['generate', 'layout', 'verify', 'view', 'combine', 'evaluate', 'benchmark', 'web'] as const).map(
               (sub) => (
                 <button
@@ -270,9 +270,9 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
                     setFoundryCmd(sub);
                     setFoundryCustomCmd(FOUNDRY_CLI_TEMPLATES[sub]);
                   }}
-                  className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
-                    foundryCmd === sub ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={` px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
+ foundryCmd === sub ? 'bg-paper text-ink ' : 'text-graphite hover:text-ink'
+ }`}
                 >
                   {sub}
                 </button>
@@ -287,7 +287,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
             value={foundryCustomCmd}
             onChange={(e) => setFoundryCustomCmd(e.target.value)}
             aria-label="OCR Foundry CLI command"
-            className="flex-1 rounded-md border border-slate-800 bg-slate-950 px-3.5 py-2.5 font-mono text-xs text-slate-100 focus:outline-none"
+            className="flex-1 border border-ink bg-paper px-3.5 py-2.5 font-mono text-xs text-ink "
           />
           <button
             type="button"
@@ -296,23 +296,23 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               setCopiedFoundry(true);
               window.setTimeout(() => setCopiedFoundry(false), 1600);
             }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-slate-800 px-3 py-2.5 text-xs font-medium text-white hover:bg-slate-700"
+            className="btn inline-flex shrink-0 items-center gap-1.5 bg-paper-alt px-3 py-2.5 text-xs font-medium text-ink"
           >
-            {copiedFoundry ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedFoundry ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-cobalt" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
             {copiedFoundry ? 'Copied' : 'Copy'}
           </button>
         </div>
 
         {foundryInfo?.configs && foundryInfo.configs.length > 0 && (
-          <details className="mt-3 rounded border border-slate-200 bg-slate-50 p-3 text-xs">
-            <summary className="cursor-pointer font-semibold text-slate-800">
+          <details className="mt-3 border border-rules bg-paper-alt p-3 text-xs">
+            <summary className="cursor-pointer font-semibold text-ink">
               Bundled YAML Recipes ({foundryInfo.configs.length})
             </summary>
             <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
               {foundryInfo.configs.map((c) => (
-                <div key={c.name} className="rounded border border-slate-200 bg-white p-2.5">
-                  <div className="font-mono font-semibold text-slate-900">{c.name}</div>
-                  <pre className="mt-1 max-h-28 overflow-auto font-mono text-[10.5px] text-slate-600">
+                <div key={c.name} className=" border border-rules bg-paper p-2.5">
+                  <div className="font-mono font-semibold text-ink">{c.name}</div>
+                  <pre className="mt-1 max-h-28 overflow-auto font-mono text-[10.5px] text-graphite">
                     {c.content}
                   </pre>
                 </div>
@@ -323,38 +323,38 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
       </section>
 
       {/* Section 2: Doc-Synth Interactive CLI Command Builder */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="text-base font-bold text-slate-900">Doc-Synth Batch CLI Builder</h2>
-        <p className="mt-0.5 text-xs text-slate-600">
+      <section className=" border border-rules bg-paper p-5">
+        <h2 className="text-base font-bold text-ink">Doc-Synth Batch CLI Builder</h2>
+        <p className="mt-0.5 text-xs text-graphite">
           Outputs images/, overlays/, annotations/, coco_layout.json, tables/ (cropped PNG + HTML + OTSL + MD), kie/, markdown/, and metadata.json.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Pages (--count)</span>
+            <span className="font-medium text-ink">Pages (--count)</span>
             <input
               type="number"
               min={1}
               value={count}
               onChange={(e) => setCount(Math.max(1, Number(e.target.value)))}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+              className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
             />
           </label>
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Seed (--seed)</span>
+            <span className="font-medium text-ink">Seed (--seed)</span>
             <input
               type="number"
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+              className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
             />
           </label>
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Capture (--capture)</span>
+            <span className="font-medium text-ink">Capture (--capture)</span>
             <select
               value={capture}
               onChange={(e) => setCapture(e.target.value as typeof capture)}
-              className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+              className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
             >
               <option value="mixed">mixed</option>
               <option value="photo">photo (3D)</option>
@@ -363,11 +363,11 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
             </select>
           </label>
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Split (--split)</span>
+            <span className="font-medium text-ink">Split (--split)</span>
             <select
               value={split}
               onChange={(e) => setSplit(e.target.value as typeof split)}
-              className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+              className="mt-1 w-full border border-rules bg-paper px-2 py-1.5 text-xs"
             >
               <option value="auto">auto (75/15/10)</option>
               <option value="train">train</option>
@@ -376,28 +376,28 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
             </select>
           </label>
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Workers (--workers)</span>
+            <span className="font-medium text-ink">Workers (--workers)</span>
             <input
               type="number"
               min={1}
               max={16}
               value={workers}
               onChange={(e) => setWorkers(Math.max(1, Number(e.target.value)))}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+              className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
             />
           </label>
           <label className="text-xs">
-            <span className="font-medium text-slate-700">Out Dir (--out)</span>
+            <span className="font-medium text-ink">Out Dir (--out)</span>
             <input
               type="text"
               value={outDir}
               onChange={(e) => setOutDir(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+              className="mt-1 w-full border border-rules px-2.5 py-1.5 font-mono text-xs"
             />
           </label>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-700">
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink">
           <span className="font-medium">Language mix (%):</span>
           <label className="inline-flex items-center gap-1.5">
             <span>Khmer</span>
@@ -407,7 +407,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               max={100}
               value={kmWeight}
               onChange={(e) => setKmWeight(Number(e.target.value))}
-              className="w-16 rounded border border-slate-300 px-2 py-1 font-mono"
+              className="w-16 border border-rules px-2 py-1 font-mono"
             />
           </label>
           <label className="inline-flex items-center gap-1.5">
@@ -418,7 +418,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               max={100}
               value={enWeight}
               onChange={(e) => setEnWeight(Number(e.target.value))}
-              className="w-16 rounded border border-slate-300 px-2 py-1 font-mono"
+              className="w-16 border border-rules px-2 py-1 font-mono"
             />
           </label>
           <label className="inline-flex items-center gap-1.5">
@@ -429,25 +429,25 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               max={100}
               value={mixWeight}
               onChange={(e) => setMixWeight(Number(e.target.value))}
-              className="w-16 rounded border border-slate-300 px-2 py-1 font-mono"
+              className="w-16 border border-rules px-2 py-1 font-mono"
             />
           </label>
           <span
             className={`font-mono text-[11px] tabular-nums ${
-              weightSum === 100 ? 'text-slate-500' : 'text-amber-700'
-            }`}
+ weightSum === 100 ? 'text-graphite' : 'text-ink'
+ }`}
           >
             Sum: {weightSum}%{weightSum !== 100 ? ' (auto-normalized)' : ''}
           </span>
-          <span aria-hidden="true" className="text-slate-300">|</span>
+          <span aria-hidden="true" className="text-graphite">|</span>
           <label className="inline-flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
               checked={cliSpectrify}
               onChange={(e) => setCliSpectrify(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700"
+              className="h-3.5 w-3.5 border-rules text-deep-cobalt"
             />
-            <span className="font-medium text-slate-800">Spectrify (--spectrify)</span>
+            <span className="font-medium text-ink">Spectrify (--spectrify)</span>
           </label>
           <label className="inline-flex items-center gap-1.5">
             <span>Khmer Stress</span>
@@ -455,7 +455,7 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               aria-label="CLI Khmer stress preset"
               value={cliStress}
               onChange={(e) => setCliStress(e.target.value as KhmerStressPresetId)}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+              className=" border border-rules bg-paper px-2 py-1 text-xs"
             >
               <option value="none">None (varied)</option>
               {KHMER_STRESS_PRESETS.map((p) => (
@@ -467,23 +467,23 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
           </label>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-950 px-4 py-3 font-mono text-xs text-slate-100">
+        <div className="mt-4 flex items-center justify-between gap-3 border border-ink bg-paper px-4 py-3 font-mono text-xs text-ink">
           <code className="overflow-x-auto whitespace-nowrap">{cliCommand}</code>
           <button
             type="button"
             onClick={copyCommand}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-700"
+            className="btn inline-flex shrink-0 items-center gap-1.5 bg-paper-alt px-2.5 py-1 text-[11px] font-medium text-ink"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-cobalt" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
         </div>
       </section>
 
       {/* Section 3: 66 Templates Table */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <section className=" border border-rules bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-ink">
             Document Templates ({filteredTemplates.length} / {TEMPLATE_CATALOG.length})
           </h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -493,13 +493,13 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
               onChange={(e) => setTemplateQuery(e.target.value)}
               placeholder="Search template, type, or case..."
               aria-label="Search templates"
-              className="w-56 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+              className="w-56 border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink placeholder:text-graphite "
             />
             <select
               value={templateCat}
               onChange={(e) => setTemplateCat(e.target.value)}
               aria-label="Filter template category"
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className=" border border-rules bg-paper px-2.5 py-1.5 text-xs text-ink "
             >
               <option value="all">All categories ({templateCategories.length})</option>
               {templateCategories.map((c) => (
@@ -512,8 +512,8 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
         </div>
         <div className="mt-3 max-h-[520px] overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-white">
-              <tr className="border-b border-slate-200 text-slate-500">
+            <thead className="sticky top-0 bg-paper">
+              <tr className="border-b border-rules text-graphite">
                 <th className="py-2 pr-4 font-medium">Template ID</th>
                 <th className="py-2 pr-4 font-medium">Name</th>
                 <th className="py-2 pr-4 font-medium">Category</th>
@@ -523,28 +523,28 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
                 <th className="py-2 text-right font-medium">Sample</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rules">
               {filteredTemplates.map((t) => {
                 const sampleId = sampleByTemplate?.[t.id];
                 return (
-                  <tr key={t.id} className="hover:bg-slate-50">
-                    <td className="py-2 pr-4 font-mono text-[11px] text-slate-900">{t.id}</td>
-                    <td className="py-2 pr-4 font-medium text-slate-800">{t.name}</td>
-                    <td className="py-2 pr-4 text-slate-600">{t.category.replace(/_/g, ' ')}</td>
-                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">{t.columns}</td>
-                    <td className="py-2 pr-4 text-slate-600">{t.orientation}</td>
-                    <td className="py-2 pr-4 text-slate-600">{t.difficultCases.join(' · ')}</td>
+                  <tr key={t.id} className="hover:bg-paper-alt">
+                    <td className="py-2 pr-4 font-mono text-[11px] text-ink">{t.id}</td>
+                    <td className="py-2 pr-4 font-medium text-ink">{t.name}</td>
+                    <td className="py-2 pr-4 text-graphite">{t.category.replace(/_/g, ' ')}</td>
+                    <td className="py-2 pr-4 text-right font-mono tabular-nums text-ink">{t.columns}</td>
+                    <td className="py-2 pr-4 text-graphite">{t.orientation}</td>
+                    <td className="py-2 pr-4 text-graphite">{t.difficultCases.join(' · ')}</td>
                     <td className="py-2 text-right">
                       {sampleId && onInspectSample ? (
                         <button
                           type="button"
                           onClick={() => onInspectSample(sampleId)}
-                          className="font-mono text-[11px] font-semibold text-blue-700 hover:underline"
+                          className="font-mono text-[11px] font-semibold text-deep-cobalt hover:underline"
                         >
                           {sampleId}
                         </button>
                       ) : (
-                        <span className="font-mono text-[11px] text-slate-400">—</span>
+                        <span className="font-mono text-[11px] text-graphite">:</span>
                       )}
                     </td>
                   </tr>
@@ -557,33 +557,33 @@ export const CatalogCliView: React.FC<CatalogCliViewProps> = ({
 
       {/* Section 4: 20 OFL Fonts + 18 Degradations */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-bold text-slate-900">Bundled OFL Fonts ({FONT_CATALOG.length})</h2>
-          <div className="mt-3 divide-y divide-slate-100 text-xs">
+        <section className=" border border-rules bg-paper p-5">
+          <h2 className="text-base font-bold text-ink">Bundled OFL Fonts ({FONT_CATALOG.length})</h2>
+          <div className="mt-3 divide-y divide-rules text-xs">
             {FONT_CATALOG.map((f) => (
               <div key={f.id} className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-slate-900">{f.family}</span>
-                  <span className="ml-2 text-slate-500">
+                  <span className="font-semibold text-ink">{f.family}</span>
+                  <span className="ml-2 text-graphite">
                     {f.script} · {f.style} · {f.license}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-slate-500">{f.weights.join('/')}</span>
+                <span className="font-mono text-[11px] text-graphite">{f.weights.join('/')}</span>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-bold text-slate-900">Capture Degradations ({DEGRADATION_CATALOG.length})</h2>
-          <div className="mt-3 divide-y divide-slate-100 text-xs">
+        <section className=" border border-rules bg-paper p-5">
+          <h2 className="text-base font-bold text-ink">Capture Degradations ({DEGRADATION_CATALOG.length})</h2>
+          <div className="mt-3 divide-y divide-rules text-xs">
             {DEGRADATION_CATALOG.map((d) => (
               <div key={d.type} className="py-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900">{d.label}</span>
-                  <span className="font-mono text-[11px] text-slate-500">{d.mode}</span>
+                  <span className="font-semibold text-ink">{d.label}</span>
+                  <span className="font-mono text-[11px] text-graphite">{d.mode}</span>
                 </div>
-                <p className="mt-0.5 text-slate-600">{d.description}</p>
+                <p className="mt-0.5 text-graphite">{d.description}</p>
               </div>
             ))}
           </div>

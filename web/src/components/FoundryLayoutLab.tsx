@@ -158,18 +158,18 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-6">
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-bold text-slate-900">Page Layout Composer (`ocr-foundry layout`)</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <div className="border-b border-rules pb-4">
+        <h1 id="studio-view-title" tabIndex={-1} className="studio-title text-xl font-bold text-ink">Page Layout Composer (`ocr-foundry layout`)</h1>
+        <p className="mt-1 text-sm text-graphite">
           Compose lines into multi-column pages or tables with <code className="font-mono text-xs">LayoutConfig</code>,
           horizontal/vertical writing modes, word/baseline/polygon annotations, and geometric/photometric warps.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={runPreview} className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+        <form onSubmit={runPreview} className="space-y-4 border border-rules bg-paper p-5">
           <div>
-            <label htmlFor="layout-corpus" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="layout-corpus" className="block text-xs font-semibold text-ink">
               Page Lines (one line per row)
             </label>
             <textarea
@@ -177,94 +177,94 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               rows={5}
               value={corpusText}
               onChange={(e) => setCorpusText(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="mt-1 w-full border border-rules px-2.5 py-2 font-mono text-xs text-ink "
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-xs">
             <label>
-              <span className="font-medium text-slate-700">Width</span>
+              <span className="font-medium text-ink">Width</span>
               <input
                 type="number"
                 min={200}
                 value={pageWidth}
                 onChange={(e) => setPageWidth(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
             <label>
-              <span className="font-medium text-slate-700">Height</span>
+              <span className="font-medium text-ink">Height</span>
               <input
                 type="number"
                 min={200}
                 value={pageHeight}
                 onChange={(e) => setPageHeight(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
             <label>
-              <span className="font-medium text-slate-700">Margin</span>
+              <span className="font-medium text-ink">Margin</span>
               <input
                 type="number"
                 min={0}
                 value={margin}
                 onChange={(e) => setMargin(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-4 gap-2 text-xs">
             <label>
-              <span className="font-medium text-slate-700">Line H</span>
+              <span className="font-medium text-ink">Line H</span>
               <input
                 type="number"
                 min={16}
                 value={lineHeight}
                 onChange={(e) => setLineHeight(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
             <label>
-              <span className="font-medium text-slate-700">Spacing</span>
+              <span className="font-medium text-ink">Spacing</span>
               <input
                 type="number"
                 min={0}
                 value={lineSpacing}
                 onChange={(e) => setLineSpacing(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
             <label>
-              <span className="font-medium text-slate-700">Cols</span>
+              <span className="font-medium text-ink">Cols</span>
               <input
                 type="number"
                 min={1}
                 max={6}
                 value={columns}
                 onChange={(e) => setColumns(Math.max(1, Number(e.target.value)))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
             <label>
-              <span className="font-medium text-slate-700">Gap</span>
+              <span className="font-medium text-ink">Gap</span>
               <input
                 type="number"
                 min={0}
                 value={columnGap}
                 onChange={(e) => setColumnGap(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-xs">
             <label>
-              <span className="font-medium text-slate-700">Writing Mode</span>
+              <span className="font-medium text-ink">Writing Mode</span>
               <select
                 value={writingMode}
                 onChange={(e) => setWritingMode(e.target.value as typeof writingMode)}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5"
+                className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
               >
                 <option value="horizontal-tb">horizontal-tb</option>
                 <option value="vertical-rl">vertical-rl</option>
@@ -272,36 +272,36 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
               </select>
             </label>
             <label>
-              <span className="font-medium text-slate-700">Direction</span>
+              <span className="font-medium text-ink">Direction</span>
               <select
                 value={pageDirection}
                 onChange={(e) => setPageDirection(e.target.value as typeof pageDirection)}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5"
+                className="mt-1 w-full border border-rules bg-paper px-2 py-1.5"
               >
                 <option value="ltr">ltr</option>
                 <option value="rtl">rtl</option>
               </select>
             </label>
             <label>
-              <span className="font-medium text-slate-700">Seed</span>
+              <span className="font-medium text-ink">Seed</span>
               <input
                 type="number"
                 value={seed}
                 onChange={(e) => setSeed(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono"
+                className="mt-1 w-full border border-rules px-2 py-1.5 font-mono"
               />
             </label>
           </div>
 
           {/* Tables & Annotations */}
-          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-3 text-xs">
+          <div className="space-y-2 border border-rules bg-paper-alt p-3 text-xs">
             <div className="flex items-center justify-between">
-              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-800">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-ink">
                 <input
                   type="checkbox"
                   checked={enableTables}
                   onChange={(e) => setEnableTables(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700"
+                  className="h-3.5 w-3.5 border-rules text-deep-cobalt"
                 />
                 <span>Enable Tables</span>
               </label>
@@ -314,7 +314,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                     value={tableRows}
                     onChange={(e) => setTableRows(Number(e.target.value))}
                     aria-label="Table rows"
-                    className="w-12 rounded border border-slate-300 px-1.5 py-0.5 text-center"
+                    className="w-12 border border-rules px-1.5 py-0.5 text-center"
                   />
                   <span>×</span>
                   <input
@@ -324,7 +324,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                     value={tableColumns}
                     onChange={(e) => setTableColumns(Number(e.target.value))}
                     aria-label="Table columns"
-                    className="w-12 rounded border border-slate-300 px-1.5 py-0.5 text-center"
+                    className="w-12 border border-rules px-1.5 py-0.5 text-center"
                   />
                 </div>
               )}
@@ -339,12 +339,12 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                   ['Multilingual', multilingual, setMultilingual],
                 ] as const
               ).map(([lbl, checked, setter]) => (
-                <label key={lbl} className="inline-flex cursor-pointer items-center gap-1.5 text-slate-700">
+                <label key={lbl} className="inline-flex cursor-pointer items-center gap-1.5 text-ink">
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={(e) => setter(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700"
+                    className="h-3.5 w-3.5 border-rules text-deep-cobalt"
                   />
                   <span>{lbl}</span>
                 </label>
@@ -353,11 +353,11 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
           </div>
 
           {/* Page Warps & Photometric */}
-          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-3 text-xs">
-            <div className="font-semibold text-slate-800">Page Warps &amp; Photometric Degradation</div>
+          <div className="space-y-2 border border-rules bg-paper-alt p-3 text-xs">
+            <div className="font-semibold text-ink">Page Warps &amp; Photometric Degradation</div>
             <div className="grid grid-cols-3 gap-2">
               <label>
-                <span className="text-slate-600">Scale</span>
+                <span className="text-graphite">Scale</span>
                 <input
                   type="number"
                   step={0.05}
@@ -365,11 +365,11 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                   max={1.5}
                   value={pageScale}
                   onChange={(e) => setPageScale(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono"
+                  className="mt-1 w-full border border-rules px-2 py-1 font-mono"
                 />
               </label>
               <label>
-                <span className="text-slate-600">Rot (deg)</span>
+                <span className="text-graphite">Rot (deg)</span>
                 <input
                   type="number"
                   step={0.5}
@@ -377,15 +377,15 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                   max={25}
                   value={pageRotation}
                   onChange={(e) => setPageRotation(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono"
+                  className="mt-1 w-full border border-rules px-2 py-1 font-mono"
                 />
               </label>
               <label>
-                <span className="text-slate-600">Flip</span>
+                <span className="text-graphite">Flip</span>
                 <select
                   value={pageFlip}
                   onChange={(e) => setPageFlip(e.target.value as typeof pageFlip)}
-                  className="mt-1 w-full rounded border border-slate-300 bg-white px-1.5 py-1"
+                  className="mt-1 w-full border border-rules bg-paper px-1.5 py-1"
                 >
                   <option value="none">none</option>
                   <option value="horizontal">horizontal</option>
@@ -395,7 +395,7 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
             </div>
             <div className="grid grid-cols-3 gap-2">
               <label>
-                <span className="text-slate-600">Elastic</span>
+                <span className="text-graphite">Elastic</span>
                 <input
                   type="number"
                   step={0.5}
@@ -403,11 +403,11 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                   max={12}
                   value={pageElastic}
                   onChange={(e) => setPageElastic(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono"
+                  className="mt-1 w-full border border-rules px-2 py-1 font-mono"
                 />
               </label>
               <label>
-                <span className="text-slate-600">Contrast</span>
+                <span className="text-graphite">Contrast</span>
                 <input
                   type="number"
                   step={0.05}
@@ -415,27 +415,27 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                   max={1.8}
                   value={pageContrast}
                   onChange={(e) => setPageContrast(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono"
+                  className="mt-1 w-full border border-rules px-2 py-1 font-mono"
                 />
               </label>
               <label>
-                <span className="text-slate-600">Noise</span>
+                <span className="text-graphite">Noise</span>
                 <input
                   type="number"
                   min={0}
                   max={40}
                   value={pageNoise}
                   onChange={(e) => setPageNoise(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono"
+                  className="mt-1 w-full border border-rules px-2 py-1 font-mono"
                 />
               </label>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 pt-1 text-slate-700">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 pt-1 text-ink">
               <input
                 type="checkbox"
                 checked={perspectivePreset}
                 onChange={(e) => setPerspectivePreset(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-blue-700"
+                className="h-3.5 w-3.5 border-rules text-deep-cobalt"
               />
               <span>Apply mild 4-point page perspective</span>
             </label>
@@ -444,68 +444,68 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
           <button
             type="submit"
             disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+            className="btn flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-ink disabled:opacity-60"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+            {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
             {busy ? 'Composing Page...' : 'Preview Page Layout'}
           </button>
 
           {error && (
-            <div role="alert" className="rounded border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            <div role="alert" className=" border border-cobalt bg-paper-alt p-3 text-xs text-ink">
               {error}
             </div>
           )}
 
           {/* Batch layout job */}
-          <div className="space-y-2 border-t border-slate-200 pt-3 text-xs">
-            <div className="font-semibold text-slate-800">Batch Layout Job ({capabilities?.workspace || './output'})</div>
+          <div className="space-y-2 border-t border-rules pt-3 text-xs">
+            <div className="font-semibold text-ink">Batch Layout Job ({capabilities?.workspace || './output'})</div>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={jobOutputDir}
                 onChange={(e) => setJobOutputDir(e.target.value)}
                 placeholder="output subdir"
-                className="rounded border border-slate-300 px-2 py-1 font-mono"
+                className=" border border-rules px-2 py-1 font-mono"
               />
               <input
                 type="text"
                 value={jobCorpusPath}
                 onChange={(e) => setJobCorpusPath(e.target.value)}
                 placeholder="corpus path (opt)"
-                className="rounded border border-slate-300 px-2 py-1 font-mono"
+                className=" border border-rules px-2 py-1 font-mono"
               />
             </div>
             <button
               type="button"
               onClick={launchLayoutJob}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 border border-rules bg-paper px-3 py-1.5 font-medium text-ink hover:bg-paper-alt"
             >
-              <Rocket className="h-3.5 w-3.5" />
+              <Rocket aria-hidden="true" className="h-3.5 w-3.5" />
               Run Batch `layout` Job
             </button>
             {jobStatus && (
-              <div className="font-mono text-[11px] text-slate-700">
+              <div className="font-mono text-[11px] text-ink">
                 Job {jobStatus.id}: <strong>{jobStatus.status}</strong>
                 {jobStatus.error ? ` (${jobStatus.error})` : ''}
               </div>
             )}
-            {jobError && <div className="text-rose-700">{jobError}</div>}
+            {jobError && <div className="text-ink">{jobError}</div>}
           </div>
         </form>
 
         {/* Preview Panel */}
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className=" border border-rules bg-paper p-5">
           {!preview ? (
-            <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-slate-500">
-              <p className="font-medium text-slate-800">Configure layout geometry and click Preview Page Layout</p>
-              <p className="mt-1 max-w-md text-xs text-slate-500">
+            <div className="flex min-h-[460px] flex-col items-center justify-center text-center text-sm text-graphite">
+              <p className="font-medium text-ink">Configure layout geometry and click Preview Page Layout</p>
+              <p className="mt-1 max-w-md text-xs text-graphite">
                 Uses <code className="font-mono">ocr_foundry.layout.generate_layout</code> for deterministic single-page composition.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 text-xs">
-                <div className="flex items-center gap-3 font-mono tabular-nums text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rules pb-3 text-xs">
+                <div className="flex items-center gap-3 font-mono tabular-nums text-ink">
                   <span>{preview.pages_written} page</span>
                   <span>·</span>
                   <span>{preview.lines_written} lines</span>
@@ -515,22 +515,22 @@ export const FoundryLayoutLab: React.FC<FoundryLayoutLabProps> = ({ capabilities
                 <button
                   type="button"
                   onClick={() => setShowAnnotationJson((v) => !v)}
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className=" border border-rules bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper-alt"
                 >
                   {showAnnotationJson ? 'Show Page Image' : 'Inspect Annotation JSON'}
                 </button>
               </div>
 
               {showAnnotationJson ? (
-                <pre className="max-h-[720px] overflow-auto rounded border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-800">
+                <pre className="max-h-[720px] overflow-auto border border-rules bg-paper-alt p-3 font-mono text-[11px] text-ink">
                   {JSON.stringify(preview.annotation, null, 2)}
                 </pre>
               ) : (
-                <div className="overflow-auto border border-slate-200 bg-slate-50 p-3">
+                <div className="overflow-auto border border-rules bg-paper-alt p-3">
                   <img
                     src={preview.image_data_url}
                     alt="Layout preview page"
-                    className="mx-auto max-h-[740px] w-auto border border-slate-300 bg-white shadow-xs"
+                    className="mx-auto max-h-[740px] w-auto border border-rules bg-paper "
                   />
                 </div>
               )}
