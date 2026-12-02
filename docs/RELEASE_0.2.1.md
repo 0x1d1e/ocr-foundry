@@ -3,9 +3,7 @@
 Version **0.2.1** of `ocr-foundry`, dated 2026-11-17 in [the changelog](../CHANGELOG.md).
 This page records what 0.2.1 shipped and the gates a publication of that version had to pass.
 
-Local git tags `v0.2.0`, `v0.2.1`, and `v0.2.2` exist in this checkout. `v0.2.2` is `372a429`.
-`main` is `969f634`. The tree and the local tag are 0.2.2. This page does not record a checked
-PyPI upload or a checked GitHub Release.
+Local git tags `v0.2.0`, `v0.2.1`, and `v0.2.2` exist. This tree is version 0.2.2.
 
 ## What ships
 

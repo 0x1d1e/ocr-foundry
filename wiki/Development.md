@@ -125,7 +125,7 @@ release environment.
 
 The workflow does not depend on the CI workflow, does not check that the tag matches the package version, and does not create a GitHub Release.
 
-This tree and the local tag `v0.2.2` (`372a429`) are version 0.2.2. Local tags `v0.2.0` and `v0.2.1` exist. `main` is `969f634`. This page does not record a checked PyPI upload or a checked GitHub Release. The finished transfer record is [RELEASE_0.2.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md). What 0.2.1 shipped is in the [0.2.1 release record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.1.md).
+This tree is version 0.2.2. Local tag `v0.2.2` exists. The finished transfer record is [RELEASE_0.2.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md). What 0.2.1 shipped is in the [0.2.1 release record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.1.md).
 
 The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

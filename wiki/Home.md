@@ -6,9 +6,7 @@
 **Synthetic OCR training data with Khmer/English and opt-in multilingual rendering.**
 
 `ocr-foundry` is the CLI executable and `ocr_foundry` is the Python package.
-This tree and the local tag `v0.2.2` (`372a429`) are version 0.2.2. Local tags
-`v0.2.0` and `v0.2.1` are present. `main` is `969f634`. This page does not record
-a checked PyPI upload or a checked GitHub Release. See
+This tree is version 0.2.2. Local tag `v0.2.2` exists. See
 [branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for technical identities and version output, and the finished
 [transfer record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md).

@@ -1,6 +1,6 @@
 # OCR Foundry documentation
 
-`src/ocr_foundry/` and the tests define current behavior. These guides describe how to use and change the project. This tree and the local tag `v0.2.2` (`372a429`) are version 0.2.2. `main` is `969f634`.
+`src/ocr_foundry/` and the tests define current behavior. These guides describe how to use and change the project. This tree is version 0.2.2. Local tag `v0.2.2` exists.
 
 ## In-repository references
 
