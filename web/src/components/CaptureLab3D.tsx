@@ -6,7 +6,7 @@ import {
   Photo3DParams,
   projectUvPolygon,
 } from '../synth/captureMath';
-import { CATEGORY_COLORS, OVERLAY_INK } from '../synth/overlayRenderer';
+import { CATEGORY_COLORS } from '../synth/overlayRenderer';
 import {
   createThreeCaptureRig,
   detectSoftwareWebGL,
@@ -443,7 +443,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
         >
           {showPolygons &&
             projected.elements.map((el) => {
-              const col = CATEGORY_COLORS[el.category] || OVERLAY_INK.fallback;
+              const col = CATEGORY_COLORS[el.category] || '#38bdf8';
               return (
                 <polygon
                   key={el.id}
@@ -461,7 +461,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
                 key={c.id}
                 points={c.polygon.map(([x, y]) => `${x},${y}`).join(' ')}
                 fill="none"
-                stroke={c.isHeader ? OVERLAY_INK.header : OVERLAY_INK.cell}
+                stroke={c.isHeader ? '#d97706' : '#059669'}
                 strokeWidth={1.1}
               />
             ))}
@@ -535,7 +535,7 @@ export const CaptureLab3D: React.FC<CaptureLab3DProps> = ({
       </div>
 
       {/* Unified Collapsible Bottom Dock (no backdrop-filter over WebGL) */}
-      <div className="absolute bottom-4 left-1/2 z-20 w-[min(940px,calc(100%-2rem))] -translate-x-1/2">
+      <div className="capture-hud absolute bottom-4 left-1/2 z-20 w-[min(940px,calc(100%-2rem))] -translate-x-1/2">
         <div className="flex justify-center">
           <button
             type="button"

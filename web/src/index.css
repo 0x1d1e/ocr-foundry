@@ -91,6 +91,14 @@
     opacity: 0.55;
   }
 
+  /* Capture Lab dock sits on the WebGL canvas. Keep these controls compact. */
+  .capture-hud button {
+    min-height: 0;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
+    background-color: transparent;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
   select,
   textarea {

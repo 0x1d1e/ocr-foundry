@@ -10,7 +10,7 @@ import {
   Search,
   Table as TableIcon,
 } from 'lucide-react';
-import { CATEGORY_COLORS, DEFAULT_OVERLAY_OPTIONS, OVERLAY_INK, OverlayOptions } from '../synth/overlayRenderer';
+import { CATEGORY_COLORS, DEFAULT_OVERLAY_OPTIONS, OverlayOptions } from '../synth/overlayRenderer';
 import { TEMPLATE_CATALOG } from '../synth/templates';
 import { DatasetMetadata, PageAnnotation } from '../synth/types';
 import { ExportFoundryResponse } from '../foundry/types';
@@ -594,14 +594,14 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                         markerHeight="6"
                         orient="auto-start-reverse"
                       >
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill={OVERLAY_INK.order} />
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
                       </marker>
                     </defs>
 
                     {overlays.showLayout &&
                       pageAnnotation.elements.map((el) => {
                         if (el.category === 'watermark') return null;
-                        const col = CATEGORY_COLORS[el.category] || OVERLAY_INK.fallback;
+                        const col = CATEGORY_COLORS[el.category] || '#1d4ed8';
                         const isHov = activeElId === el.id;
                         const pts = el.polygon.map(([x, y]) => `${x},${y}`).join(' ');
                         const lx = Math.max(2, Math.min(pageAnnotation.width - 96, el.bbox[0]));
@@ -638,7 +638,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                               fontSize="9.5"
                               fontFamily="IBM Plex Mono, monospace"
                               fontWeight="600"
-                              fill={OVERLAY_INK.labelText}
+                              fill="#ffffff"
                               className="pointer-events-none"
                             >
                               {lbl}
@@ -650,7 +650,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                     {overlays.showTableGrid &&
                       pageAnnotation.tables.map((tbl) =>
                         tbl.cells.map((c) => {
-                          const col = c.is_header ? OVERLAY_INK.header : OVERLAY_INK.cell;
+                          const col = c.is_header ? '#d97706' : '#059669';
                           return (
                             <polygon
                               key={c.id}
@@ -671,7 +671,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                           key={ln.id}
                           points={ln.polygon.map(([x, y]) => `${x},${y}`).join(' ')}
                           fill="none"
-                          stroke={OVERLAY_INK.line}
+                          stroke="#0284c7"
                           strokeWidth={0.9}
                           strokeOpacity={0.75}
                         />
@@ -683,9 +683,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                           <polygon
                             key={kf.id}
                             points={kf.polygon.map(([x, y]) => `${x},${y}`).join(' ')}
-                            fill={kf.role === 'key' ? OVERLAY_INK.key : OVERLAY_INK.value}
+                            fill={kf.role === 'key' ? '#7c3aed' : '#db2777'}
                             fillOpacity={0.14}
-                            stroke={kf.role === 'key' ? OVERLAY_INK.key : OVERLAY_INK.value}
+                            stroke={kf.role === 'key' ? '#7c3aed' : '#db2777'}
                             strokeWidth={1.3}
                           />
                         ))}
@@ -700,7 +700,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                               y1={k.bbox[1] + k.bbox[3] / 2}
                               x2={v.bbox[0] + v.bbox[2] / 2}
                               y2={v.bbox[1] + v.bbox[3] / 2}
-                              stroke={OVERLAY_INK.link}
+                              stroke="#db2777"
                               strokeWidth={1.5}
                               strokeDasharray="3 2"
                             />
@@ -722,7 +722,7 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                             y1={a.bbox[1] + a.bbox[3] / 2}
                             x2={b.bbox[0] + b.bbox[2] / 2}
                             y2={b.bbox[1] + b.bbox[3] / 2}
-                            stroke={OVERLAY_INK.order}
+                            stroke="#e11d48"
                             strokeWidth={1.6}
                             strokeOpacity={0.76}
                             markerEnd="url(#ui-ro-arrow)"
@@ -735,9 +735,9 @@ export const DatasetInspector: React.FC<DatasetInspectorProps> = ({
                         <polygon
                           key={ig.id}
                           points={ig.polygon.map(([x, y]) => `${x},${y}`).join(' ')}
-                          fill={OVERLAY_INK.ignoreFill}
+                          fill="#ef4444"
                           fillOpacity={0.24}
-                          stroke={OVERLAY_INK.ignoreStroke}
+                          stroke="#b91c1c"
                           strokeWidth={2}
                           strokeDasharray="6 3"
                         />

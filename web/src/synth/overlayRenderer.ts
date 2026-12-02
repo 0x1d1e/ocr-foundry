@@ -1,48 +1,28 @@
 import { LayoutClass, PageAnnotation, Point2D } from './types';
 
-const INK = '#17191B';
-const COBALT = '#485BFF';
-const DEEP_COBALT = '#3548D5';
-const GRAPHITE = '#656A67';
-const PAPER = '#F7F7F2';
-
-export const OVERLAY_INK = {
-  header: INK,
-  cell: GRAPHITE,
-  line: COBALT,
-  key: DEEP_COBALT,
-  value: COBALT,
-  link: COBALT,
-  order: INK,
-  ignoreFill: INK,
-  ignoreStroke: INK,
-  labelText: PAPER,
-  fallback: COBALT,
-} as const;
-
 export const CATEGORY_COLORS: Record<LayoutClass, string> = {
-  title: INK,
-  section_header: COBALT,
-  paragraph: GRAPHITE,
-  list: COBALT,
-  list_item: DEEP_COBALT,
-  table: INK,
-  figure: DEEP_COBALT,
-  chart: COBALT,
-  caption: GRAPHITE,
-  footnote: GRAPHITE,
-  page_header: GRAPHITE,
-  page_footer: GRAPHITE,
-  page_number: GRAPHITE,
-  formula: DEEP_COBALT,
-  code_block: INK,
-  logo: DEEP_COBALT,
-  stamp: INK,
-  signature: DEEP_COBALT,
-  barcode_qr: INK,
-  form_field: COBALT,
-  watermark: GRAPHITE,
-  sidebar: COBALT,
+  title: '#1d4ed8',
+  section_header: '#2563eb',
+  paragraph: '#0f766e',
+  list: '#0d9488',
+  list_item: '#14b8a6',
+  table: '#b45309',
+  figure: '#7c3aed',
+  chart: '#6d28d9',
+  caption: '#9333ea',
+  footnote: '#64748b',
+  page_header: '#475569',
+  page_footer: '#475569',
+  page_number: '#334155',
+  formula: '#be123c',
+  code_block: '#0369a1',
+  logo: '#c2410c',
+  stamp: '#dc2626',
+  signature: '#9f1239',
+  barcode_qr: '#15803d',
+  form_field: '#0284c7',
+  watermark: '#94a3b8',
+  sidebar: '#4f46e5',
 };
 
 export interface OverlayOptions {
@@ -92,14 +72,14 @@ export function buildOverlaySvg(
   const layers: string[] = [];
 
   layers.push(
-    `<defs><marker id="ro-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${OVERLAY_INK.order}"/></marker></defs>`
+    `<defs><marker id="ro-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker></defs>`
   );
 
   // 1. Layout element polygons
   if (options.showLayout) {
     for (const el of annotation.elements) {
       if (el.category === 'watermark') continue;
-      const color = CATEGORY_COLORS[el.category] || OVERLAY_INK.fallback;
+      const color = CATEGORY_COLORS[el.category] || '#1d4ed8';
       const pts = pointsToSvg(el.polygon);
       layers.push(
         `<polygon points="${pts}" fill="${color}" fill-opacity="0.09" stroke="${color}" stroke-width="1.6" />`
@@ -110,8 +90,8 @@ export function buildOverlaySvg(
       const label = `${roTag}${el.category}`;
       const labelW = Math.min(130, label.length * 6.2 + 8);
       layers.push(
-        `<rect x="${lx.toFixed(1)}" y="${(ly - 11).toFixed(1)}" width="${labelW.toFixed(1)}" height="13" fill="${color}" fill-opacity="0.88" />` +
-          `<text x="${(lx + 4).toFixed(1)}" y="${(ly - 1.5).toFixed(1)}" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="${OVERLAY_INK.labelText}">${escapeXml(label)}</text>`
+        `<rect x="${lx.toFixed(1)}" y="${(ly - 11).toFixed(1)}" width="${labelW.toFixed(1)}" height="13" rx="2" fill="${color}" fill-opacity="0.88" />` +
+          `<text x="${(lx + 4).toFixed(1)}" y="${(ly - 1.5).toFixed(1)}" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#ffffff">${escapeXml(label)}</text>`
       );
     }
   }
@@ -120,7 +100,7 @@ export function buildOverlaySvg(
   if (options.showTableGrid) {
     for (const tbl of annotation.tables) {
       for (const cell of tbl.cells) {
-        const stroke = cell.is_header ? OVERLAY_INK.header : OVERLAY_INK.cell;
+        const stroke = cell.is_header ? '#d97706' : '#059669';
         layers.push(
           `<polygon points="${pointsToSvg(cell.polygon)}" fill="${stroke}" fill-opacity="${cell.is_header ? '0.14' : '0.05'}" stroke="${stroke}" stroke-width="1.15" stroke-dasharray="${cell.row_span > 1 || cell.col_span > 1 ? '4 2' : 'none'}" />`
         );
@@ -132,7 +112,7 @@ export function buildOverlaySvg(
   if (options.showLines) {
     for (const ln of annotation.lines) {
       layers.push(
-        `<polygon points="${pointsToSvg(ln.polygon)}" fill="none" stroke="${OVERLAY_INK.line}" stroke-width="0.9" stroke-opacity="0.72" />`
+        `<polygon points="${pointsToSvg(ln.polygon)}" fill="none" stroke="#0284c7" stroke-width="0.9" stroke-opacity="0.72" />`
       );
     }
   }
@@ -141,7 +121,7 @@ export function buildOverlaySvg(
   if (options.showKie && annotation.kie_links.length > 0) {
     const fieldById = new Map(annotation.kie_fields.map((f) => [f.id, f]));
     for (const f of annotation.kie_fields) {
-      const col = f.role === 'key' ? OVERLAY_INK.key : OVERLAY_INK.value;
+      const col = f.role === 'key' ? '#7c3aed' : '#db2777';
       layers.push(
         `<polygon points="${pointsToSvg(f.polygon)}" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-width="1.3" />`
       );
@@ -153,7 +133,7 @@ export function buildOverlaySvg(
       const [x1, y1] = centerOfBBox(k.bbox);
       const [x2, y2] = centerOfBBox(v.bbox);
       layers.push(
-        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${OVERLAY_INK.link}" stroke-width="1.4" stroke-dasharray="3 2" />`
+        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#db2777" stroke-width="1.4" stroke-dasharray="3 2" />`
       );
     }
   }
@@ -171,7 +151,7 @@ export function buildOverlaySvg(
       const [x1, y1] = pts[i];
       const [x2, y2] = pts[i + 1];
       layers.push(
-        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${OVERLAY_INK.order}" stroke-width="1.6" stroke-opacity="0.78" marker-end="url(#ro-arrow)" />`
+        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e11d48" stroke-width="1.6" stroke-opacity="0.78" marker-end="url(#ro-arrow)" />`
       );
     }
   }
@@ -180,7 +160,7 @@ export function buildOverlaySvg(
   if (options.showIgnore) {
     for (const ig of annotation.quality.ignore_regions) {
       layers.push(
-        `<polygon points="${pointsToSvg(ig.polygon)}" fill="${OVERLAY_INK.ignoreFill}" fill-opacity="0.16" stroke="${OVERLAY_INK.ignoreStroke}" stroke-width="2" stroke-dasharray="6 3" />`
+        `<polygon points="${pointsToSvg(ig.polygon)}" fill="#ef4444" fill-opacity="0.24" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 3" />`
       );
     }
   }
