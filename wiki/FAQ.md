@@ -29,7 +29,7 @@ uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_A
 ### How many images will I get?
 
 Roughly `filtered_lines × copies` for train, plus one image per line for val and test (or one per
-font per line with `--font-mode all`). Oversampled training lines add more. Don't guess — run:
+font per line with `--font-mode all`). Oversampled training lines add more. Don't guess. Run:
 
 ```bash
 ocr-foundry generate --corpus corpus/corpus.txt --count-only
@@ -76,7 +76,7 @@ See [Corpus and Normalization](Corpus-and-Normalization).
 
 ### Can heights vary between images in one dataset?
 
-Yes — that's `--line-height-mode variable|bucketed`. See **[Variable Line Height](Variable-Line-Height)**.
+Yes. Use `--line-height-mode variable|bucketed`. See **[Variable Line Height](Variable-Line-Height)**.
 Downstream loaders must handle non-uniform image dimensions.
 
 ### Will variable height clip Khmer diacritics?
@@ -96,7 +96,7 @@ client can read it. See **[Output and Storage](Output-and-Storage)**.
 
 ### Can I add my own images to a generated dataset?
 
-Yes — `--image-dir DIR` bypasses rendering and uses images you already have. The "corpus" must then
+Yes. `--image-dir DIR` bypasses rendering and uses images you already have. The "corpus" must then
 be a `labels.txt` in the standard format.
 
 ### Can I merge datasets generated with different settings?
@@ -154,7 +154,7 @@ Yes. Dependencies use `opencv-python-headless`, so no GUI libraries are needed.
 
 ### Is there a viewer?
 
-Yes — `ocr-foundry view --lmdb DIR --summary|--output-dir|--labels-only`. For augmentation QA use
+Yes. `ocr-foundry view --lmdb DIR --summary|--output-dir|--labels-only`. For augmentation QA use
 `ocr-foundry verify`.
 
 ### Is there a Python API?

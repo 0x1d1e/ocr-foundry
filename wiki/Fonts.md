@@ -24,7 +24,7 @@ further subfolders.
 
 | Extension | Notes |
 |-----------|-------|
-| `.ttf` | TrueType — the common case |
+| `.ttf` | TrueType: the common case |
 | `.otf` | OpenType |
 | `.ttc`, `.otc` | Font collections; face index 0 for both rendering and cmap coverage |
 | `.woff` | Web Open Font Format |

@@ -125,10 +125,12 @@ renderer is not activated.
 ## Corpus manifests and provenance tracking
 
 JSONL corpus files (`.jsonl`) support full provenance metadata ingestion. Each JSONL
-record can supply up to 10 metadata fields:
+record can supply 12 metadata fields: `source_id`, `source_group` (alias `doc_id`), `language`,
+`script`, `domain`, `source_uri`, `license`, `retrieved_at`, `source_sha256`,
+`normalization_policy`, `consent_or_restrictions`, and `raw_text`.
 
 ```json
-{"text": "Bonjour le monde", "source_id": "src-01/p1", "source_group": "src-01", "language": "fr", "script": "Latn", "domain": "news", "source_uri": "https://example.org/corpus", "license": "CC-BY-4.0", "retrieved_at": "2026-01-15", "source_sha256": "abcdef...", "normalization_policy": "nfc", "consent_or_restrictions": "open access"}
+{"text": "Bonjour le monde", "source_id": "src-01/p1", "source_group": "src-01", "language": "fr", "script": "Latn", "domain": "news", "source_uri": "https://example.org/corpus", "license": "CC-BY-4.0", "retrieved_at": "2026-01-15", "source_sha256": "abcdef...", "normalization_policy": "nfc", "consent_or_restrictions": "open access", "raw_text": "Bonjour le monde"}
 ```
 
 Lines sharing the same `source_group` (or alias `doc_id`) are kept together in the
@@ -144,11 +146,13 @@ per split:
    font path, font size, augmentation name and intensity, `text_height`, plus
    `font_sha256` (SHA-256 digest of the primary font file), `used_fonts` (SHA-256 and embedded
    licenses for all faces used in the line), `runtime_version` (generator package version),
-   and `original_text` (populated whenever NFC normalization modifies the raw input text).
-2. `provenance.jsonl`: Comprehensive sidecar linking each generated image filename to its
-   original manifest attributes (`source_id`, `source_group`, `language`, `script`, `domain`,
+   and `original_text` (written only on `metadata.jsonl`, and only when the raw text differs
+   from the normalized label).
+2. `provenance.jsonl`: Sidecar linking each generated image filename to manifest attributes
+   that were supplied (`source_id`, `source_group`, `language`, `script`, `domain`,
    `source_uri`, `license`, `retrieved_at`, `source_sha256`, `normalization_policy`,
-   `consent_or_restrictions`, and `original_text`). Plain `.txt` corpora omit this file.
+   `consent_or_restrictions`). `original_text` is not a `provenance.jsonl` field.
+   Plain `.txt` corpora omit this file.
 
 Every run also appends to `run_manifest.jsonl` at the dataset root and within each split.
 Records include canonical recipe SHA-256, runtime versions, sampling configuration,
@@ -178,7 +182,9 @@ quality.
 The [realistic recipe](../configs/multilingual-realistic.yml) disables rare
 character oversampling and foreground-cutting crops, preserves complete lines
 within its documented filter, includes clean samples, and enables a
-[measured line-height guard](AUGMENTATION.md#minimum-text-height-guard). Mild
+[measured line-height guard](AUGMENTATION.md#minimum-text-height-guard).
+Flat keys for that path include `cluster-font-fallback`, `min-glyph-height-for-augmentation`,
+and `script-intensity-scale`. Mild
 noise/contrast settings and a height threshold still require visual and OCR
 acceptance for each target script. See the [migration roadmap](MULTILINGUAL_ROADMAP.md)
 for provenance, evaluation and the implemented geometry contracts. Word, table and

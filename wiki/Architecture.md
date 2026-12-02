@@ -70,13 +70,13 @@ tracebacks.
 
 ```text
 corpus file
-   │  corpus.py — load, filter by length, dedupe
+   │  corpus.py: load, filter by length, dedupe
    ▼
 text lines
-   │  data_generator.DatasetGenerator._split_lines — seeded shuffle, disjoint train/val/test
+   │  data_generator.DatasetGenerator._split_lines: seeded shuffle, disjoint train/val/test
    ▼
 per-split text lists
-   │  (optional) rare-character oversampling — train only
+   │  (optional) rare-character oversampling: train only
    ▼
 for each line × copies:
    ├── font selection        fonts.FontManager (script pool, style variants, glyph coverage)
@@ -86,7 +86,7 @@ for each line × copies:
    └── one augmentation      augmentation.AUG_METHODS (weighted pick, sampled intensity)
    ▼
 image + label
-   │  data_generator — images/, labels.txt, metadata.jsonl, generation_errors.jsonl
+   │  data_generator: images/, labels.txt, metadata.jsonl, generation_errors.jsonl
    ▼
    ├── vocab.json            built by scanning the written labels files
    └── lmdb_pack.pack_lmdb   optional: image-N / label-N / num-samples keys

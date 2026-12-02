@@ -1,9 +1,11 @@
 # OCR Foundry
 
-Synthetic OCR training data generator with legacy Khmer/English behavior and
-opt-in multilingual whole-line rendering. It provides the `ocr-foundry` CLI,
-the `ocr_foundry` Python package, optional `ocr-foundry-core` Rust acceleration,
-and the `OCR_FOUNDRY_*` environment namespace.
+Synthetic OCR training data for mixed Khmer and English text, with an opt-in
+multilingual line path. The CLI is `ocr-foundry` (`ocr_foundry.cli:main`), the
+import package is `ocr_foundry`, and settings use the `OCR_FOUNDRY_*` prefix.
+Optional acceleration is the `ocr-foundry-core` extension. This source tree is
+version 0.2.2. `ocr-foundry --version` prints
+`OCR Foundry <version> (ocr-foundry <version>)`.
 
 See [branding](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/BRANDING.md)
 for package and contract details. Repository links point to
@@ -54,6 +56,8 @@ Hello World
 ocr-foundry generate --corpus corpus/corpus.txt --fonts fonts --output data --copies 3 --storage lmdb
 ```
 
+Default `output_format` is `jpg`. Image files are `{split}_{index:06d}.{output_format}` (for example `train_000001.jpg` under `data/train/images/`). `labels.txt` stores that bare filename, not a path.
+
 ### 4. View generated images
 
 ```bash
@@ -82,7 +86,7 @@ one covering font by default, with opt-in cluster-aware font fallback (`--cluste
 segmenting grapheme clusters, preserving combining marks and Khmer coeng sequences, and aligning
 multi-run segments to a shared baseline. Labels retain normalized logical text without visual reordering.
 Arbitrary recursive font pools, explicit NFC/no-normalization policies, and auto/ltr/rtl direction are supported.
-JSONL manifests ingest rich metadata, emit `provenance.jsonl` sidecars, and record font hashes in `metadata.jsonl`.
+JSONL manifests accept 12 metadata fields (`source_id`, `source_group` or `doc_id`, `language`, `script`, `domain`, `source_uri`, `license`, `retrieved_at`, `source_sha256`, `normalization_policy`, `consent_or_restrictions`, `raw_text`) and emit `provenance.jsonl`. `metadata.jsonl` records font hashes. `original_text` is written only on `metadata.jsonl`, and only when the raw text differs from the normalized label.
 
 The source recipe `configs/multilingual-realistic.yml` includes clean samples, disables rare oversampling
 and foreground crops, and enables a measured line-ink height guard, with opt-in binary glyph-mask guards

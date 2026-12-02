@@ -1,4 +1,4 @@
-# KhmerDoc Synth — Synthetic Khmer & English Document OCR Generator
+# KhmerDoc Synth: Synthetic Khmer & English Document OCR Generator
 
 A deterministic, two-stage synthetic document dataset generator and interactive visual verification studio for training document structure OCR and VLM parsing models (layout analysis, table structure recognition, multi-column reading order, KIE, and full-page Markdown/HTML parsing), focused on **Khmer**, **English**, and **mixed Khmer–English** documents.
 
@@ -6,7 +6,7 @@ A deterministic, two-stage synthetic document dataset generator and interactive 
 
 ## Architecture (Two Stages)
 
-### Stage A — Document Synthesis (`src/pipeline/stageA.ts`)
+### Stage A: Document Synthesis (`src/pipeline/stageA.ts`)
 - Generates parameterized HTML/CSS pages across **66 distinct document templates** using fictional corpora loaded from `data/corpus/*.json`.
 - Renders with **Playwright/Chromium** using **20 locally bundled OFL fonts** (12 Khmer + 8 English/mono/handwriting via `@fontsource/*` WOFF2 embedded as data URIs) so Chromium's HarfBuzz engine shapes Khmer coeng subscripts (`្`), stacked vowels, and `U+200B` word breaks accurately.
 - Extracts exact ground truth directly from the live DOM:
@@ -16,7 +16,7 @@ A deterministic, two-stage synthetic document dataset generator and interactive 
   - Multi-column reading order with parent→child relations (`section_header → paragraph/list`, `figure/chart → caption`) and full-page Markdown/HTML parse targets.
   - Key-Value / KIE fields and explicit `key → value` links with entity types (`date`, `amount`, `name`, `address`, `id_number`, `phone`, `organization`).
 
-### Stage B — Capture Simulation (`src/pipeline/stageB.ts`, `src/synth/captureMath.ts`, `src/synth/threeCapture.ts`)
+### Stage B: Capture Simulation (`src/pipeline/stageB.ts`, `src/synth/captureMath.ts`, `src/synth/threeCapture.ts`)
 - **Scan mode (2D)**: Deterministic mesh warp + skew, uneven scanner lamp gradient, book-spine/edge shadows, reverse-side bleed-through, Bayer halftone dithering, fax/photocopy binarization, platen dust & roller streaks, low-DPI resampling (96–300 DPI), paper yellowing/stains, and JPEG compression.
 - **Phone-photo mode (3D Three.js)**: Deformed 3D paper `PlaneGeometry` with corner curl, tri-fold creases, and organic wrinkles, UV-mapped with the Stage A image, lit with `RoomEnvironment` + directional key & hemisphere fill on procedural oak/slate/linen/cutting-mat desks with 3D desk props (pen, coffee mug) and optional 3D thumb occlusion, photographed by a virtual `THREE.PerspectiveCamera`, followed by defocus, white-balance shift, ISO noise, and JPEG artifacts.
 - **Exact Polygon Projection**: Every Stage A UV-space polygon (layout, table cells, lines, words, KIE) is subdivided and projected through the **exact same** `paperSurfacePoint(u, v)` + `PerspectiveCamera` (or 2D warp) math used to render the image, keeping polygon alignment within **< 1 px** (verified in unit tests and logged per page in `quality.max_projection_error_px`).

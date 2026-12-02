@@ -1,7 +1,10 @@
 # Web UI (`ocr-foundry web`)
 
-OCR Foundry includes a unified browser interface (**OCR Foundry Studio**) served
-by the built-in Python server.
+OCR Foundry includes a browser interface (**OCR Foundry Studio**) served
+by the built-in Python server. The views are line lab, layout, eval, gallery,
+inspector, 3D capture, spectrify, synthesize, and catalog. Studio chrome follows
+the Living Notebook palette: paper `#F7F7F2`, ink `#17191B`, cobalt `#485BFF`,
+Instrument Sans and Instrument Serif, IBM Plex Mono, and square borders.
 
 ## Quick start
 

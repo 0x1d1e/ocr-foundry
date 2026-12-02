@@ -254,7 +254,7 @@ ocr-foundry generate --corpus corpus/corpus.txt \
 | `--val-percent PCT` | float | *(10.0 if unset)* | Validation split percentage [0, 100). If only this is set, test=0. |
 | `--test-percent PCT` | float | *(10.0 if unset)* | Test split percentage [0, 100). If only this is set, val=0. |
 | `--split-ratios TRAIN VAL TEST` | float×3 | *none* | Explicit ratios (e.g. `80 10 10`), normalised to sum to 1.0. Overrides `--val-percent`/`--test-percent`. Use `100 0 0` to disable splitting. |
-| `--test-file FILE` | str | *none* | Separate test corpus file. When set, it is the sole source of the test split — the ratio-based split does not also carve one out. |
+| `--test-file FILE` | str | *none* | Separate test corpus file. When set, it is the sole source of the test split. The ratio-based split does not also carve one out. |
 | `--count-only` | flag | - | Print filter stats and estimated image count, then exit |
 | `--image-dir DIR` | str | *none* | Path to existing images (bypass text rendering) |
 
@@ -519,9 +519,10 @@ ocr-foundry web [--host HOST] [--port PORT] [--workspace DIR] [--doc-synth-dir D
 | `--doc-synth-dir DIR` | str | *auto* | Optional path to `web/` for the Node/Playwright Document Synthesis worker |
 | `--open` | flag | false | Open the Web UI URL in the default browser on startup |
 
-Core Foundry views (Line & Verify Lab, Layout Composer, LMDB/Combine/Eval/Benchmark suite)
-and browser-side labs (3D Capture Lab, Spectrify Physics Lab) run with Python alone;
-server-side 66-template Document Synthesis requires optional Node.js and Chromium.
+Studio views are line lab, layout, eval, gallery, inspector, 3D capture, spectrify, synthesize, and catalog.
+Line lab, layout, eval, 3D capture, and spectrify run with Python alone.
+Server-side 66-template document synthesis requires optional Node.js and Chromium.
+The catalog stays available when that worker is absent.
 See [WEB_UI.md](WEB_UI.md) for routes, capabilities, and dev mode.
 
 ---

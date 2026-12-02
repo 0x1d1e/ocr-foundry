@@ -69,8 +69,7 @@ uv run python -c "from ocr_foundry import _rust_accel as ra; print(ra.HAS_RUST_A
 
 ### If you don't have Rust
 
-Use `uv sync --extra dev` for development without native acceleration. It does not
-require Rust. Add `--extra rust` only when the Rust toolchain is available.
+`uv sync --extra dev` does not build the Rust extension and does not require Rust. `uv sync --extra dev --extra rust` builds it from a source checkout. The `rust` extra is source-only, not a PyPI extra. `dev` is pytest, pytest-cov, ruff, and ty.
 
 ## Optional extras
 

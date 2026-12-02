@@ -6,13 +6,13 @@
 git clone https://github.com/0x1d1e/ocr-foundry.git
 cd ocr-foundry
 
-uv sync --extra dev               # installs dev deps (pytest, ruff, ty) - pure Python
+uv sync --extra dev               # pytest, pytest-cov, ruff, ty; does not build Rust
 uv sync --extra dev --extra rust  # also builds the Rust extension via maturin
 ```
 
-`uv sync --extra dev` installs development tools without requiring a Rust toolchain.
-Adding `--extra rust` resolves `ocr-foundry-core` from `rust/` as an editable path dependency,
-building and installing the native acceleration extension.
+`uv sync --extra dev` installs development tools without a Rust toolchain and does not build the extension.
+Adding `--extra rust` resolves `ocr-foundry-core` from `rust/` as an editable path dependency and builds it.
+The `rust` extra is source-only, not a PyPI extra. Rust builds in CI only when `rust-accel` is true.
 
 ## Everyday commands
 
@@ -45,7 +45,7 @@ Ruff is configured in `pyproject.toml`:
 | `target-version` | `py312` |
 | `line-length` | 100 |
 | Enabled rules | `E`, `W`, `F`, `I`, `B`, `C4`, `UP`, `SIM`, `TCH`, `RUF` |
-| Ignored | `E501` (line too long — handled by the formatter), `B008` |
+| Ignored | `E501` (line too long: handled by the formatter), `B008` |
 | isort first-party | `ocr_foundry` |
 | Format | double quotes, space indent, magic trailing comma preserved |
 
@@ -83,7 +83,7 @@ repository/organization rulesets or branch protection; verify those settings sep
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests targeting `main`.
 
-### `python` job — matrix Python (3.12, 3.13, 3.14) x Rust (true, false) on Ubuntu 24.04
+### `python` job: matrix Python (3.12, 3.13, 3.14) x Rust (true, false) on Ubuntu 24.04
 
 1. Install system packages (`libraqm-dev`, `libfribidi-dev`, `libfreetype6-dev`, `fonts-noto-core`, `fonts-noto-cjk`)
 2. Set up font directories and compatibility symlinks
@@ -91,18 +91,24 @@ repository/organization rulesets or branch protection; verify those settings sep
 4. Install `uv 0.13.7` (cache keyed from `pyproject.toml`)
 5. `uv sync --extra dev [--extra rust] --python <version>`
 6. Assert native acceleration is active (`rust-accel: true`) or pure-Python fallback is active (`rust-accel: false`)
-7. `uv run ruff check .` — **gate**
-8. `uv run ty check` — **gate** (0 diagnostics required, no `continue-on-error`)
-9. `uv run pytest --cov=ocr_foundry --cov-report=term-missing` — **gate**
-10. CLI rendering smoke test (`ocr-foundry layout`) for words, tables, transforms, vertical CJK, and mixed fallback — **gate**
+7. `uv run ruff check .`: **gate**
+8. `uv run ty check`: **gate** (0 diagnostics required, no `continue-on-error`)
+9. `uv run pytest --cov=ocr_foundry --cov-report=term-missing`: **gate**
+10. CLI rendering smoke test (`ocr-foundry layout`) for words, tables, transforms, vertical CJK, and mixed fallback: **gate**
 
 `fail-fast: false`, so all matrix combinations report even if one fails.
 
-### `rust` job — Ubuntu 24.04
+### `rust` job: Ubuntu 24.04
 
-1. `cargo fmt --check` — **gate** (strictly enforced, no `continue-on-error`)
-2. `cargo clippy --all-targets -- -D warnings` — **gate** (strictly enforced, no `continue-on-error`)
-3. `cargo build --release` — **gate**
+1. `cargo fmt --check`: **gate** (strictly enforced, no `continue-on-error`)
+2. `cargo clippy --all-targets -- -D warnings`: **gate** (strictly enforced, no `continue-on-error`)
+3. `cargo build --release`: **gate**
+
+### `web` job: Ubuntu 24.04
+
+`npm --prefix web ci`, then lint, test, and `npm --prefix web run build`.
+
+`ty`, `cargo fmt --check`, and `cargo clippy --all-targets -- -D warnings` are gates. They are not `continue-on-error`. Rust is installed and built only when `rust-accel` is true.
 
 All formatting and clippy diagnostics have been completely eliminated.
 Local dependency resolution may create `uv.lock`, but the repository does not track
@@ -111,24 +117,15 @@ release environment.
 
 ## Releasing
 
-Publishing is automated by `.github/workflows/publish.yml`:
+`.github/workflows/publish.yml` runs on any tag push or `workflow_dispatch`:
 
-- Triggered by **any tag push** or manually via `workflow_dispatch`.
-- Builds `sdist` and wheel with `uv build`, then runs `uv publish`.
-- The publish step is skipped when `PYPI_TOKEN` is missing. A green run can mean no upload.
-- There is no dependency on the CI workflow, tag/version validation, or GitHub Release creation.
+1. `npm --prefix web ci && npm --prefix web run build`
+2. `uv build` (sdist and wheel)
+3. `uv publish --token` from `PYPI_TOKEN`. An empty token exits 1. The step is not skipped.
 
-The pending release is v0.2.1; follow the
-[0.2.1 release record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.1.md).
-Repository transfer and rename are complete. Require all checks on the
-exact release commit before any tag push. Package version `0.2.1` is already set in
-the tree, the matching tag will be `v0.2.1`, and the changelog heading for the release
-is already dated `2026-11-17`. No tag has been pushed, nothing has been uploaded to
-PyPI, and no CI run for this version has been observed. Tagging, uploading, publishing
-a GitHub Release and publishing wiki pages are separate external actions requiring
-authorization. Verify the actual files and version on
-[PyPI](https://pypi.org/project/ocr-foundry/), not only the Actions conclusion.
-No publishing action has been executed.
+The workflow does not depend on the CI workflow, does not check that the tag matches the package version, and does not create a GitHub Release.
+
+This tree is version 0.2.2. Local tag `v0.2.2` exists. The finished transfer record is [RELEASE_0.2.md](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.md). What 0.2.1 shipped is in the [0.2.1 release record](https://github.com/0x1d1e/ocr-foundry/blob/main/docs/RELEASE_0.2.1.md).
 
 The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -150,6 +147,6 @@ configuration changes, update the references and wiki pages that cover them.
 
 ## See also
 
-- **[Architecture](Architecture)** — module map and pipeline
-- **[Rust Acceleration](Rust-Acceleration)** — native extension workflow
-- **[Troubleshooting](Troubleshooting)** — when the dev loop misbehaves
+- **[Architecture](Architecture)**: module map and pipeline
+- **[Rust Acceleration](Rust-Acceleration)**: native extension workflow
+- **[Troubleshooting](Troubleshooting)**: when the dev loop misbehaves

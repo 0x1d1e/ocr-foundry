@@ -2,9 +2,9 @@
 
 Two independent systems change how a line *looks* before any augmentation is applied:
 
-- **Text decorations** — color, underline, subscript, superscript, italic, bold. They **combine**
+- **Text decorations**: color, underline, subscript, superscript, italic, bold. They **combine**
   freely: any subset can apply to the same line.
-- **Text effects** — Canva-style effects (shadow, glow, outline, …). They are **mutually
+- **Text effects**: Canva-style effects (shadow, glow, outline, …). They are **mutually
   exclusive**: at most one applies per line.
 
 Both are sampled per line at render time, on the clean canvas, *before* augmentation, and both are
